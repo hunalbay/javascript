@@ -1,0 +1,59 @@
+/* Tasarım değişkenleri: renk, boşluk, yazı ve telefon çerçevesi ölçüleri tek yerde. */
+:root {
+  /* Telefon oyun alanı (referans 390×844, en fazla 430 genişlik) */
+  --phone-max-w: 430px;
+  --phone-max-h: 932px;
+  --phone-ratio: 9 / 19.5;
+
+  /* Renkler */
+  --c-desk-1: #0d1326;
+  --c-desk-2: #24335c;
+  --c-bg: #1b2440;
+  --c-bg-deep: #121a30;
+  --c-panel: #26314f;
+  --c-panel-2: #2f3c60;
+  --c-panel-border: #3d4b74;
+  --c-outline: #0e1529;
+  --c-text: #f4f6fb;
+  --c-text-dim: #aab4cc;
+  --c-gold: #ffc83d;
+  --c-gold-deep: #c98a12;
+  --c-green: #4cc38a;
+  --c-green-deep: #23875a;
+  --c-orange: #f59e2b;
+  --c-orange-deep: #b8650c;
+  --c-red: #e2574c;
+  --c-purple: #a855f7;
+
+  /* Boşluk ve köşe */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+  --radius-pill: 999px;
+
+  /* Yazı */
+  --font: 'Segoe UI', system-ui, -apple-system, Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --fs-xs: 11px;
+  --fs-sm: 13px;
+  --fs-md: 15px;
+  --fs-lg: 18px;
+  --fs-xl: 22px;
+
+  /* Bileşen ölçüleri */
+  --hud-h: 64px;
+  --nav-h: 72px;
+  --tap-min: 44px;
+
+  --shadow-raised: 0 3px 0 var(--c-outline), 0 6px 14px rgb(0 0 0 / 0.35);
+
+  /* Güvenli alanlar (çentik, alt çubuk) */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+}
