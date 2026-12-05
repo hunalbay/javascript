@@ -72,6 +72,13 @@ export const CONFIG = Object.freeze({
     taps: Object.freeze([10, 15]), // çözmek için gereken dokunuş (en az, en çok)
     retrySeconds: 60, // uygun birim yoksa tekrar deneme aralığı
   }),
+  // Prestij (Yeniden Kuruluş): oyun bir kez bitince (Küresel Patron) açılır. Fabrika sıfırlanır,
+  // karşılığında kalıcı gelir çarpanı veren miras hissesi kazanılır. İlk oyunun temposunu etkilemez.
+  prestige: Object.freeze({
+    divisor: 1e36, // hisse = taban((bu turdaki toplam kazanç / divisor) ^ exponent)
+    exponent: 0.5,
+    perShare: 0.05, // her hisse bütün otomatik geliri %5 artırır (toplanır); ilk turdan ~19 hisse → 2. tur ~22 gün
+  }),
   loop: Object.freeze({
     // Arayüz en fazla bu aralıkla yenilenir (ms). Hesaplama her karede yapılır.
     renderIntervalMs: 100,

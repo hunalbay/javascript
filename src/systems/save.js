@@ -52,6 +52,8 @@ export function sanitizeState(raw, now = Date.now(), config = CONFIG) {
   for (const key of Object.keys(s.stats)) {
     s.stats[key] = nonNegative(raw.stats?.[key]);
   }
+  s.prestige.shares = Math.floor(nonNegative(raw.prestige?.shares));
+  s.prestige.resets = Math.floor(nonNegative(raw.prestige?.resets));
   if (config.buyModes.includes(raw.settings?.buyMode)) s.settings.buyMode = raw.settings.buyMode;
 
   // Yalnızca bilinen ve tekrarlanmayan kimlikler kabul edilir

@@ -67,6 +67,7 @@ tests/                  Vitest testleri
 | 17 | Köy atölye panelleri (hareketli birim sahneleri) | ✅ |
 | 18 | Bereket Çarkı, acil sipariş (haberci), Çark Ustası | ✅ |
 | 19 | Dünya aşaması (son): 6 birim, sahne, 15 yükseltme, 14 görev, haşereler, olaylar, final penceresi; denge 11 gün | ✅ |
+| 20 | Prestij (Yeniden Kuruluş): miras hisseleri, kalıcı gelir çarpanı | ✅ |
 
 ## Yeni aşama eklemek
 
@@ -206,6 +207,24 @@ tek başına açmasın.
 
 Ana ayarlar: Köy fiyat artışı %20 (`koy.js` → `economy.costGrowth`), İlçe eşiği 50 Mr + Köy Ağası
 (`roadmap.js`). `tests/balance.test.js` (Köy), `tests/ilce.test.js` (İlçe) ve `tests/il.test.js` (İl) `tests/bolge.test.js` (Bölge), `tests/ulke.test.js` (Ülke) ve `tests/dunya.test.js` (Dünya) bu tempoyu korur: değerler değişip tempo bozulursa test kırılır.
+
+## Prestij (Yeniden Kuruluş)
+
+Oyun bir kez bitince (Küresel Patron) Prestij sekmesi açılır. Oyuncu fabrikayı yeniden kurabilir:
+para, birimler, yükseltmeler ve aşamalar sıfırlanır, Köy'den başlanır. Karşılığında bu turdaki toplam kazanca
+göre miras hissesi alınır: `hisse = taban(kök(toplam kazanç / 1 Ud))` (oyun bitişinde ~19–20 hisse).
+Her hisse bütün otomatik geliri kalıcı olarak %5 artırır (toplanır). Kalanlar: elmas, market ürünleri,
+reklam çarpanı, alınmış görevler (elmas ödülü tekrar alınamasın), istatistikler ve hisseler.
+Onay penceresi yanlışlıkla sıfırlamayı önler. İlk oyunun temposu değişmez.
+
+| Tur | Hisse | Gelir çarpanı | Bitiş (örnek oyuncu) |
+|---|---|---|---|
+| 1. tur | 0 | ×1 | 36. gün |
+| 2. tur | ~19 | ×1,95 | ~22. gün |
+| 3. tur | ~40 | ×3 | ~16. gün |
+
+Ölçüm: `npm run balance -- ref son 3 <hisse>`. Ayarlar: `src/data/config.js` → `prestige`;
+formüller `src/economy/prestige.js`; testler `tests/prestige.test.js`.
 
 ## Haşereler
 

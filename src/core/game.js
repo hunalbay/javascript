@@ -17,6 +17,7 @@ import {
 } from '../economy/boosts.js';
 import { pestsForStage, findPestType } from '../data/pests/index.js';
 import { findUnit, STAGES } from '../data/stages/index.js';
+import { prestigeUnlocked, pendingShares, prestigeMultiplier, earnedForShares, canPrestige, prestigeReset } from '../economy/prestige.js';
 import { incidentCandidates, nextIncidentDelayMs, requiredTaps } from '../economy/incidents.js';
 import { findShopItem } from '../data/shop/index.js';
 import {
@@ -162,6 +163,35 @@ export function createGame({
       state = next;
       pests = [];
       emit('replace', {});
+    },
+
+    // ——— Prestij (Yeniden Kuruluş) ———
+    prestigeInfo() {
+      const shares = state.prestige.shares;
+      const pending = pendingShares(state, config);
+      return {
+        unlocked: prestigeUnlocked(state),
+        shares,
+        resets: state.prestige.resets,
+        pending,
+        multiplier: prestigeMultiplier(state, config),
+        nextMultiplier: prestigeMultiplier(state, config, shares + pending),
+        nextShareAt: earnedForShares(pending + 1, config),
+        canPrestige: canPrestige(state, config),
+      };
+    },
+
+    prestige() {
+      if (!canPrestige(state, config)) return { ok: false, reason: prestigeUnlocked(state) ? 'shares' : 'locked' };
+      const { state: next, gained } = prestigeReset(state, now(), config);
+      state = next;
+      pests = [];
+      offer = null;
+      pendingOffer = null;
+      offerIn = config.offer.firstSeconds;
+      emit('prestige', { gained });
+      emit('replace', {});
+      return { ok: true, gained, shares: state.prestige.shares };
     },
 
     // ——— Birimler ———

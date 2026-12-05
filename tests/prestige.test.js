@@ -1,0 +1,155 @@
+import { describe, it, expect, beforeEach } from 'vitest';
+import { createInitialState } from '../src/core/state.js';
+import { createGame } from '../src/core/game.js';
+import { createApp } from '../src/ui/app.js';
+import { CONFIG } from '../src/data/config.js';
+import { incomePerSecond } from '../src/economy/income.js';
+import { sharesFor, earnedForShares, pendingShares, prestigeMultiplier, canPrestige, prestigeReset } from '../src/economy/prestige.js';
+import { sanitizeState } from '../src/systems/save.js';
+import { simulate } from '../tools/balance.js';
+
+const DAY = 86_400_000;
+const { divisor, perShare } = CONFIG.prestige;
+
+// Oyunu bitirmiş, Dünya'nın ortasında bir durum
+const finished = (totalEarned = 4e38) => {
+  const s = createInitialState(0);
+  s.stats.completedAt = 1000;
+  s.totalEarned = totalEarned;
+  s.money = 1e37;
+  s.gems = 42;
+  Object.assign(s.units, { irgat: 50, aga: 1, holding: 1, diplomat: 80, patron: 1 });
+  s.upgrades = ['serbest-ticaret'];
+  s.quests.claimed = ['k-irgat'];
+  s.shop.levels = { bereket: 2 };
+  s.stages = { current: 'dunya', announced: ['koy', 'ilce', 'il', 'bolge', 'ulke', 'dunya'] };
+  s.stats.clicks = 1234;
+  s.settings.buyMode = 10;
+  return s;
+};
+
+describe('prestij formülleri', () => {
+  it('hisse = taban(kök(toplam / bölen)); sonraki hisse eşiği tutarlı', () => {
+    expect(sharesFor(0)).toBe(0);
+    expect(sharesFor(divisor * 0.99)).toBe(0);
+    expect(sharesFor(divisor)).toBe(1);
+    expect(sharesFor(divisor * 4)).toBe(2);
+    expect(sharesFor(4e38)).toBe(20);
+    for (const n of [1, 5, 19, 20]) {
+      expect(sharesFor(earnedForShares(n))).toBe(n);
+      expect(sharesFor(earnedForShares(n) * 0.999)).toBe(n - 1);
+    }
+  });
+
+  it('oyun bitmeden prestij yok; bitince bu turdaki kazanca göre hisse', () => {
+    const s = finished();
+    s.stats.completedAt = 0;
+    expect(pendingShares(s)).toBe(0);
+    expect(canPrestige(s)).toBe(false);
+    s.stats.completedAt = 1;
+    expect(pendingShares(s)).toBe(20);
+    s.totalEarned = divisor / 2;
+    expect(canPrestige(s)).toBe(false);
+  });
+
+  it('hisseler bütün otomatik geliri kalıcı olarak artırır', () => {
+    const s = finished();
+    const base = incomePerSecond(s);
+    s.prestige.shares = 10;
+    expect(prestigeMultiplier(s)).toBeCloseTo(1 + 10 * perShare, 9);
+    expect(incomePerSecond(s) / base).toBeCloseTo(1 + 10 * perShare, 9);
+  });
+});
+
+describe('yeniden kuruluş', () => {
+  it('ilerlemeyi sıfırlar; elmas, market, görevler, istatistikler ve ayarlar kalır', () => {
+    const s = finished();
+    const { state: n, gained } = prestigeReset(s, 5000);
+    expect(gained).toBe(20);
+    expect(n.prestige).toEqual({ shares: 20, resets: 1 });
+    expect(n).toMatchObject({ money: 0, totalEarned: 0, upgrades: [], gems: 42, createdAt: 0, lastSeen: 5000 });
+    expect(Object.values(n.units).every((v) => v === 0)).toBe(true);
+    expect(n.stages).toEqual({ current: 'koy', announced: ['koy'] });
+    expect(n.shop.levels).toEqual({ bereket: 2 });
+    expect(n.quests.claimed).toEqual(['k-irgat']);
+    expect(n.stats).toMatchObject({ clicks: 1234, completedAt: 1000 });
+    expect(n.settings.buyMode).toBe(10);
+    expect(n.player.id).toBe(s.player.id);
+  });
+
+  it('hisseler turlar boyunca birikir', () => {
+    const s = finished();
+    s.prestige = { shares: 7, resets: 2 };
+    expect(prestigeReset(s, 0).state.prestige).toEqual({ shares: 27, resets: 3 });
+  });
+
+  it('oyun API: koşul yoksa reddeder, varsa sıfırlar ve haşereleri temizler', () => {
+    const s = finished();
+    s.stats.completedAt = 0;
+    const game = createGame({ state: s, now: () => 9000 });
+    expect(game.prestige()).toMatchObject({ ok: false, reason: 'locked' });
+    s.stats.completedAt = 1;
+    const info = game.prestigeInfo();
+    expect(info).toMatchObject({ unlocked: true, shares: 0, pending: 20, canPrestige: true });
+    expect(info.nextMultiplier).toBeCloseTo(1 + 20 * perShare, 9);
+    expect(game.prestige()).toMatchObject({ ok: true, gained: 20, shares: 20 });
+    expect(game.state.totalEarned).toBe(0);
+    expect(game.pests).toEqual([]);
+    expect(game.prestige()).toMatchObject({ ok: false, reason: 'shares' });
+  });
+
+  it('hisseler kayıttan geri yüklenir; bozuk değerler sıfırlanır', () => {
+    const s = finished();
+    s.prestige = { shares: 12, resets: 3 };
+    expect(sanitizeState(JSON.parse(JSON.stringify(s))).prestige).toEqual({ shares: 12, resets: 3 });
+    expect(sanitizeState({ prestige: { shares: -4, resets: 'x' } }).prestige).toEqual({ shares: 0, resets: 0 });
+    expect(sanitizeState({}).prestige).toEqual({ shares: 0, resets: 0 });
+  });
+});
+
+describe('prestij ekranı', () => {
+  let root;
+  let app;
+  const $ = (sel) => root.querySelector(sel);
+  const screen = () => $('[data-screen="prestige"]');
+  const mount = (s) => {
+    document.body.innerHTML = '<div id="app"></div>';
+    root = document.getElementById('app');
+    app = createApp(root, { game: createGame({ state: s }), autoStart: false });
+  };
+  beforeEach(() => mount(createInitialState(0)));
+
+  it('oyun bitmeden kilitli açıklama gösterilir', () => {
+    expect(screen().querySelector('.empty-state').hidden).toBe(false);
+    expect(screen().querySelector('.prestige').hidden).toBe(true);
+    expect(screen().querySelector('.empty-state__text').textContent).toContain('Küresel Patron');
+  });
+
+  it('bitince hisseler gösterilir; onaylayınca fabrika yeniden kurulur', () => {
+    mount(finished());
+    expect(screen().querySelector('.prestige').hidden).toBe(false);
+    const button = screen().querySelector('.prestige__button');
+    expect(button.disabled).toBe(false);
+    expect(button.textContent).toBe('Yeniden kur (+20 hisse)');
+    button.click();
+    expect($('.modal__title').textContent).toBe('Fabrika yeniden kurulsun mu?');
+    [...root.querySelectorAll('.modal .btn')].find((b) => b.textContent === 'Vazgeç').click();
+    expect(app.game.state.totalEarned).toBe(4e38);
+    button.click();
+    [...root.querySelectorAll('.modal .btn')].find((b) => b.textContent === 'Yeniden kur').click();
+    expect(app.game.state.prestige.shares).toBe(20);
+    expect(app.game.state.totalEarned).toBe(0);
+    expect($('[data-screen="factory"]').hidden).toBe(false);
+    expect([...root.querySelectorAll('.toast')].some((t) => t.textContent.includes('Fabrika yeniden kuruldu'))).toBe(true);
+    expect(button.disabled).toBe(true);
+    expect(button.textContent).toBe('Henüz hisse yok');
+  });
+});
+
+describe('ikinci tur temposu', () => {
+  it('ilk turun hisseleriyle (~19) oyun yaklaşık 20–25 günde biter', () => {
+    const r = simulate({ profile: 'ref', untilStage: 'son', days: 45, prestigeShares: 19 });
+    expect(r.opened.son / DAY).toBeGreaterThan(19);
+    expect(r.opened.son / DAY).toBeLessThan(26);
+  }, 60_000);
+});
