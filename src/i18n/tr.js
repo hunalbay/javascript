@@ -44,6 +44,27 @@ export const tr = {
       empty: 'Ayarlar, istatistikler ve kayıt seçenekleri burada olacak.',
     },
   },
+  units: {
+    level: 'Seviye',
+    levelShort: 'Sv.',
+    buy: 'Satın al',
+    buyModeLabel: 'Satın alma miktarı',
+    buyModes: { 1: 'x1', 10: 'x10', 100: 'x100', max: 'Maks' },
+    noIncome: 'Doğrudan üretmez',
+    locked: 'Kilitli',
+    unlockTotalEarned: 'Toplam {value} kazançta açılır',
+    unlockUnitLevel: '{unit} {value}. seviyede açılır',
+    notEnough: 'Yetersiz para',
+    nextMilestone: 'Seviye {level}: gelir ×{mult}',
+    allMilestones: 'Bütün dönüm noktaları tamam',
+    effects: {
+      clickBoost: 'Tıklama +%{value}',
+      groupBoost: '{target} +%{value}',
+      stageBoost: 'Tüm {target} +%{value}',
+    },
+    // Henüz seviye yokken gösterilir: "Tıklama +%2 / seviye"
+    perLevelSuffix: ' / seviye',
+  },
   produce: {
     label: 'ÜRETİM YAP',
   },

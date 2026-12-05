@@ -7,6 +7,13 @@ export const CONFIG = Object.freeze({
     // Tıklama, saniyelik otomatik gelirin bu oranı kadar ek kazanç verir (0.05 = %5)
     incomeShare: 0.05,
   }),
+  // Dönüm noktaları: bir birim bu seviyelere ulaştığında geliri çarpanla katlanır.
+  milestones: Object.freeze({
+    levels: Object.freeze([25, 50, 100, 150, 200, 250, 300, 400, 500, 600, 700, 800, 900, 1000]),
+    multiplier: 2,
+  }),
+  // Satın alma miktarı seçenekleri ('max' = paranın yettiği kadar)
+  buyModes: Object.freeze([1, 10, 100, 'max']),
   loop: Object.freeze({
     // Arayüz en fazla bu aralıkla yenilenir (ms). Hesaplama her karede yapılır.
     renderIntervalMs: 100,

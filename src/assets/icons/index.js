@@ -2,6 +2,8 @@
 // geldiğinde yalnızca bu dosyadaki karşılığı değiştirilir, bileşen kodu değişmez.
 // Gradyan/ID kullanılmaz; aynı ikon sayfada birden çok kez çakışmadan kullanılabilir.
 
+import { koyIcons } from './units/koy.js';
+
 const OUTLINE = '#1b2440';
 
 const svg = (body, viewBox = '0 0 32 32') =>
@@ -84,4 +86,7 @@ export const icons = {
     <path d="M10.5 14v-3.5a5.5 5.5 0 0 1 11 0V14" fill="none" stroke="#9aa6bf" stroke-width="3" stroke-linecap="round"/>
     <rect x="7" y="13.5" width="18" height="14" rx="3" fill="#ffc83d" stroke="${OUTLINE}" stroke-width="1.5"/>
     <circle cx="16" cy="19.5" r="2" fill="${OUTLINE}"/><rect x="15" y="20" width="2" height="4" rx="1" fill="${OUTLINE}"/>`),
+
+  // Birim portreleri (aşama dosyalarından)
+  ...koyIcons,
 };

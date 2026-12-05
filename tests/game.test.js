@@ -8,7 +8,9 @@ describe('oyun durumu', () => {
   it('başlangıç durumu sıfır bakiye ile başlar', () => {
     const s = createInitialState(1000);
     expect(s).toMatchObject({ version: 1, money: 0, totalEarned: 0, createdAt: 1000 });
-    expect(s.stats).toEqual({ clicks: 0, clickEarned: 0, autoEarned: 0 });
+    expect(s.stats).toEqual({ clicks: 0, clickEarned: 0, autoEarned: 0, unitsBought: 0, spent: 0 });
+    expect(s.units).toEqual({ irgat: 0, ciftci: 0, esek: 0, at: 0, okuz: 0, aga: 0 });
+    expect(s.settings.buyMode).toBe(1);
   });
 
   it('durum JSON ile kayıpsız serileştirilebilir', () => {

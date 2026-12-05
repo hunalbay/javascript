@@ -14,6 +14,13 @@ export function createApp(root, { game = createGame(), autoStart = true, loopOpt
   const hud = createHud();
 
   const factory = createFactoryScreen({
+    game,
+    stageId: 'koy',
+    onBuy: (unitId) => {
+      const result = game.buy(unitId);
+      if (result.ok) loop.renderNow();
+      return result;
+    },
     onProduce: () => {
       const amount = game.click();
       loop.renderNow();
@@ -29,6 +36,7 @@ export function createApp(root, { game = createGame(), autoStart = true, loopOpt
     const { state } = game;
     hud.update({ money: formatMoney(state.money), perSecond: formatRate(game.incomePerSecond()) });
     factory.produce.setValue(formatMoney(game.clickValue()));
+    factory.update();
   }
 
   const loop = createGameLoop({
