@@ -87,6 +87,23 @@ export const icons = {
     <rect x="7" y="13.5" width="18" height="14" rx="3" fill="#ffc83d" stroke="${OUTLINE}" stroke-width="1.5"/>
     <circle cx="16" cy="19.5" r="2" fill="${OUTLINE}"/><rect x="15" y="20" width="2" height="4" rx="1" fill="${OUTLINE}"/>`),
 
+  gift: svg(`
+    <rect x="4" y="13" width="24" height="16" rx="2" fill="#e2574c" stroke="${OUTLINE}" stroke-width="1.5"/>
+    <rect x="2.5" y="9" width="27" height="6" rx="1.6" fill="#f27b70" stroke="${OUTLINE}" stroke-width="1.5"/>
+    <rect x="13.5" y="9" width="5" height="20" fill="#ffc83d" stroke="${OUTLINE}" stroke-width="1.3"/>
+    <path d="M16 9c-2-5-8-6-8-2.5S13 9 16 9zM16 9c2-5 8-6 8-2.5S19 9 16 9z" fill="#ffc83d" stroke="${OUTLINE}" stroke-width="1.4" stroke-linejoin="round"/>
+    <path d="M6.5 16v10" stroke="#f9a49b" stroke-width="2" stroke-linecap="round"/>`),
+
+  ad: svg(`
+    <rect x="3" y="11" width="26" height="17" rx="2.4" fill="#2c3e66" stroke="${OUTLINE}" stroke-width="1.5"/>
+    <path d="m3.6 6.4 23.6-3.8.8 5-23.6 3.8z" fill="#f4f1ea" stroke="${OUTLINE}" stroke-width="1.4" stroke-linejoin="round"/>
+    <path d="m8.4 5.6 2.6 4.4M14.6 4.6l2.6 4.4M20.8 3.6l2.6 4.4" stroke="${OUTLINE}" stroke-width="2.2"/>
+    <path d="M13 15.2v8.6l7.4-4.3z" fill="#ffc83d" stroke="${OUTLINE}" stroke-width="1.3" stroke-linejoin="round"/>`),
+
+  check: svg(`
+    <circle cx="16" cy="16" r="13" fill="#4cc38a" stroke="${OUTLINE}" stroke-width="1.6"/>
+    <path d="m9.5 16.5 4.5 4.5 8.5-9" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>`),
+
   // Birim portreleri (aşama dosyalarından)
   ...koyIcons,
 };

@@ -293,3 +293,72 @@ describe('otomatik kayıt', () => {
     vi.useRealTimers();
   });
 });
+
+describe('5. adım alanlarının kaydı', () => {
+  it('yükseltmeler, görevler ve 2x süresi kaydedilip geri yüklenir', () => {
+    const s = createInitialState(0);
+    s.upgrades = ['keskin-orak'];
+    s.quests.claimed = ['k-ilk-adim'];
+    s.boosts.adEndsAt = 3_600_000;
+    expect(parseSave(serializeSave(s, 1), { now: 1000 })).toEqual(s);
+  });
+
+  it('bilinmeyen/tekrarlanan kimlikler atılır, 2x bitişi en fazla 4 saat ileride olabilir', () => {
+    const s = sanitizeState(
+      {
+        upgrades: ['keskin-orak', 'keskin-orak', 'yok'],
+        quests: { claimed: ['k-ilk-adim', 'uydurma'] },
+        boosts: { adEndsAt: 1e15 },
+      },
+      1000,
+    );
+    expect(s.upgrades).toEqual(['keskin-orak']);
+    expect(s.quests.claimed).toEqual(['k-ilk-adim']);
+    expect(s.boosts.adEndsAt).toBe(1000 + 4 * 3600 * 1000);
+  });
+
+  it('eski kayıtta (5. adım öncesi) yeni alanlar varsayılanla gelir', () => {
+    const s = sanitizeState({ money: 5, units: { irgat: 2 } }, 0);
+    expect(s.upgrades).toEqual([]);
+    expect(s.quests.claimed).toEqual([]);
+    expect(s.boosts.adEndsAt).toBe(0);
+  });
+});
+
+describe('çevrimdışıyken 2x kazanç', () => {
+  const store = (adEndsAt) => {
+    const storage = memoryStorage();
+    const s = createInitialState(0);
+    s.units.irgat = 10; // 5/sn
+    s.boosts.adEndsAt = adEndsAt;
+    createSaveStore({ storage }).save(s, 0);
+    return createSaveStore({ storage });
+  };
+
+  it('süre çevrimdışıyken bitmediyse bütün sayılan süre 2x', () => {
+    const { offline } = bootGame({ saveStore: store(3_600_000), now: 600_000 }); // 10 dk
+    expect(offline.boostedSeconds).toBe(600);
+    expect(offline.amount).toBeCloseTo(600 * 5 * 0.5 * 2);
+  });
+
+  it('süre çevrimdışıyken bittiyse yalnızca o kısım 2x', () => {
+    const { offline } = bootGame({ saveStore: store(1_800_000), now: 3_600_000 }); // 30 dk 2x, 30 dk normal
+    expect(offline.boostedSeconds).toBe(1800);
+    expect(offline.amount).toBeCloseTo((1800 * 2 + 1800) * 5 * 0.5);
+  });
+
+  it('2 saat sınırı 2x kısmını da sınırlar', () => {
+    const { offline } = bootGame({ saveStore: store(4 * 3_600_000), now: 10 * 3_600_000 });
+    expect(offline.seconds).toBe(7200);
+    expect(offline.boostedSeconds).toBe(7200);
+    expect(offline.amount).toBeCloseTo(7200 * 2 * 5 * 0.5);
+  });
+
+  it('açılıştan sonra oyun canlı saati kullanır (süre ilerler)', () => {
+    let t = 0;
+    const { game } = bootGame({ saveStore: store(3_600_000), now: 0, clock: () => t });
+    expect(game.boostRemainingSeconds()).toBe(3600);
+    t = 3_600_000;
+    expect(game.boostRemainingSeconds()).toBe(0);
+  });
+});

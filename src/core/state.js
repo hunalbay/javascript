@@ -13,6 +13,9 @@ export function createInitialState(now = Date.now()) {
     money: 0,
     totalEarned: 0,
     units, // birim kimliği → seviye
+    upgrades: [], // satın alınan yükseltme kimlikleri
+    quests: { claimed: [] }, // ödülü alınmış görev kimlikleri
+    boosts: { adEndsAt: 0 }, // 2x kazancın bittiği an (duvar saati, ms); 0 = yok
     stats: {
       clicks: 0,
       clickEarned: 0,
@@ -20,6 +23,9 @@ export function createInitialState(now = Date.now()) {
       unitsBought: 0,
       spent: 0,
       offlineEarned: 0,
+      questsClaimed: 0,
+      questEarned: 0,
+      adsWatched: 0,
     },
     settings: {
       buyMode: 1, // 1 | 10 | 100 | 'max'

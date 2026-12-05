@@ -1,19 +1,37 @@
-// Birim kilit koşulları. Koşullar yalnızca artan değerlere bağlıdır
-// (toplam kazanç, birim seviyesi); bu yüzden açılan bir birim bir daha kilitlenmez.
+// Ortak koşul sistemi: birim kilitleri, yükseltme kilitleri ve görev hedefleri aynı yapıyı kullanır.
+// Koşullar yalnızca artan değerlere bağlıdır; bu yüzden karşılanan bir koşul geri dönmez
+// (saniyelik gelir hariç; bu yüzden birim kilitlerinde kullanılmaz).
 //   { type: 'always' }
-//   { type: 'totalEarned', value }            toplam (ömür boyu) kazanç
-//   { type: 'unitLevel', unit, value }        başka bir birimin seviyesi
+//   { type: 'totalEarned', value }        toplam (ömür boyu) kazanç
+//   { type: 'unitLevel', unit, value }    bir birimin seviyesi
+//   { type: 'clicks', value }             toplam "Üretim Yap" sayısı
+//   { type: 'upgradesBought', value }     satın alınan yükseltme sayısı
+//   { type: 'incomePerSecond', value }    saniyelik taban gelir (reklam çarpanı hariç)
 
-export function unlockProgress(state, unlock) {
-  if (!unlock || unlock.type === 'always') return 1;
-  switch (unlock.type) {
+/** Koşulun mevcut ve hedef değeri. ctx.incomePerSecond yalnızca o tür için gerekir. */
+export function conditionValues(state, cond, ctx = {}) {
+  switch (cond?.type ?? 'always') {
+    case 'always':
+      return { current: 1, target: 1 };
     case 'totalEarned':
-      return Math.min(1, state.totalEarned / unlock.value);
+      return { current: state.totalEarned, target: cond.value };
     case 'unitLevel':
-      return Math.min(1, (state.units[unlock.unit] ?? 0) / unlock.value);
+      return { current: state.units[cond.unit] ?? 0, target: cond.value };
+    case 'clicks':
+      return { current: state.stats.clicks, target: cond.value };
+    case 'upgradesBought':
+      return { current: state.upgrades?.length ?? 0, target: cond.value };
+    case 'incomePerSecond':
+      return { current: ctx.incomePerSecond ?? 0, target: cond.value };
     default:
-      throw new Error(`Bilinmeyen kilit koşulu: ${unlock.type}`);
+      throw new Error(`Bilinmeyen koşul: ${cond.type}`);
   }
 }
 
-export const isUnlocked = (state, unit) => unlockProgress(state, unit.unlock) >= 1;
+export function unlockProgress(state, cond, ctx) {
+  const { current, target } = conditionValues(state, cond, ctx);
+  return target > 0 ? Math.min(1, current / target) : 1;
+}
+
+export const isMet = (state, cond, ctx) => unlockProgress(state, cond, ctx) >= 1;
+export const isUnlocked = (state, unit) => isMet(state, unit.unlock);

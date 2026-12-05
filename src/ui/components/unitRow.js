@@ -3,6 +3,7 @@ import { icons } from '../../assets/icons/index.js';
 import { tr } from '../../i18n/tr.js';
 import { fill } from '../../i18n/format.js';
 import { formatMoney, formatRate, formatNumber } from '../../economy/numbers.js';
+import { conditionText } from '../conditionText.js';
 
 const pct = (ratio) => formatNumber(ratio * 100, { smallDecimals: 0 });
 
@@ -11,12 +12,7 @@ function setText(node, text) {
   if (node.textContent !== text) node.textContent = text;
 }
 
-function unlockText(view) {
-  const u = view.unlock;
-  if (u.type === 'totalEarned') return fill(tr.units.unlockTotalEarned, { value: formatMoney(u.value) });
-  if (u.type === 'unitLevel') return fill(tr.units.unlockUnitLevel, { unit: u.unit, value: u.value });
-  return tr.units.locked;
-}
+const unlockText = (view) => conditionText(view.unlock, 'unlock');
 
 /**
  * Tek bir üretim birimi satırı.

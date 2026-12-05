@@ -1,0 +1,98 @@
+// KÖY yükseltmeleri: tek seferlik satın alımlar.
+// effect türleri:
+//   { type: 'unitMultiplier', target, multiplier }   bir birimin geliri ×m
+//   { type: 'clickMultiplier', multiplier }          tıklama geliri ×m
+//   { type: 'stageMultiplier', stage, multiplier }   bir aşamanın bütün geliri ×m
+// unlock: ortak koşul yapısı (economy/unlocks.js). icon: assets/icons anahtarı.
+export const koyUpgrades = [
+  {
+    id: 'keskin-orak',
+    name: 'Keskin Orak',
+    desc: 'Irgatlar daha hızlı biçer.',
+    icon: 'irgat',
+    cost: 2000,
+    effect: { type: 'unitMultiplier', target: 'irgat', multiplier: 2 },
+    unlock: { type: 'unitLevel', unit: 'irgat', value: 25 },
+  },
+  {
+    id: 'nasirli-eller',
+    name: 'Nasırlı Eller',
+    desc: 'Her "Üretim Yap" daha çok kazandırır.',
+    icon: 'coin',
+    cost: 5000,
+    effect: { type: 'clickMultiplier', multiplier: 2 },
+    unlock: { type: 'clicks', value: 300 },
+  },
+  {
+    id: 'demir-saban',
+    name: 'Demir Saban',
+    desc: 'Tarlalar daha derin sürülür.',
+    icon: 'ciftci',
+    cost: 25000,
+    effect: { type: 'unitMultiplier', target: 'ciftci', multiplier: 2 },
+    unlock: { type: 'unitLevel', unit: 'ciftci', value: 25 },
+  },
+  {
+    id: 'tirpan',
+    name: 'Tırpan',
+    desc: 'Irgatlar bir seferde daha geniş alan biçer.',
+    icon: 'irgat',
+    cost: 150000,
+    effect: { type: 'unitMultiplier', target: 'irgat', multiplier: 3 },
+    unlock: { type: 'unitLevel', unit: 'irgat', value: 50 },
+  },
+  {
+    id: 'semer-heybe',
+    name: 'Semer ve Heybe',
+    desc: 'Eşekler daha çok yük taşır.',
+    icon: 'esek',
+    cost: 400000,
+    effect: { type: 'unitMultiplier', target: 'esek', multiplier: 2 },
+    unlock: { type: 'unitLevel', unit: 'esek', value: 25 },
+  },
+  {
+    id: 'sulama-arki',
+    name: 'Sulama Arkı',
+    desc: 'Tarlalar kuraklıkta bile verimli.',
+    icon: 'ciftci',
+    cost: 2500000,
+    effect: { type: 'unitMultiplier', target: 'ciftci', multiplier: 3 },
+    unlock: { type: 'unitLevel', unit: 'ciftci', value: 50 },
+  },
+  {
+    id: 'nal-eyer',
+    name: 'Nal ve Eyer',
+    desc: 'Atlar daha uzun yol gider.',
+    icon: 'at',
+    cost: 6000000,
+    effect: { type: 'unitMultiplier', target: 'at', multiplier: 2 },
+    unlock: { type: 'unitLevel', unit: 'at', value: 25 },
+  },
+  {
+    id: 'imece',
+    name: 'İmece',
+    desc: 'Köylüler birlikte çalışır.',
+    icon: 'factory',
+    cost: 20000000,
+    effect: { type: 'stageMultiplier', stage: 'koy', multiplier: 1.5 },
+    unlock: { type: 'totalEarned', value: 15000000 },
+  },
+  {
+    id: 'saglam-tekerlek',
+    name: 'Sağlam Tekerlek',
+    desc: 'Öküz arabaları yolda kalmaz.',
+    icon: 'okuz',
+    cost: 60000000,
+    effect: { type: 'unitMultiplier', target: 'okuz', multiplier: 2 },
+    unlock: { type: 'unitLevel', unit: 'okuz', value: 25 },
+  },
+  {
+    id: 'koy-pazari',
+    name: 'Köy Pazarı',
+    desc: 'Ağa, köye haftalık pazar kurar.',
+    icon: 'aga',
+    cost: 200000000,
+    effect: { type: 'stageMultiplier', stage: 'koy', multiplier: 2 },
+    unlock: { type: 'unitLevel', unit: 'aga', value: 3 },
+  },
+];

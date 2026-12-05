@@ -1,0 +1,355 @@
+/* ——— Genel ilerleme çubuğu ——— */
+.progress {
+  height: 10px;
+  background: var(--c-bg-deep);
+  border: 1.5px solid var(--c-outline);
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+}
+
+.progress__fill {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: linear-gradient(90deg, #ffb52e, var(--c-gold));
+  border-radius: var(--radius-pill);
+  transition: width 200ms linear;
+}
+
+.is-complete .progress__fill {
+  background: linear-gradient(90deg, var(--c-green-deep), var(--c-green));
+}
+
+/* ——— Fabrika üst şeridi: görev kartı + reklam düğmesi ——— */
+.top-strip {
+  display: flex;
+  gap: var(--space-2);
+  align-items: stretch;
+}
+
+.quest-card {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: var(--space-2) var(--space-3);
+  background: linear-gradient(180deg, rgb(18 26 48 / 0.95), rgb(18 26 48 / 0.8));
+  border: 2px solid var(--c-outline);
+  border-radius: var(--radius-md);
+  box-shadow: 0 3px 0 var(--c-outline);
+  cursor: pointer;
+}
+
+.quest-card.is-complete {
+  border-color: var(--c-green-deep);
+  box-shadow:
+    0 3px 0 var(--c-outline),
+    0 0 0 2px rgb(76 195 138 / 0.35);
+}
+
+.quest-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.quest-card__label {
+  font-size: var(--fs-sm);
+  font-weight: 900;
+  color: var(--c-gold);
+}
+
+.quest-card__gift {
+  width: 24px;
+  height: 24px;
+}
+
+.quest-card.is-complete .quest-card__gift {
+  animation: wiggle 1.2s ease-in-out infinite;
+}
+
+.quest-card__goal {
+  margin: 0;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  line-height: 1.3;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.quest-card__foot {
+  display: flex;
+  justify-content: center;
+}
+
+.quest-card__progress {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--c-text-dim);
+  font-variant-numeric: tabular-nums;
+}
+
+.quest-card__claim {
+  min-height: 30px;
+  width: 100%;
+  font-size: var(--fs-sm);
+}
+
+/* ——— Reklam düğmesi (TEST) ——— */
+.ad-btn {
+  position: relative;
+  flex: 0 0 auto;
+  width: 132px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: var(--space-2);
+  text-align: left;
+  color: var(--c-outline);
+  background: linear-gradient(180deg, #ffd25e, var(--c-orange));
+  border: 2px solid var(--c-outline);
+  border-radius: var(--radius-md);
+  box-shadow:
+    inset 0 2px 0 rgb(255 255 255 / 0.45),
+    0 3px 0 var(--c-outline);
+}
+
+.ad-btn:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: inset 0 2px 0 rgb(255 255 255 / 0.35);
+}
+
+.ad-btn:disabled {
+  cursor: default;
+  filter: saturate(0.6);
+}
+
+.ad-btn.is-active {
+  background: linear-gradient(180deg, #8af07a, #3fb04f);
+}
+
+.ad-btn__tag {
+  position: absolute;
+  top: -8px;
+  right: -4px;
+  padding: 1px 6px;
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.8px;
+  color: #fff;
+  background: var(--c-red);
+  border: 2px solid var(--c-outline);
+  border-radius: var(--radius-pill);
+}
+
+.ad-btn__icon {
+  flex: 0 0 auto;
+  width: 32px;
+  height: 32px;
+}
+
+.ad-btn__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.15;
+}
+
+.ad-btn__title {
+  font-size: var(--fs-sm);
+  font-weight: 900;
+  white-space: nowrap;
+}
+
+.ad-btn__sub {
+  font-size: var(--fs-xs);
+  font-weight: 800;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.ad-dialog__badge {
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px 4px 6px;
+  font-size: var(--fs-sm);
+  font-weight: 900;
+  letter-spacing: 1px;
+  color: #fff;
+  background: var(--c-red);
+  border: 2px solid var(--c-outline);
+  border-radius: var(--radius-pill);
+}
+
+.ad-dialog__icon {
+  width: 22px;
+  height: 22px;
+}
+
+.ad-dialog__warning {
+  font-weight: 700;
+  color: #ffd2cc;
+}
+
+/* ——— Görev listesi ——— */
+.quests__summary {
+  margin-top: calc(-1 * var(--space-2));
+  text-align: center;
+}
+
+.quest-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.quest {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  background: linear-gradient(180deg, var(--c-panel-2), var(--c-panel));
+  border: 2px solid var(--c-outline);
+  border-radius: var(--radius-md);
+  box-shadow: 0 3px 0 var(--c-outline);
+}
+
+.quest.is-complete {
+  border-color: var(--c-green-deep);
+}
+
+.quest__icon {
+  width: 44px;
+  height: 44px;
+}
+
+.quest__body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.quest__title {
+  margin: 0;
+  font-size: var(--fs-md);
+  font-weight: 800;
+}
+
+.quest__goal {
+  margin: 0;
+  font-size: var(--fs-xs);
+  color: var(--c-text-dim);
+}
+
+.quest__foot {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.quest__progress {
+  color: var(--c-text-dim);
+}
+
+.quest__reward {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--c-gold);
+}
+
+.quest__coin {
+  width: 14px;
+  height: 14px;
+}
+
+.quest__claim {
+  min-height: 40px;
+  padding: 0 var(--space-3);
+  font-size: var(--fs-sm);
+}
+
+.quest__claim:disabled {
+  color: var(--c-text-dim);
+  text-shadow: none;
+  background: linear-gradient(180deg, #3a476b, #2c3757);
+  cursor: default;
+}
+
+/* ——— Yükseltmeler (birim satırı görünümünü paylaşır) ——— */
+.upgrade__effect {
+  color: var(--c-gold);
+}
+
+.upgrade__done {
+  grid-area: buy;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 96px;
+  font-size: var(--fs-sm);
+  font-weight: 800;
+  color: var(--c-green);
+}
+
+.upgrade__check {
+  width: 22px;
+  height: 22px;
+}
+
+.upgrade.is-purchased {
+  opacity: 0.75;
+}
+
+.upgrade.is-purchased .unit__buy {
+  display: none;
+}
+
+.upgrade.is-purchased .upgrade__done {
+  display: flex;
+}
+
+.upgrade.is-locked .unit__stats {
+  display: flex;
+}
+
+@keyframes wiggle {
+  0%,
+  60%,
+  100% {
+    transform: rotate(0);
+  }
+  70% {
+    transform: rotate(-12deg);
+  }
+  80% {
+    transform: rotate(10deg);
+  }
+  90% {
+    transform: rotate(-6deg);
+  }
+}
+
+@media (max-width: 360px) {
+  .ad-btn {
+    width: 118px;
+  }
+  .ad-btn__icon {
+    width: 26px;
+    height: 26px;
+  }
+  .upgrade__done {
+    width: 86px;
+  }
+}

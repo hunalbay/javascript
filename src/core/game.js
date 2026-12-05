@@ -2,12 +2,25 @@ import { CONFIG } from '../data/config.js';
 import { createInitialState } from './state.js';
 import { incomePerSecond, clickValue } from '../economy/income.js';
 import { quoteBuy } from '../economy/purchase.js';
+import { findUpgrade, upgradeStatus } from '../economy/upgrades.js';
+import { activeQuests } from '../economy/quests.js';
+import { findQuest } from '../data/quests/index.js';
+import {
+  applyAdBoost,
+  boostMultiplier,
+  boostRemainingSeconds,
+  boostedSecondsBetween,
+  canExtendBoost,
+} from '../economy/boosts.js';
 
 const isPositiveNumber = (n) => typeof n === 'number' && Number.isFinite(n) && n > 0;
 
-// Oyun mantığının tek giriş noktası. Arayüz durumu yalnızca bu nesnenin
-// metotlarıyla değiştirir. `rules` testlerde ekonomi fonksiyonlarını değiştirmek için.
-export function createGame({ state = createInitialState(), config = CONFIG, rules = {} } = {}) {
+/**
+ * Oyun mantığının tek giriş noktası. Arayüz durumu yalnızca bu nesnenin metotlarıyla değiştirir.
+ * @param rules  testlerde ekonomi fonksiyonlarını değiştirmek için
+ * @param now    duvar saati (ms); 2x kazanç süresi için. Testlerde sahte saat verilir.
+ */
+export function createGame({ state = createInitialState(), config = CONFIG, rules = {}, now = () => Date.now() } = {}) {
   const calc = {
     incomePerSecond: rules.incomePerSecond ?? incomePerSecond,
     clickValue: rules.clickValue ?? clickValue,
@@ -23,7 +36,14 @@ export function createGame({ state = createInitialState(), config = CONFIG, rule
     return amount;
   }
 
-  const ips = () => calc.incomePerSecond(state, config);
+  function spend(cost) {
+    state.money = Math.max(0, state.money - cost);
+    state.stats.spent += cost;
+  }
+
+  // Taban gelir: birimler + bonuslar + yükseltmeler (reklam çarpanı hariç)
+  const baseIps = () => calc.incomePerSecond(state, config);
+  const multiplier = () => boostMultiplier(state, now(), config);
 
   return {
     get state() {
@@ -32,18 +52,37 @@ export function createGame({ state = createInitialState(), config = CONFIG, rule
     get config() {
       return config;
     },
-    incomePerSecond: ips,
-    clickValue: () => calc.clickValue(state, config, ips()),
+    now,
+
+    baseIncomePerSecond: baseIps,
+    /** Ekranda gösterilen saniyelik gelir (aktif 2x dahil). */
+    incomePerSecond: () => baseIps() * multiplier(),
+    boostMultiplier: multiplier,
+    /** Tıklama değeri: taban formül (taban gelirle) × aktif 2x. */
+    clickValue: () => calc.clickValue(state, config, baseIps()) * multiplier(),
 
     click() {
-      const amount = earn(calc.clickValue(state, config, ips()));
+      const amount = earn(this.clickValue());
       state.stats.clicks += 1;
       state.stats.clickEarned += amount;
       emit('click', { amount });
       return amount;
     },
 
-    // dtSeconds: son güncellemeden bu yana geçen gerçek süre (saniye).
+    /**
+     * dtSeconds: son güncellemeden bu yana geçen gerçek süre (saniye).
+     * 2x süresi bu aralığın ortasında bittiyse yalnızca çarpanlı kısım ikiye katlanır.
+     */
+    tick(dtSeconds) {
+      if (!isPositiveNumber(dtSeconds)) return 0;
+      const t = now();
+      const boosted = boostedSecondsBetween(state, t - dtSeconds * 1000, t);
+      const effective = dtSeconds + boosted * (config.adBoost.multiplier - 1);
+      const amount = earn(baseIps() * effective);
+      state.stats.autoEarned += amount;
+      return amount;
+    },
+
     // Çevrimdışı kazancı ekler (hesap economy/offline.js'te yapılır).
     grantOffline(amount) {
       const added = earn(amount);
@@ -58,13 +97,7 @@ export function createGame({ state = createInitialState(), config = CONFIG, rule
       emit('replace', {});
     },
 
-    tick(dtSeconds) {
-      if (!isPositiveNumber(dtSeconds)) return 0;
-      const amount = earn(ips() * dtSeconds);
-      state.stats.autoEarned += amount;
-      return amount;
-    },
-
+    // ——— Birimler ———
     get buyMode() {
       return state.settings.buyMode;
     },
@@ -85,12 +118,54 @@ export function createGame({ state = createInitialState(), config = CONFIG, rule
     buy(unitId, mode = state.settings.buyMode) {
       const q = quoteBuy(state, unitId, mode, config);
       if (!q.affordable || !(q.cost > 0)) return { ok: false, ...q };
-      state.money = Math.max(0, state.money - q.cost);
+      spend(q.cost);
       state.units[unitId] += q.count;
       state.stats.unitsBought += q.count;
-      state.stats.spent += q.cost;
       emit('buy', { unitId: q.unitId, count: q.count, cost: q.cost });
       return { ok: true, ...q };
+    },
+
+    // ——— Yükseltmeler ———
+    buyUpgrade(id) {
+      const upgrade = findUpgrade(id);
+      if (!upgrade) return { ok: false, reason: 'unknown' };
+      const st = upgradeStatus(state, upgrade);
+      if (st.purchased) return { ok: false, reason: 'purchased' };
+      if (st.locked) return { ok: false, reason: 'locked' };
+      if (!st.affordable) return { ok: false, reason: 'money' };
+      spend(upgrade.cost);
+      state.upgrades.push(id);
+      emit('upgrade', { id });
+      return { ok: true };
+    },
+
+    // ——— Görevler ———
+    activeQuests() {
+      return activeQuests(state, { incomePerSecond: baseIps() }, config);
+    },
+
+    claimQuest(id) {
+      const entry = this.activeQuests().find((q) => q.quest.id === id);
+      if (!entry) return { ok: false, reason: findQuest(id) ? 'inactive' : 'unknown' };
+      if (!entry.complete) return { ok: false, reason: 'incomplete' };
+      const amount = earn(entry.quest.reward.money);
+      state.quests.claimed.push(id);
+      state.stats.questsClaimed += 1;
+      state.stats.questEarned += amount;
+      emit('quest', { id, amount });
+      return { ok: true, amount };
+    },
+
+    // ——— Reklam ödülü (TEST SİMÜLASYONU) ———
+    boostRemainingSeconds: () => boostRemainingSeconds(state, now()),
+    canWatchAd: () => canExtendBoost(state, now(), config),
+
+    watchAd() {
+      if (!canExtendBoost(state, now(), config)) return { ok: false, reason: 'max' };
+      const r = applyAdBoost(state, now(), config);
+      state.stats.adsWatched += 1;
+      emit('adBoost', r);
+      return { ok: true, ...r };
     },
 
     subscribe(fn) {

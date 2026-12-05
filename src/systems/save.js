@@ -1,6 +1,8 @@
 import { CONFIG } from '../data/config.js';
 import { createInitialState, STATE_VERSION } from '../core/state.js';
 import { migrate, MIGRATIONS } from './migrations.js';
+import { findUpgrade } from '../data/upgrades/index.js';
+import { findQuest } from '../data/quests/index.js';
 
 // Kayıt biçimi (localStorage'da JSON):
 //   { format: 'fabrika-tycoon', version, savedAt, checksum, state }
@@ -40,6 +42,15 @@ export function sanitizeState(raw, now = Date.now(), config = CONFIG) {
     s.stats[key] = nonNegative(raw.stats?.[key]);
   }
   if (config.buyModes.includes(raw.settings?.buyMode)) s.settings.buyMode = raw.settings.buyMode;
+
+  // Yalnızca bilinen ve tekrarlanmayan kimlikler kabul edilir
+  const knownIds = (list, find) => [...new Set(Array.isArray(list) ? list : [])].filter((id) => find(id));
+  s.upgrades = knownIds(raw.upgrades, findUpgrade);
+  s.quests.claimed = knownIds(raw.quests?.claimed, findQuest);
+
+  // 2x kazanç bitişi: en fazla izin verilen süre kadar ileride olabilir
+  const maxEnd = now + config.adBoost.maxSeconds * 1000;
+  s.boosts.adEndsAt = Math.min(nonNegative(raw.boosts?.adEndsAt), maxEnd);
 
   s.createdAt = nonNegative(raw.createdAt, now);
   s.lastSeen = nonNegative(raw.lastSeen, now);

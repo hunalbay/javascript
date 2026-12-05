@@ -7,6 +7,7 @@ import './styles/components/screens.css';
 import './styles/components/produce.css';
 import './styles/components/units.css';
 import './styles/components/modal.css';
+import './styles/components/progression.css';
 
 import { bootGame } from './core/boot.js';
 import { createSaveStore } from './systems/save.js';

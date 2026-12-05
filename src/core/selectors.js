@@ -2,6 +2,8 @@ import { getStage, findUnit } from '../data/stages/index.js';
 import { computeModifiers, unitIncome } from '../economy/income.js';
 import { nextMilestone } from '../economy/formulas.js';
 import { unlockProgress } from '../economy/unlocks.js';
+import { UPGRADES } from '../data/upgrades/index.js';
+import { upgradeStatus } from '../economy/upgrades.js';
 
 const withMultiplier = (m, multiplier) => (m ? { ...m, multiplier } : null);
 
@@ -29,11 +31,25 @@ export function getUnitViews(game, stageId) {
       locked: progress < 1,
       unlock: unit.unlock,
       unlockProgress: progress,
-      income: unitIncome(state, stage, unit, config, mods),
+      income: unitIncome(state, stage, unit, config, mods) * game.boostMultiplier(),
       producesIncome: unit.baseIncome > 0,
       effects,
       milestone: withMultiplier(nextMilestone(level, config.milestones), config.milestones.multiplier),
       quote,
     };
   });
+}
+
+const STATUS_ORDER = { available: 0, locked: 1, purchased: 2 };
+
+/** Yükseltme listesi: önce alınabilir/açık olanlar, sonra kilitliler, en sonda alınmışlar (fiyata göre). */
+export function getUpgradeViews(game) {
+  const { state } = game;
+  return UPGRADES.map((upgrade) => {
+    const st = upgradeStatus(state, upgrade);
+    const status = st.purchased ? 'purchased' : st.locked ? 'locked' : 'available';
+    const e = upgrade.effect;
+    const targetName = e.target ? findUnit(e.target)?.unit.name : e.stage ? getStage(e.stage)?.name : '';
+    return { upgrade, status, ...st, targetName };
+  }).sort((a, b) => STATUS_ORDER[a.status] - STATUS_ORDER[b.status] || a.upgrade.cost - b.upgrade.cost);
 }
