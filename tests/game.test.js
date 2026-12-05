@@ -9,7 +9,7 @@ describe('oyun durumu', () => {
   it('başlangıç durumu sıfır bakiye ile başlar', () => {
     const s = createInitialState(1000);
     expect(s).toMatchObject({ version: 1, money: 0, totalEarned: 0, createdAt: 1000 });
-    expect(s.stats).toEqual({ clicks: 0, clickEarned: 0, autoEarned: 0, unitsBought: 0, spent: 0, offlineEarned: 0, questsClaimed: 0, questEarned: 0, adsWatched: 0, pestsCleared: 0, pestEarned: 0, gemsEarned: 0, incidentsResolved: 0, incidentsAutoResolved: 0, gemsSpent: 0, shopPurchases: 0, gemsGifted: 0 });
+    expect(s.stats).toEqual({ clicks: 0, clickEarned: 0, autoEarned: 0, unitsBought: 0, spent: 0, offlineEarned: 0, questsClaimed: 0, questEarned: 0, adsWatched: 0, pestsCleared: 0, pestEarned: 0, gemsEarned: 0, incidentsResolved: 0, incidentsAutoResolved: 0, gemsSpent: 0, shopPurchases: 0, gemsGifted: 0, completedAt: 0 });
     expect(s.incidents).toEqual({ active: null, nextAt: 0 });
     expect(s.gems).toBe(0);
     expect(s.upgrades).toEqual([]);

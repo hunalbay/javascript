@@ -57,8 +57,11 @@ describe('formatNumber — Türkçe sayı biçimi', () => {
   });
 
   it('kısaltma listesinin ötesinde bilimsel gösterime geçer', () => {
-    expect(formatNumber(1e36)).toBe('1e36');
-    expect(formatNumber(1.234e45)).toBe('1,23e45');
+    expect(formatNumber(1e36)).toBe('1 Ud');
+    expect(formatNumber(1.234e45)).toBe('1,23 Kd');
+    expect(formatNumber(4.5e63)).toBe('4,5 Vg');
+    expect(formatNumber(1e66)).toBe('1e66');
+    expect(formatNumber(1.234e70)).toBe('1,23e70');
   });
 
   it('negatif ve geçersiz değerleri güvenli biçimde gösterir', () => {

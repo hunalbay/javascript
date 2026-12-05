@@ -1,0 +1,85 @@
+// 6. aşama: DÜNYA — küresel imparatorluk. Son aşamadır; Küresel Patron'un alınması oyunun hedefidir.
+// Yalnızca veri (alanların açıklaması için bkz. koy.js). Dünya birimleri Dünya açılmadan satın alınamaz.
+// Tıklama İl'den beri üst sınırda olduğu için ilk birim tıklama bonusu vermez (bkz. config click.maxIncomeSeconds).
+export const dunya = {
+  id: 'dunya',
+  name: 'Dünya',
+  subtitle: 'Küresel imparatorluk',
+  // Holding Başkanı en az 1. seviye VE toplam kazanç eşiği
+  unlock: {
+    type: 'all',
+    of: [
+      { type: 'totalEarned', value: 4.5e32 },
+      { type: 'unitLevel', unit: 'holding', value: 1 },
+    ],
+  },
+  scene: 'dunya',
+  economy: {
+    costGrowth: 1.2,
+    incomeMultiplier: 1,
+  },
+  units: [
+    {
+      id: 'diplomat',
+      name: 'Diplomatlar',
+      desc: 'Dünyanın dört bir yanında anlaşma imzalayanlar.',
+      icon: 'diplomat',
+      baseCost: 5.5e29,
+      baseIncome: 1e27,
+      unlock: { type: 'always' },
+      incident: { title: 'Vize krizi çıktı!', action: 'Çöz', effect: 'visa' },
+    },
+    {
+      id: 'uydu',
+      name: 'Uydu Ağı',
+      desc: 'Fabrikaları yörüngeden birbirine bağlar.',
+      icon: 'uydu',
+      baseCost: 9e30,
+      baseIncome: 8e27,
+      unlock: { type: 'totalEarned', value: 2e+33 },
+      incident: { title: 'Sinyal kesildi!', action: 'Anteni çevir', effect: 'satellite' },
+    },
+    {
+      id: 'kargo',
+      name: 'Kargo Uçakları',
+      desc: 'Kıtalar arası dev filo. Ülke\'deki Hava Limanını da güçlendirir.',
+      icon: 'kargo',
+      baseCost: 1.5e+32,
+      baseIncome: 6.4e28,
+      effects: [{ type: 'groupBoost', target: 'havalimani', perLevel: 0.05 }],
+      unlock: { type: 'totalEarned', value: 6e+34 },
+      incident: { title: 'Fırtına uyarısı!', action: 'Rotayı değiştir', effect: 'storm' },
+    },
+    {
+      id: 'uzay',
+      name: 'Uzay Üssü',
+      desc: 'Ürünler artık yörüngeye de gidiyor.',
+      icon: 'uzay',
+      baseCost: 2.5e+33,
+      baseIncome: 5e29,
+      unlock: { type: 'totalEarned', value: 1.2e+36 },
+      incident: { title: 'Fırlatma ertelendi!', action: 'Geri say', effect: 'rocket' },
+    },
+    {
+      id: 'yapayzeka',
+      name: 'Yapay Zekâ Merkezi',
+      desc: 'Bütün imparatorluğu tek beyin yönetir.',
+      icon: 'yapayzeka',
+      baseCost: 4e+34,
+      baseIncome: 4e30,
+      unlock: { type: 'totalEarned', value: 2e+37 },
+      incident: { title: 'Algoritma şaştı!', action: 'Yeniden eğit', effect: 'ai' },
+    },
+    {
+      id: 'patron',
+      name: 'Küresel Patron',
+      desc: 'Doğrudan üretmez; bütün Dünya birimlerini güçlendirir. İmparatorluğun zirvesi.',
+      icon: 'patron',
+      baseCost: 8e+36,
+      costGrowth: 1.6,
+      baseIncome: 0,
+      effects: [{ type: 'stageBoost', perLevel: 0.1 }],
+      unlock: { type: 'totalEarned', value: 3.6e+38 },
+    },
+  ],
+};

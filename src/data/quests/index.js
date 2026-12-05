@@ -3,9 +3,10 @@ import { ilceQuests } from './ilce.js';
 import { ilQuests } from './il.js';
 import { bolgeQuests } from './bolge.js';
 import { ulkeQuests } from './ulke.js';
+import { dunyaQuests } from './dunya.js';
 
 // Görev zinciri (aşama sırasıyla). Yeni aşamanın görevleri sona eklenir.
-export const QUESTS = Object.freeze([...koyQuests, ...ilceQuests, ...ilQuests, ...bolgeQuests, ...ulkeQuests]);
+export const QUESTS = Object.freeze([...koyQuests, ...ilceQuests, ...ilQuests, ...bolgeQuests, ...ulkeQuests, ...dunyaQuests]);
 
 const byId = new Map();
 for (const q of QUESTS) {

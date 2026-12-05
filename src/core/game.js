@@ -16,7 +16,7 @@ import {
   respinLimit,
 } from '../economy/boosts.js';
 import { pestsForStage, findPestType } from '../data/pests/index.js';
-import { findUnit } from '../data/stages/index.js';
+import { findUnit, STAGES } from '../data/stages/index.js';
 import { incidentCandidates, nextIncidentDelayMs, requiredTaps } from '../economy/incidents.js';
 import { findShopItem } from '../data/shop/index.js';
 import {
@@ -71,6 +71,7 @@ export function createGame({
   // Taban gelir: birimler + bonuslar + yükseltmeler (reklam çarpanı hariç)
   const baseIps = () => calc.incomePerSecond(state, config);
   // Geçici çarpan: reklam (TEST) × Hız İksiri
+  const FINAL_UNIT_ID = STAGES.at(-1).units.at(-1).id;
   const multiplier = () => totalBoostMultiplier(state, now(), config);
 
   // Haşereler kaydedilmez: sayfa kapanınca kaybolurlar.
@@ -181,6 +182,11 @@ export function createGame({
 
     // Seçili moda göre birim satın alır. Para yetmiyorsa hiçbir şey değişmez;
     // bakiye hiçbir koşulda negatife düşmez.
+    /** Oyun tamamlandı mı (Küresel Patron alındı mı)? */
+    get completed() {
+      return state.stats.completedAt > 0;
+    },
+
     buy(unitId, mode = state.settings.buyMode) {
       const q = quoteBuy(state, unitId, mode, config);
       if (!q.affordable || !(q.cost > 0)) return { ok: false, ...q };
@@ -188,7 +194,10 @@ export function createGame({
       state.units[unitId] += q.count;
       state.stats.unitsBought += q.count;
       emit('buy', { unitId: q.unitId, count: q.count, cost: q.cost });
-      return { ok: true, ...q };
+      // Son aşamanın güçlendiricisi (Küresel Patron) ilk kez alınınca oyun tamamlanır (bir kez)
+      const completed = unitId === FINAL_UNIT_ID && !state.stats.completedAt;
+      if (completed) state.stats.completedAt = now();
+      return { ok: true, ...q, completed };
     },
 
     // ——— Yükseltmeler ———

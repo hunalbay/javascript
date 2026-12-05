@@ -3,8 +3,9 @@ import { ilceUpgrades } from './ilce.js';
 import { ilUpgrades } from './il.js';
 import { bolgeUpgrades } from './bolge.js';
 import { ulkeUpgrades } from './ulke.js';
+import { dunyaUpgrades } from './dunya.js';
 
-export const UPGRADES = Object.freeze([...koyUpgrades, ...ilceUpgrades, ...ilUpgrades, ...bolgeUpgrades, ...ulkeUpgrades]);
+export const UPGRADES = Object.freeze([...koyUpgrades, ...ilceUpgrades, ...ilUpgrades, ...bolgeUpgrades, ...ulkeUpgrades, ...dunyaUpgrades]);
 
 const byId = new Map();
 for (const u of UPGRADES) {

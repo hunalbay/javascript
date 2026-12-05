@@ -182,6 +182,39 @@ export const pestArt = {
     <path d="M34 25l2 1" stroke="${O}" stroke-width="2" stroke-linecap="round"/>
     <path d="M30 38c2 3 6 3 8 1l-2-3M18 38c-2 3-6 3-8 1l2-3" fill="#f29bb1" stroke="${O}" stroke-width="1.6" stroke-linejoin="round"/>
     <path d="M14 26c3-4 8-5 12-5" stroke="#6b5d8a" stroke-width="2.2" stroke-linecap="round" fill="none"/>`),
+  // Başıboş dron: dört pervaneli, kırmızı ışıklı.
+  dron: svg(`
+    <path d="M10 16h28" stroke="${O}" stroke-width="2.2" stroke-linecap="round"/>
+    <path d="M14 16v-4M34 16v-4" stroke="${O}" stroke-width="2"/>
+    <ellipse cx="14" cy="11" rx="8" ry="2" fill="#c9ced8" stroke="${O}" stroke-width="1.6"/>
+    <ellipse cx="34" cy="11" rx="8" ry="2" fill="#c9ced8" stroke="${O}" stroke-width="1.6"/>
+    <rect x="15" y="16" width="18" height="12" rx="5" fill="#3a3f52" stroke="${O}" stroke-width="2.2"/>
+    <circle cx="30" cy="22" r="3" fill="#5bb8f0" stroke="${O}" stroke-width="1.4"/><circle cx="31" cy="21" r="1" fill="#fff"/>
+    <circle cx="18" cy="20" r="1.4" fill="#e2574c"/>
+    <path d="M18 28l-3 6M30 28l3 6M13 34h5M30 34h5" stroke="${O}" stroke-width="2" stroke-linecap="round"/>`),
+
+  // Meteor: alev kuyruklu kaya.
+  meteor: svg(`
+    <path d="M2 12c8 2 16 6 20 12M4 22c6 0 12 2 16 6M8 4c6 4 12 10 14 16" stroke="#ffb02e" stroke-width="3.4" stroke-linecap="round" fill="none"/>
+    <path d="M6 14c6 2 11 5 14 9" stroke="#fff2a8" stroke-width="1.6" stroke-linecap="round" fill="none"/>
+    <path d="M22 22c2-6 9-9 15-7s10 8 8 15-9 11-16 9-10-10-7-17z" fill="#7a6a5c" stroke="${O}" stroke-width="2.2" stroke-linejoin="round"/>
+    <circle cx="31" cy="24" r="3" fill="#5e5146"/><circle cx="38" cy="32" r="2.2" fill="#5e5146"/><circle cx="29" cy="34" r="1.6" fill="#5e5146"/>
+    <path d="M27 19c3-2 6-2 9-1" stroke="#a89888" stroke-width="1.6" stroke-linecap="round" fill="none"/>`),
+
+  // Bilgisayar virüsü: dikenli yeşil küre, kızgın yüz.
+  virus: svg(`
+    <g stroke="${O}" stroke-width="2" stroke-linecap="round">
+      <path d="M24 6v6M24 36v6M6 24h6M36 24h6M11 11l4 4M33 33l4 4M37 11l-4 4M11 37l4-4"/>
+    </g>
+    <g fill="#c6f26b" stroke="${O}" stroke-width="1.4">
+      <circle cx="24" cy="5" r="2.4"/><circle cx="24" cy="43" r="2.4"/><circle cx="5" cy="24" r="2.4"/><circle cx="43" cy="24" r="2.4"/>
+      <circle cx="10" cy="10" r="2.2"/><circle cx="38" cy="38" r="2.2"/><circle cx="38" cy="10" r="2.2"/><circle cx="10" cy="38" r="2.2"/>
+    </g>
+    <circle cx="24" cy="24" r="13" fill="#6fcf4a" stroke="${O}" stroke-width="2.4"/>
+    <path d="M17 20l5 2M31 20l-5 2" stroke="${O}" stroke-width="2.2" stroke-linecap="round"/>
+    <circle cx="20" cy="24" r="1.8" fill="${O}"/><circle cx="28" cy="24" r="1.8" fill="${O}"/>
+    <path d="M19 31q5-4 10 0" stroke="${O}" stroke-width="2" fill="none" stroke-linecap="round"/>
+    <path d="M18 16h4" stroke="#d6ffb0" stroke-width="2" stroke-linecap="round"/>`),
 };
 
 /** Temizlenince çıkan leke/yıldız efekti. */
