@@ -16,6 +16,10 @@ import { createQuestsScreen } from './screens/quests.js';
 import { createUpgradesScreen } from './screens/upgrades.js';
 import { showAdDialog } from './components/adDialog.js';
 import { affordableUpgradeCount } from '../economy/upgrades.js';
+import { isUnlocked } from '../economy/unlocks.js';
+import { allUnits } from '../data/stages/index.js';
+import { findUpgrade } from '../data/upgrades/index.js';
+import { createToaster } from './components/toast.js';
 
 /**
  * Arayüzü kök elemana bağlar, oyun döngüsünü ve otomatik kaydı başlatır.
@@ -35,9 +39,13 @@ export function createApp(
   const hud = createHud();
   let lastSavedAt = load?.state ? load.state.lastSeen : null;
 
+  const toaster = createToaster();
+
   const factory = createFactoryScreen({
     game,
-    stageId: 'koy',
+    onStage: (id) => {
+      if (game.viewStage(id)) loop.renderNow();
+    },
     onBuy: (unitId) => {
       const result = game.buy(unitId);
       if (result.ok) loop.renderNow();
@@ -69,7 +77,10 @@ export function createApp(
     game,
     onBuy: (id) => {
       const result = game.buyUpgrade(id);
-      if (result.ok) loop.renderNow();
+      if (result.ok) {
+        toaster.show({ icon: 'upgrades', title: tr.toasts.upgradeBought, text: findUpgrade(id).name });
+        loop.renderNow();
+      }
       return result;
     },
   });
@@ -89,6 +100,7 @@ export function createApp(
     modalHost: root,
     replaceState: (state) => {
       game.replaceState(state);
+      seen = null; // yeni durumda eski bildirimleri tekrarlama
       factory.toggle.sync(game.buyMode);
       saveNow();
       loop.renderNow();
@@ -103,8 +115,35 @@ export function createApp(
   });
   const nav = createBottomNav(navigation);
 
+  // ——— Olay bildirimleri: bir önceki çizimle karşılaştırıp yalnızca YENİ olanları duyurur ———
+  let seen = null;
+  function announce() {
+    const { state } = game;
+    const completeQuests = new Set(game.activeQuests().filter((q) => q.complete).map((q) => q.quest.id));
+    const unlockedUnits = new Set(allUnits().filter(({ unit }) => isUnlocked(state, unit)).map(({ unit }) => unit.id));
+    const newStages = game.takeNewlyUnlockedStages();
+
+    if (seen) {
+      for (const q of game.activeQuests()) {
+        if (q.complete && !seen.quests.has(q.quest.id)) {
+          toaster.show({ icon: 'gift', title: tr.toasts.questComplete, text: q.quest.title, variant: 'success' });
+        }
+      }
+      for (const { unit } of allUnits()) {
+        if (unlockedUnits.has(unit.id) && !seen.units.has(unit.id)) {
+          toaster.show({ icon: unit.icon, title: tr.toasts.unitUnlocked, text: unit.name });
+        }
+      }
+    }
+    for (const stage of newStages) {
+      toaster.show({ icon: 'prestige', title: tr.toasts.stageUnlocked, text: stage.name, variant: 'gold' });
+    }
+    seen = { quests: completeQuests, units: unlockedUnits };
+  }
+
   // Ekranı oyun durumundan yeniden çizer; yalnızca değişen metinler güncellenir.
   function render() {
+    announce();
     const { state } = game;
     hud.update({ money: formatMoney(state.money), perSecond: formatRate(game.incomePerSecond()) });
     factory.produce.setValue(formatMoney(game.clickValue()));
@@ -123,7 +162,7 @@ export function createApp(
     ...loopOptions,
   });
 
-  root.replaceChildren(hud.el, host.el, nav.el);
+  root.replaceChildren(hud.el, host.el, nav.el, toaster.el);
   render();
 
   let autosave = null;
@@ -155,5 +194,5 @@ export function createApp(
     showOfflineModal(root, offline, game.config);
   }
 
-  return { navigation, game, loop, hud, host, nav, factory, quests, upgrades, more, render, saveNow, autosave };
+  return { navigation, game, loop, hud, host, nav, factory, quests, upgrades, more, toaster, render, saveNow, autosave };
 }

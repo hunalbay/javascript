@@ -12,6 +12,8 @@ export const koy = {
   id: 'koy',
   name: 'Köy',
   subtitle: 'Geleneksel üretim',
+  unlock: { type: 'always' },
+  scene: 'koy', // assets/scenes içindeki sahne anahtarı
   economy: {
     costGrowth: 1.15, // her seviyede fiyat %15 artar
     incomeMultiplier: 1, // aşamanın tüm gelirine uygulanan denge çarpanı

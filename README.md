@@ -51,21 +51,39 @@ tests/                  Vitest testleri
 | 3 | Ekonomi: 6 Köy birimi, toplu satın alma, formüller | ✅ |
 | 4 | Kayıt ve çevrimdışı kazanç | ✅ |
 | 5 | Görevler, yükseltmeler, test amaçlı 2x reklam düğmesi | ✅ |
-| 6 | Köy sahnesi, animasyonlar, aşama geçişi | ⏳ |
+| 6 | Köy sahnesi, animasyonlar, aşama geçişi | ✅ |
 | 7 | Test ve cilalama | ⏳ |
 
 ## Yeni aşama eklemek
 
 1. `src/data/stages/` altına aşama dosyası ekle (örnek: `koy.js`). Birim kimlikleri bütün aşamalarda benzersiz olmalı.
-2. `src/data/stages/index.js` içindeki `STAGES` listesine ekle.
+   Açılma koşulunu (`unlock`) `src/data/stages/roadmap.js` içindeki taslaktan al.
+2. `src/data/stages/index.js` içindeki `STAGES` listesine ekle ve `ROADMAP` listesinden çıkar.
 3. Birim portrelerini `src/assets/icons/units/` altına ekleyip `src/assets/icons/index.js` içinde bağla.
+   Sahne çizimini `src/assets/scenes/` altına ekleyip `scenes/index.js` içinde bağla. Birim satın alınınca
+   görünmesi gereken katmanlara `data-requires="birimId"` ver. Sahne yoksa kilitli siluet gösterilir.
 
 4. Yükseltmeleri `src/data/upgrades/`, görevleri `src/data/quests/` altına ekleyip ilgili `index.js` listelerine bağla.
 
 Motor kodunda (economy/, core/) değişiklik gerekmez.
 - Birim etkileri: `clickBoost`, `groupBoost`, `stageBoost`
 - Yükseltme etkileri: `unitMultiplier`, `clickMultiplier`, `stageMultiplier`
-- Koşullar (kilit ve görev hedefi): `always`, `totalEarned`, `unitLevel`, `clicks`, `upgradesBought`, `incomePerSecond`
+- Koşullar (kilit ve görev hedefi): `always`, `totalEarned`, `unitLevel`, `clicks`, `upgradesBought`, `incomePerSecond`,
+  ve birden fazla koşulu birleştiren `all` (ilerleme en geride kalan koşula göre hesaplanır)
+
+## Aşama yol haritası
+
+Aşamalar sırayla açılır. Oyuncu açık aşamaları ve sıradaki kilitli aşamayı görebilir (sahnede oklar veya
+kaydırma ile). Kilitli aşamada açılma koşulları ilerleme çubuklarıyla gösterilir. Henüz içeriği olmayan
+aşamalar `roadmap.js` içinde tanımlıdır; koşulu sağlanınca "yakında" olarak görünür.
+
+| Aşama | Açılma koşulu |
+|---|---|
+| İlçe | Toplam 50 Mn kazanç + Köy Ağası 1. seviye |
+| İl | Toplam 100 Mr kazanç (taslak) |
+| Bölge | Toplam 1 Kt kazanç (taslak) |
+| Ülke | Toplam 100 Kn kazanç (taslak) |
+| Dünya | Toplam 100 Sp kazanç (taslak) |
 
 ## Reklam düğmesi (TEST SİMÜLASYONU)
 

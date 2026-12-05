@@ -7,6 +7,7 @@
 //   { type: 'clicks', value }             toplam "Üretim Yap" sayısı
 //   { type: 'upgradesBought', value }     satın alınan yükseltme sayısı
 //   { type: 'incomePerSecond', value }    saniyelik taban gelir (reklam çarpanı hariç)
+//   { type: 'all', of: [koşul, …] }       bütün alt koşullar sağlanmalı (ilerleme = en düşük alt ilerleme)
 
 /** Koşulun mevcut ve hedef değeri. ctx.incomePerSecond yalnızca o tür için gerekir. */
 export function conditionValues(state, cond, ctx = {}) {
@@ -21,6 +22,9 @@ export function conditionValues(state, cond, ctx = {}) {
       return { current: state.stats.clicks, target: cond.value };
     case 'upgradesBought':
       return { current: state.upgrades?.length ?? 0, target: cond.value };
+    case 'all':
+      // Bileşik koşul: ilerleme oranı olarak (0–1) verilir
+      return { current: unlockProgress(state, cond, ctx), target: 1 };
     case 'incomePerSecond':
       return { current: ctx.incomePerSecond ?? 0, target: cond.value };
     default:
@@ -29,6 +33,7 @@ export function conditionValues(state, cond, ctx = {}) {
 }
 
 export function unlockProgress(state, cond, ctx) {
+  if (cond?.type === 'all') return Math.min(...cond.of.map((c) => unlockProgress(state, c, ctx)));
   const { current, target } = conditionValues(state, cond, ctx);
   return target > 0 ? Math.min(1, current / target) : 1;
 }
