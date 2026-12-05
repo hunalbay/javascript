@@ -84,9 +84,12 @@
   font-size: var(--fs-md);
   font-weight: 800;
   line-height: 1.2;
-  white-space: nowrap;
+  /* Uzun adlar ("Tekstil Fabrikası") dar ekranda kesilmesin: en fazla iki satır */
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
   overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
 
 .unit__desc {

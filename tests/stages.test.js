@@ -21,11 +21,12 @@ const state = (patch = {}) => {
 const earnedOf = (id) => STAGE_ORDER.find((s) => s.id === id).unlock.of.find((c) => c.type === 'totalEarned').value;
 const ILCE_T = earnedOf('ilce');
 const IL_T = earnedOf('il');
+const BOLGE_T = earnedOf('bolge');
 describe('aşama yol haritası', () => {
-  it('6 aşama doğru sırada; Köy ve İlçe oynanabilir', () => {
+  it('6 aşama doğru sırada; Köy, İlçe ve İl oynanabilir', () => {
     expect(STAGE_ORDER.map((s) => s.name)).toEqual(['Köy', 'İlçe', 'İl', 'Bölge', 'Ülke', 'Dünya']);
-    expect(STAGES.map((s) => s.id)).toEqual(['koy', 'ilce']);
-    expect(STAGE_ORDER.filter((s) => s.playable).map((s) => s.id)).toEqual(['koy', 'ilce']);
+    expect(STAGES.map((s) => s.id)).toEqual(['koy', 'ilce', 'il']);
+    expect(STAGE_ORDER.filter((s) => s.playable).map((s) => s.id)).toEqual(['koy', 'ilce', 'il']);
   });
 
   it('başlangıçta Köy açık; İlçe görüntülenebilir ama kilitli; sonrakiler görünmez', () => {
@@ -53,7 +54,7 @@ describe('aşama yol haritası', () => {
     const base = { totalEarned: IL_T, units: { aga: 1 } };
     expect(stageStatuses(state(base))[2].unlocked).toBe(false);
     const st = stageStatuses(state({ totalEarned: IL_T, units: { aga: 1, kaymakam: 1 } }));
-    expect(st[2]).toMatchObject({ unlocked: true, playable: false });
+    expect(st[2]).toMatchObject({ unlocked: true, playable: true });
     expect(st[3]).toMatchObject({ unlocked: false, viewable: true });
   });
 
@@ -200,14 +201,14 @@ describe('aşama arayüzü ve bildirimler', () => {
     expect(names).toEqual(['Çıraklar', 'Demirci Ocağı', 'Marangozhane', 'Un Değirmeni', 'Traktörler', 'Kaymakam']);
   });
 
-  it('içeriği gelmemiş açık aşama "yakında" kartı gösterir (İl)', () => {
-    Object.assign(app.game.state, { totalEarned: IL_T });
-    Object.assign(app.game.state.units, { aga: 1, kaymakam: 1 });
+  it('içeriği gelmemiş açık aşama "yakında" kartı gösterir (Bölge)', () => {
+    Object.assign(app.game.state, { totalEarned: BOLGE_T });
+    Object.assign(app.game.state.units, { aga: 1, kaymakam: 1, vali: 1 });
     app.render();
-    app.game.viewStage('il');
+    app.game.viewStage('bolge');
     app.render();
     expect($('.scene').classList.contains('is-soon')).toBe(true);
-    expect($('.stage-info .card__title').textContent).toBe('İl açıldı!');
+    expect($('.stage-info .card__title').textContent).toBe('Bölge açıldı!');
   });
 
   it('açılışta zaten tamamlanmış şeyler için bildirim yağmuru olmaz', () => {

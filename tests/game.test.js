@@ -1,3 +1,4 @@
+import { STAGES } from '../src/data/stages/index.js';
 import { describe, it, expect, vi } from 'vitest';
 import { createGame } from '../src/core/game.js';
 import { createInitialState } from '../src/core/state.js';
@@ -15,7 +16,8 @@ describe('oyun durumu', () => {
     expect(s.quests).toEqual({ claimed: [] });
     expect(s.boosts).toEqual({ adEndsAt: 0 });
     expect(s.lastSeen).toBe(1000);
-    expect(s.units).toEqual({ irgat: 0, ciftci: 0, esek: 0, at: 0, okuz: 0, aga: 0, cirak: 0, demirci: 0, marangoz: 0, degirmen: 0, traktor: 0, kaymakam: 0 });
+    expect(s.units).toEqual(Object.fromEntries(STAGES.flatMap((st) => st.units.map((u) => [u.id, 0]))));
+    expect(Object.keys(s.units).slice(0, 6)).toEqual(['irgat', 'ciftci', 'esek', 'at', 'okuz', 'aga']);
     expect(s.settings.buyMode).toBe(1);
   });
 
