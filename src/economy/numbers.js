@@ -107,3 +107,10 @@ export function formatClock(totalSeconds) {
   const sec = String(s % 60).padStart(2, '0');
   return h ? `${h}:${String(m).padStart(2, '0')}:${sec}` : `${m}:${sec}`;
 }
+
+/** Elmas sayısı (HUD için kısa): 9.999'a kadar tam, sonra "12,3 B", milyondan sonra para birimleri gibi. */
+export function formatGems(n) {
+  if (!(n >= 10_000)) return formatNumber(Math.max(0, Math.floor(n || 0)), { smallDecimals: 0 });
+  if (n < 1e6) return `${formatNumber(Math.floor(n / 100) / 10)} B`;
+  return formatNumber(n);
+}

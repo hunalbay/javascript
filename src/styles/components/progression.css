@@ -93,7 +93,7 @@
 }
 
 .quest-card__claim {
-  min-height: 30px;
+  min-height: 38px;
   width: 100%;
   font-size: var(--fs-sm);
 }
@@ -359,4 +359,9 @@
   .upgrade__done {
     width: 86px;
   }
+}
+
+/* Yükseltme adları dar ekranda kesilmez, iki satıra iner */
+.upgrade .unit__name {
+  white-space: normal;
 }

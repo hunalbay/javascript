@@ -56,7 +56,7 @@ tests/                  Vitest testleri
 | 8 | Elmas marketi (Kâhya dahil) | ✅ |
 | 9 | Hediye ve yönetici kodları | ✅ |
 | 10 | Köy dengesi: örnek oyuncuya göre 1 gün | ✅ |
-| 11 | Test ve cilalama | ⏳ |
+| 11 | Test ve cilalama | ✅ |
 
 ## Yeni aşama eklemek
 
