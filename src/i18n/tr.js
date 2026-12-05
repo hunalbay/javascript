@@ -247,6 +247,15 @@ export const tr = {
     ok: 'Tamam',
     note: 'Süre bitince yeni reklam çarkı yeniden çevirir. Her süre için {respins} kez yeniden çevirme hakkın var.',
   },
+  finale: {
+    title: 'Dünyanın patronu oldun!',
+    lead: 'Köydeki tek ırgattan küresel imparatorluğa: Fabrika Tycoon\'u tamamladın.',
+    time: 'Süre',
+    earned: 'Toplam kazanç',
+    units: 'Alınan birim',
+    note: 'Fabrikan çalışmaya devam ediyor; kalan yükseltmeler ve yıldızlar seni bekliyor.',
+    ok: 'Devam et',
+  },
   offline: {
     title: 'Tekrar hoş geldin!',
     away: '{time} boyunca uzaktaydın.',

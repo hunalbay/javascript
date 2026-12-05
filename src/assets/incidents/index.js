@@ -216,4 +216,51 @@ export const incidentArt = {
     <path d="M12 11.5h6M12 21.5h6M12 31.5h6" stroke="#9aa3b5" stroke-width="1.4"/>
     <path d="M36 20l9 16H27z" fill="#ffd13d" stroke="${O}" stroke-width="2.2" stroke-linejoin="round"/>
     <path d="M36 25.6v4.4" stroke="${O}" stroke-width="2.4" stroke-linecap="round"/><circle cx="36" cy="33" r="1.3" fill="${O}"/>`),
+
+  // Vize krizi: pasaport ve kırmızı ret damgası
+  visa: svg(`
+    <rect x="6" y="6" width="24" height="34" rx="2.4" fill="#7a2335" stroke="${O}" stroke-width="2.2"/>
+    <circle cx="18" cy="20" r="6" fill="none" stroke="#ffc83d" stroke-width="1.8"/>
+    <path d="M12 20h12M18 14c-2 3-2 9 0 12M18 14c2 3 2 9 0 12" stroke="#ffc83d" stroke-width="1.2" fill="none"/>
+    <path d="M12 32h12" stroke="#ffc83d" stroke-width="1.6"/>
+    <g transform="rotate(-16 34 32)">
+      <rect x="22" y="26" width="24" height="11" rx="2" fill="#ffffff" stroke="#e2302d" stroke-width="2.4"/>
+      <path d="M26 31.5h16" stroke="#e2302d" stroke-width="3" stroke-linecap="round"/>
+    </g>`),
+
+  // Sinyal kesildi: uydu ve kırık dalga
+  satellite: svg(`
+    <g transform="rotate(-24 20 20)">
+      <rect x="2" y="16" width="10" height="8" fill="#2f6fbf" stroke="${O}" stroke-width="1.8"/>
+      <rect x="26" y="16" width="10" height="8" fill="#2f6fbf" stroke="${O}" stroke-width="1.8"/>
+      <rect x="13" y="13" width="12" height="14" rx="2" fill="#e8b84a" stroke="${O}" stroke-width="2"/>
+    </g>
+    <path d="M30 32q4 2 5 6M33 28q6 3 8 10" stroke="#9aa3b5" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-dasharray="3 3"/>
+    <circle cx="38" cy="38" r="8" fill="#e2574c" stroke="${O}" stroke-width="2.2"/>
+    <path d="M34.6 34.6l6.8 6.8M41.4 34.6l-6.8 6.8" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>`),
+
+  // Fırtına uyarısı: kara bulut, şimşek ve yağmur
+  storm: svg(`
+    <path d="M10 26c-5 0-8-3-8-7s3-7 8-7c1-5 6-8 11-8 6 0 10 4 11 9 5 0 9 3 9 7s-4 6-9 6z" fill="#5d6577" stroke="${O}" stroke-width="2.2" stroke-linejoin="round"/>
+    <path d="M24 26l-6 10h6l-4 10 12-14h-6l4-6z" fill="#ffd13d" stroke="${O}" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M8 32l-2 6M14 32l-2 6M36 32l-2 6M42 30l-2 6" stroke="#5bb8f0" stroke-width="2.4" stroke-linecap="round"/>`),
+
+  // Fırlatma ertelendi: roket ve geri sayım saati
+  rocket: svg(`
+    <path d="M18 4c5 4 7 10 7 18v12H11V22c0-8 2-14 7-18z" fill="#f4efe6" stroke="${O}" stroke-width="2.2" stroke-linejoin="round"/>
+    <path d="M11.4 14h13.2" stroke="#e2302d" stroke-width="2.4"/>
+    <circle cx="18" cy="22" r="3" fill="#5bb8f0" stroke="${O}" stroke-width="1.6"/>
+    <path d="M11 28l-5 8 5-2zM25 28l5 8-5-2z" fill="#e2302d" stroke="${O}" stroke-width="1.8" stroke-linejoin="round"/>
+    <path d="M14 34c0 3 2 6 4 8 2-2 4-5 4-8" fill="#9aa3b5" stroke="${O}" stroke-width="1.6"/>
+    <circle cx="37" cy="34" r="9" fill="#ffd13d" stroke="${O}" stroke-width="2.2"/>
+    <path d="M37 28.4V34l3.6 2.2" stroke="${O}" stroke-width="2" stroke-linecap="round" fill="none"/>`),
+
+  // Algoritma şaştı: kafası karışmış beyin, soru işareti
+  ai: svg(`
+    <path d="M22 8c-4 0-7 2-8 5-4 0-6 3-6 6 0 3 2 5 4 6 0 3 3 5 6 5 1 1 2 2 4 2s3-1 4-2c3 0 6-2 6-5 2-1 4-3 4-6 0-3-2-6-6-6-1-3-4-5-8-5z" fill="#c49bff" stroke="${O}" stroke-width="2.2" stroke-linejoin="round"/>
+    <path d="M22 10v22M22 16h-5v4M22 24h6v3" stroke="#5a3d9a" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+    <circle cx="38" cy="36" r="9" fill="#ffd13d" stroke="${O}" stroke-width="2.2"/>
+    <path d="M35 33.4c0-2 1.4-3 3-3s3 1 3 2.6c0 2.4-3 2.4-3 4.6" stroke="${O}" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+    <circle cx="38" cy="41" r="1.3" fill="${O}"/>
+    <path d="M6 40l4-2M8 44l4-4" stroke="#e2574c" stroke-width="2" stroke-linecap="round"/>`),
 };

@@ -89,6 +89,12 @@ export function simulate({ profile = 'ref', days = 10, clicksPerSecond, seed = 1
         mark(`stage:${st.stage.id}`, `${st.stage.name.toLocaleUpperCase('tr')} AÇILDI`);
       }
     }
+    // Son hedef: son aşamanın güçlendiricisi (Küresel Patron) ilk kez alındığında oyun tamamlanır
+    const booster = STAGES.at(-1).units.at(-1);
+    if (opened.son == null && state.units[booster.id] >= 1) {
+      opened.son = now;
+      mark('son', 'OYUN TAMAMLANDI');
+    }
     return opened[untilStage] != null;
   };
 
@@ -139,8 +145,8 @@ export const formatSimTime = (ms) => {
 if (typeof process !== 'undefined' && process.argv[1]?.endsWith('balance.js')) {
   const profile = process.argv[2] ?? 'ref';
   const untilStage = process.argv[3] ?? 'il';
-  const r = simulate({ profile, untilStage, days: 30, clicksPerSecond: Number(process.argv[4]) || undefined });
+  const r = simulate({ profile, untilStage, days: 45, clicksPerSecond: Number(process.argv[4]) || undefined });
   for (const e of r.events) console.log(`${formatSimTime(e.at)}  ${e.text}`);
   const when = (id) => (r.opened[id] == null ? 'açılmadı' : formatSimTime(r.opened[id]));
-  console.log(`\nAktif oyun: ${Math.round(r.activeMinutes)} dk · İlçe: ${when('ilce')} · İl: ${when('il')} · Bölge: ${when('bolge')} · Ülke: ${when('ulke')} · Dünya: ${when('dunya')}`);
+  console.log(`\nAktif oyun: ${Math.round(r.activeMinutes)} dk · İlçe: ${when('ilce')} · İl: ${when('il')} · Bölge: ${when('bolge')} · Ülke: ${when('ulke')} · Dünya: ${when('dunya')} · Son: ${when('son')}`);
 }

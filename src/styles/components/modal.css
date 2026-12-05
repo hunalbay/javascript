@@ -312,3 +312,49 @@
   min-width: 0;
   white-space: normal;
 }
+
+/* Final (oyun tamamlandı) penceresi */
+.finale__art {
+  width: 112px;
+  height: 112px;
+  margin: 0 auto var(--space-2);
+}
+
+.finale__art svg {
+  width: 100%;
+  height: 100%;
+}
+
+.finale__rays {
+  transform-origin: 48px 48px;
+  animation: finale-rays 6s linear infinite;
+}
+
+@keyframes finale-rays {
+  to { transform: rotate(360deg); }
+}
+
+.finale__rows {
+  display: grid;
+  gap: var(--space-2);
+  margin: var(--space-3) 0;
+}
+
+.finale__row {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--c-bg-deep);
+  font-size: var(--fs-sm);
+}
+
+.finale__row strong {
+  color: var(--c-gold);
+}
+
+.modal-backdrop--finale .modal__title {
+  color: var(--c-gold);
+  text-align: center;
+}

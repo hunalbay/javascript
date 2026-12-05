@@ -7,6 +7,7 @@ import { ilceIcons } from './units/ilce.js';
 import { ilIcons } from './units/il.js';
 import { bolgeIcons } from './units/bolge.js';
 import { ulkeIcons } from './units/ulke.js';
+import { dunyaIcons } from './units/dunya.js';
 
 const OUTLINE = '#1b2440';
 
@@ -168,4 +169,5 @@ export const icons = {
   ...ilIcons,
   ...bolgeIcons,
   ...ulkeIcons,
+  ...dunyaIcons,
 };

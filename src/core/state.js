@@ -44,6 +44,7 @@ export function createInitialState(now = Date.now()) {
       gemsSpent: 0,
       shopPurchases: 0,
       gemsGifted: 0,
+      completedAt: 0, // oyunun tamamlandığı an (Küresel Patron ilk kez alındı); 0 = henüz değil
     },
     settings: {
       buyMode: 1, // 1 | 10 | 100 | 'max'

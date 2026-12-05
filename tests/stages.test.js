@@ -23,10 +23,10 @@ const ILCE_T = earnedOf('ilce');
 const IL_T = earnedOf('il');
 const DUNYA_T = earnedOf('dunya');
 describe('aşama yol haritası', () => {
-  it('6 aşama doğru sırada; Köy, İlçe, İl, Bölge ve Ülke oynanabilir', () => {
+  it('6 aşama doğru sırada; hepsi oynanabilir', () => {
     expect(STAGE_ORDER.map((s) => s.name)).toEqual(['Köy', 'İlçe', 'İl', 'Bölge', 'Ülke', 'Dünya']);
-    expect(STAGES.map((s) => s.id)).toEqual(['koy', 'ilce', 'il', 'bolge', 'ulke']);
-    expect(STAGE_ORDER.filter((s) => s.playable).map((s) => s.id)).toEqual(['koy', 'ilce', 'il', 'bolge', 'ulke']);
+    expect(STAGES.map((s) => s.id)).toEqual(['koy', 'ilce', 'il', 'bolge', 'ulke', 'dunya']);
+    expect(STAGE_ORDER.every((s) => s.playable)).toBe(true);
   });
 
   it('başlangıçta Köy açık; İlçe görüntülenebilir ama kilitli; sonrakiler görünmez', () => {
@@ -201,14 +201,14 @@ describe('aşama arayüzü ve bildirimler', () => {
     expect(names).toEqual(['Çıraklar', 'Demirci Ocağı', 'Marangozhane', 'Un Değirmeni', 'Traktörler', 'Kaymakam']);
   });
 
-  it('içeriği gelmemiş açık aşama "yakında" kartı gösterir (Dünya)', () => {
+  it('son aşama (Dünya) açılınca "yakında" kartı değil, birimleri gösterilir', () => {
     Object.assign(app.game.state, { totalEarned: DUNYA_T });
     Object.assign(app.game.state.units, { aga: 1, kaymakam: 1, vali: 1, ajans: 1, holding: 1 });
     app.render();
     app.game.viewStage('dunya');
     app.render();
-    expect($('.scene').classList.contains('is-soon')).toBe(true);
-    expect($('.stage-info .card__title').textContent).toBe('Dünya açıldı!');
+    expect($('.scene').classList.contains('is-soon')).toBe(false);
+    expect(root.querySelector('[data-unit="diplomat"] .unit__name').textContent).toBe('Diplomatlar');
   });
 
   it('açılışta zaten tamamlanmış şeyler için bildirim yağmuru olmaz', () => {
@@ -227,11 +227,14 @@ describe('görev ödülleri ve aşama eşikleri', () => {
     const stageIndex = (q) => {
       // Görevin aşaması: hedef birimi varsa o birimin aşaması, yoksa kimlik önekinden
       if (q.goal.unit) return STAGE_ORDER.findIndex((s) => s.id === findUnit(q.goal.unit).stage.id);
-      return { k: 0, i: 1, il: 2, b: 3, u: 4 }[q.id.split('-')[0]];
+      return { k: 0, i: 1, il: 2, b: 3, u: 4, d: 5 }[q.id.split('-')[0]];
     };
     for (const q of QUESTS) {
       const next = STAGE_ORDER[stageIndex(q) + 1];
-      const t = next.unlock.of?.find((c) => c.type === 'totalEarned')?.value ?? next.unlock.value;
+      // Son aşamada sıradaki aşama yok: sınır, son güçlendiricinin (Küresel Patron) açılma eşiği
+      const t = next
+        ? (next.unlock.of?.find((c) => c.type === 'totalEarned')?.value ?? next.unlock.value)
+        : STAGE_ORDER.at(-1).units.at(-1).unlock.value;
       expect(q.reward.money, q.id).toBeLessThanOrEqual(0.05 * t);
     }
   });

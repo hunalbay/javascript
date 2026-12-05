@@ -27,6 +27,7 @@ import { allUnits, findUnit } from '../data/stages/index.js';
 import { findUpgrade } from '../data/upgrades/index.js';
 import { createToaster } from './components/toast.js';
 import { showStatsDialog } from './components/statsDialog.js';
+import { showFinaleDialog } from './components/finaleDialog.js';
 
 /**
  * Arayüzü kök elemana bağlar, oyun döngüsünü ve otomatik kaydı başlatır.
@@ -74,6 +75,10 @@ export function createApp(
         toaster.show({ icon: unit.icon, title: tr.toasts.milestone, text: fill(tr.toasts.milestoneText, { name: unit.name, level, mult }), variant: 'gold' });
       }
       loop.renderNow();
+      if (result.completed) {
+        saveNow();
+        showFinaleDialog(root, game.state);
+      }
       return { ...result, newStars: gained };
     },
     onProduce: () => {

@@ -49,7 +49,7 @@ describe('Ülke verisi', () => {
   it('Ülke görevleri Bölge görevlerinden sonra gelir; elmas ödülü verir', () => {
     const lastB = QUESTS.findLastIndex((q) => q.id.startsWith('b-'));
     const quests = QUESTS.filter((q) => q.id.startsWith('u-'));
-    expect(QUESTS.slice(lastB + 1)).toEqual(quests);
+    expect(QUESTS.slice(lastB + 1, lastB + 1 + quests.length)).toEqual(quests);
     expect(quests.length).toBeGreaterThanOrEqual(12);
     expect(quests.reduce((n, q) => n + (q.reward.gems ?? 0), 0)).toBeGreaterThanOrEqual(40);
   });

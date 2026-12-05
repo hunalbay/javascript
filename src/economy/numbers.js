@@ -3,7 +3,7 @@
 // - 1 milyondan itibaren kısaltma: 1,23 Mn · 45,6 Mr · 789 Tn
 // - Değerler YUVARLANMAZ, KESİLİR: 9,999 → "9,99". Böylece oyuncu sahip olmadığı
 //   bir tutarı görmez (ör. 99,96 para "100" görünüp alım yapılamıyormuş gibi durmaz).
-// - Kısaltma listesinin ötesinde bilimsel gösterime geçilir: 1,23e36
+// - Kısaltma listesinin ötesinde bilimsel gösterime geçilir: 1,23e66
 
 export const SUFFIXES = Object.freeze([
   { exp: 6, short: 'Mn', long: 'milyon' },
@@ -16,6 +16,16 @@ export const SUFFIXES = Object.freeze([
   { exp: 27, short: 'Ok', long: 'oktilyon' },
   { exp: 30, short: 'Nn', long: 'nonilyon' },
   { exp: 33, short: 'Ds', long: 'desilyon' },
+  { exp: 36, short: 'Ud', long: 'undesilyon' },
+  { exp: 39, short: 'Dd', long: 'dodesilyon' },
+  { exp: 42, short: 'Td', long: 'tredesilyon' },
+  { exp: 45, short: 'Kd', long: 'katordesilyon' },
+  { exp: 48, short: 'Knd', long: 'kendesilyon' },
+  { exp: 51, short: 'Sxd', long: 'seksdesilyon' },
+  { exp: 54, short: 'Spd', long: 'septendesilyon' },
+  { exp: 57, short: 'Od', long: 'oktodesilyon' },
+  { exp: 60, short: 'Nd', long: 'novemdesilyon' },
+  { exp: 63, short: 'Vg', long: 'vigintilyon' },
 ]);
 
 // Göreli tolerans: 1,23 × 100 = 122,999… gibi kayan nokta hatalarını düzeltir,

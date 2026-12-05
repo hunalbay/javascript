@@ -66,6 +66,7 @@ tests/                  Vitest testleri
 | 16 | Üst barda satın alma miktarı düğmesi; dönüm noktası yıldızları | ✅ |
 | 17 | Köy atölye panelleri (hareketli birim sahneleri) | ✅ |
 | 18 | Bereket Çarkı, acil sipariş (haberci), Çark Ustası | ✅ |
+| 19 | Dünya aşaması (son): 6 birim, sahne, 15 yükseltme, 14 görev, haşereler, olaylar, final penceresi; denge 11 gün | ✅ |
 
 ## Yeni aşama eklemek
 
@@ -91,8 +92,9 @@ Motor kodunda (economy/, core/) değişiklik gerekmez.
 ## Aşama yol haritası
 
 Aşamalar sırayla açılır. Oyuncu açık aşamaları ve sıradaki kilitli aşamayı görebilir (sahnede oklar veya
-kaydırma ile). Kilitli aşamada açılma koşulları ilerleme çubuklarıyla gösterilir. Henüz içeriği olmayan
-aşamalar `roadmap.js` içinde tanımlıdır; koşulu sağlanınca "yakında" olarak görünür.
+kaydırma ile). Kilitli aşamada açılma koşulları ilerleme çubuklarıyla gösterilir. Altı aşamanın hepsi
+oynanabilir; `roadmap.js` şu an boştur (yeni bir aşama eklenirse taslağı önce oraya yazılabilir, koşulu
+sağlanınca "yakında" olarak görünür).
 
 | Aşama | Açılma koşulu |
 |---|---|
@@ -176,6 +178,22 @@ bitiş günü haşere/haberci zamanlamasına göre (tohum) 21,3–22,3 gün aras
 Holding Başkanı, 25. gün akşam Dünya. Barajlar İl'deki Santralleri güçlendirir. Plaza Çalışanları tıklamayı
 artırmaz (tıklama zaten sınırda).
 
+Dünya için ölçülen (`npm run balance -- ref son`; "son" hedefi Küresel Patron'un ilk alındığı andır):
+
+| Oyuncu | Oyunun bitişi | Dünya süresi | Toplam aktif oyun |
+|---|---|---|---|
+| Örnek oyuncu (3 tık/sn) | 36. gün 20:00 | ~11,3 gün | 1070 dk |
+| Örnek oyuncu, hızlı (5 tık/sn) | 32. gün 13:00 | ~10 gün | 940 dk |
+| Örnek oyuncu, yavaş (2 tık/sn) | 37. gün 13:00 | ~11 gün | 1090 dk |
+
+Dünya'da birimler: 26. gün Uydu Ağı, 27. gün akşam Kargo Uçakları, 29. gün Uzay Üssü, 31. gün akşam
+Yapay Zekâ Merkezi, 36. gün akşam Küresel Patron. Kargo Uçakları Ülke'deki Hava Limanını güçlendirir.
+Küresel Patron alınınca oyun tamamlanır: bir kez "Dünyanın patronu oldun!" penceresi açılır (süre, toplam
+kazanç, alınan birim), tamamlanma anı kayda yazılır (`stats.completedAt`). Oyun bundan sonra da sürer;
+"Dünya Merkezi", "Ay Madeni", "Genel Zekâ" ve "Gezegen Şirketi" yükseltmeleri bitiş sonrası hedeflerdir.
+Son aşamada sıradaki aşama olmadığından Dünya görev ödülleri, Küresel Patron eşiğinin %5'ini geçmez.
+Sayılar 1e36'dan sonra Ud, Dd, Td, Kd, Knd, Sxd, Spd, Od, Nd, Vg ile kısalır; 1e66'dan sonra bilimsel gösterim.
+
 **Tıklama üst sınırı:** Her aşamanın ilk birimi (Irgat, Çırak, İşçi, Mühendis) tıklama gelirini artırır ve
 bu bonuslar birikir. Sınır olmasa Bölge'de bir tıklama ~4, Ülke'de ~12 saniyelik gelire eşit olurdu ve hızlı
 (veya otomatik) tıklayan oyuncu günler önce biterdi. Bu yüzden bir tıklama en fazla
@@ -187,7 +205,7 @@ Görev ödülleri, sıradaki aşamanın eşiğinin %5'ini geçemez (`tests/stage
 tek başına açmasın.
 
 Ana ayarlar: Köy fiyat artışı %20 (`koy.js` → `economy.costGrowth`), İlçe eşiği 50 Mr + Köy Ağası
-(`roadmap.js`). `tests/balance.test.js` (Köy), `tests/ilce.test.js` (İlçe) ve `tests/il.test.js` (İl) `tests/bolge.test.js` (Bölge) ve `tests/ulke.test.js` (Ülke) bu tempoyu korur: değerler değişip tempo bozulursa test kırılır.
+(`roadmap.js`). `tests/balance.test.js` (Köy), `tests/ilce.test.js` (İlçe) ve `tests/il.test.js` (İl) `tests/bolge.test.js` (Bölge), `tests/ulke.test.js` (Ülke) ve `tests/dunya.test.js` (Dünya) bu tempoyu korur: değerler değişip tempo bozulursa test kırılır.
 
 ## Haşereler
 
@@ -205,7 +223,8 @@ Temizlenmeyen haşere bir süre sonra kaçar. Sahnedeki her haşere grubu otomat
 güve sürüsü (Köy'deki çekirge gibi) ve altın böcek. İl'de karasinek sürüsü (5 tane), yarasa (2 dokunuş, hızlı),
 iri fare (5 dokunuş, 75 sn gelir) ve altın böcek çıkar. Bölge'de sivrisinek sürüsü, martı ve pas böceği
 (6 dokunuş, 90 sn gelir) çıkar. Ülke'de güvercin sürüsü (5 tane), robot böcek (3 dokunuş) ve köstebek
-(7 dokunuş, 100 sn gelir) çıkar.
+(7 dokunuş, 100 sn gelir) çıkar. Dünya'da başıboş dron sürüsü (5 tane), meteor (4 dokunuş) ve bilgisayar
+virüsü (8 dokunuş, 120 sn gelir) çıkar.
 
 Haşereler yalnızca Fabrika sekmesinde, oynanabilir bir aşama görüntülenirken çıkar ve kaydedilmez.
 Ayarlar: `src/data/config.js` → `pests`; türler: `src/data/pests/`.
@@ -217,7 +236,8 @@ tıkanır, eşekler inat eder, atların yemi biter, araba tekerleği kırılır;
 demirci ocağı söner, testere körelir, değirmen taşı sıkışır, traktörün yakıtı biter; İl'de vardiya karışır,
 iplik kopar, konserve bandı sıkışır, kamyonun lastiği patlar, elektrik kesilir; Bölge'de proje gecikir,
 fırın aşırı ısınır, robot kol arızalanır, raylar kayar, vinç sıkışır; Ülke'de toplantı uzar, uçuşlar ertelenir,
-baraj kapağı tıkanır, tersanede kızak sıkışır, sunucular çöker. Sorun çözülene kadar o birim
+baraj kapağı tıkanır, tersanede kızak sıkışır, sunucular çöker; Dünya'da vize krizi çıkar, uydu sinyali kesilir,
+kargo uçaklarını fırtına yakalar, roket fırlatması ertelenir, yapay zekânın algoritması şaşar. Sorun çözülene kadar o birim
 üretmez (çevrimdışında da). Çözmek için satıra 10–15 kez dokunulur. Olay yalnızca oyun açıkken başlar
 ve kayda yazılır; sayfayı yenilemek olayı silmez.
 Ayarlar: `src/data/config.js` → `incidents`; olay metinleri birim verisinde (`incident` alanı).
