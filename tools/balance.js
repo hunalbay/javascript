@@ -6,8 +6,9 @@
 //   görev ödüllerini alır, elmasları Bereket ve Uzun Mesai'ye harcar, en verimli birimi alır.
 // Sıradan oyuncu: günde 1 oturum (20:00) × 10 dk, reklam izlemez.
 //
-// Komut satırı:  npm run balance            (örnek oyuncu)
-//                npm run balance -- casual  (sıradan oyuncu)
+// Komut satırı:  npm run balance                 (örnek oyuncu, İl açılana kadar)
+//                npm run balance -- casual       (sıradan oyuncu)
+//                npm run balance -- ref ilce     (yalnızca Köy temposu)
 import { createGame } from '../src/core/game.js';
 import { createInitialState } from '../src/core/state.js';
 import { CONFIG } from '../src/data/config.js';
@@ -25,7 +26,7 @@ export const PROFILES = {
 
 const DAY = 86_400_000;
 
-export function simulate({ profile = 'ref', days = 10, clicksPerSecond, seed = 12345 } = {}) {
+export function simulate({ profile = 'ref', days = 10, clicksPerSecond, seed = 12345, untilStage = 'ilce' } = {}) {
   const p = { ...PROFILES[profile], ...(clicksPerSecond ? { clicksPerSecond } : {}) };
   let s = seed;
   const rng = () => (s = (s * 1103515245 + 12345) % 2147483648) / 2147483648;
@@ -77,9 +78,17 @@ export function simulate({ profile = 'ref', days = 10, clicksPerSecond, seed = 1
     const effectiveSeconds = effectiveSecondsBetween(state, from, end, CONFIG);
     game.grantOffline(computeOffline(elapsed, game.baseIncomePerSecond(), CONFIG, 0, { maxSeconds, effectiveSeconds }).amount);
   }
-  const ilceOpen = () => stageStatuses(state).find((st) => st.stage.id === 'ilce').unlocked;
+  const opened = {}; // aşama kimliği → açıldığı an (ms)
+  const checkStages = () => {
+    for (const st of stageStatuses(state)) {
+      if (st.unlocked && st.index > 0 && opened[st.stage.id] == null) {
+        opened[st.stage.id] = now;
+        mark(`stage:${st.stage.id}`, `${st.stage.name.toLocaleUpperCase('tr')} AÇILDI`);
+      }
+    }
+    return opened[untilStage] != null;
+  };
 
-  let finishedAt = null;
   outer: for (let day = 0; day < days; day++) {
     for (const [hour, minutes] of p.sessions) {
       const start = day * DAY + hour * 3_600_000;
@@ -101,11 +110,7 @@ export function simulate({ profile = 'ref', days = 10, clicksPerSecond, seed = 1
           spendGems();
         }
         activeSeconds++;
-        if (ilceOpen()) {
-          finishedAt = now;
-          mark('ilce', 'İLÇE AÇILDI');
-          break outer;
-        }
+        if (checkStages()) break outer;
       }
       state.lastSeen = now;
       events.push({
@@ -114,7 +119,8 @@ export function simulate({ profile = 'ref', days = 10, clicksPerSecond, seed = 1
       });
     }
   }
-  return { finishedAt, activeMinutes: activeSeconds / 60, events, state };
+  // finishedAt: İlçe'nin açıldığı an (Köy temposu); opened: bütün aşamalar
+  return { finishedAt: opened.ilce ?? null, opened, activeMinutes: activeSeconds / 60, events, state };
 }
 
 export const formatSimTime = (ms) => {
@@ -127,7 +133,9 @@ export const formatSimTime = (ms) => {
 // Komut satırından çalıştırılınca zaman çizelgesini yazdırır
 if (typeof process !== 'undefined' && process.argv[1]?.endsWith('balance.js')) {
   const profile = process.argv[2] ?? 'ref';
-  const r = simulate({ profile, clicksPerSecond: Number(process.argv[3]) || undefined });
+  const untilStage = process.argv[3] ?? 'il';
+  const r = simulate({ profile, untilStage, days: 30, clicksPerSecond: Number(process.argv[4]) || undefined });
   for (const e of r.events) console.log(`${formatSimTime(e.at)}  ${e.text}`);
-  console.log(`\nAktif oyun: ${Math.round(r.activeMinutes)} dk · İlçe: ${r.finishedAt == null ? 'açılmadı' : formatSimTime(r.finishedAt)}`);
+  const when = (id) => (r.opened[id] == null ? 'açılmadı' : formatSimTime(r.opened[id]));
+  console.log(`\nAktif oyun: ${Math.round(r.activeMinutes)} dk · İlçe: ${when('ilce')} · İl: ${when('il')}`);
 }

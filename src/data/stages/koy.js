@@ -9,7 +9,7 @@
 //   effects      ek etkiler: clickBoost | groupBoost | stageBoost (bkz. economy/income.js)
 //   unlock       görünür/satın alınabilir olma koşulu (bkz. economy/unlocks.js)
 //   incident     (isteğe bağlı) bu birimde çıkabilecek olay: çözülene kadar birim üretmez
-//                { title, action (düğme metni), effect (görsel efekt: fight|water|stubborn|hunger|broken) }
+//                { title, action (düğme metni), effect (görsel efekt: assets/incidents içindeki anahtar; örn. fight, water, fuel) }
 export const koy = {
   id: 'koy',
   name: 'Köy',

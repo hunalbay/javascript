@@ -1,7 +1,7 @@
 import { getStage, findUnit } from '../data/stages/index.js';
 import { computeModifiers, unitIncome } from '../economy/income.js';
 import { nextMilestone } from '../economy/formulas.js';
-import { unlockProgress } from '../economy/unlocks.js';
+import { isUnlocked, unlockProgress } from '../economy/unlocks.js';
 import { UPGRADES } from '../data/upgrades/index.js';
 import { upgradeStatus } from '../economy/upgrades.js';
 
@@ -30,7 +30,7 @@ export function getUnitViews(game, stageId) {
       incident: active?.unitId === unit.id && unit.incident ? { ...unit.incident, taps: active.taps, required: active.required } : null,
       unit,
       level,
-      locked: progress < 1,
+      locked: !isUnlocked(state, unit, stage),
       unlock: unit.unlock,
       unlockProgress: progress,
       income: unitIncome(state, stage, unit, config, mods) * game.boostMultiplier(),
