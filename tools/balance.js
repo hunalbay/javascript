@@ -137,5 +137,5 @@ if (typeof process !== 'undefined' && process.argv[1]?.endsWith('balance.js')) {
   const r = simulate({ profile, untilStage, days: 30, clicksPerSecond: Number(process.argv[4]) || undefined });
   for (const e of r.events) console.log(`${formatSimTime(e.at)}  ${e.text}`);
   const when = (id) => (r.opened[id] == null ? 'açılmadı' : formatSimTime(r.opened[id]));
-  console.log(`\nAktif oyun: ${Math.round(r.activeMinutes)} dk · İlçe: ${when('ilce')} · İl: ${when('il')} · Bölge: ${when('bolge')} · Ülke: ${when('ulke')}`);
+  console.log(`\nAktif oyun: ${Math.round(r.activeMinutes)} dk · İlçe: ${when('ilce')} · İl: ${when('il')} · Bölge: ${when('bolge')} · Ülke: ${when('ulke')} · Dünya: ${when('dunya')}`);
 }

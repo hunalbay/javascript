@@ -21,12 +21,12 @@ const state = (patch = {}) => {
 const earnedOf = (id) => STAGE_ORDER.find((s) => s.id === id).unlock.of.find((c) => c.type === 'totalEarned').value;
 const ILCE_T = earnedOf('ilce');
 const IL_T = earnedOf('il');
-const ULKE_T = earnedOf('ulke');
+const DUNYA_T = earnedOf('dunya');
 describe('aşama yol haritası', () => {
-  it('6 aşama doğru sırada; Köy, İlçe, İl ve Bölge oynanabilir', () => {
+  it('6 aşama doğru sırada; Köy, İlçe, İl, Bölge ve Ülke oynanabilir', () => {
     expect(STAGE_ORDER.map((s) => s.name)).toEqual(['Köy', 'İlçe', 'İl', 'Bölge', 'Ülke', 'Dünya']);
-    expect(STAGES.map((s) => s.id)).toEqual(['koy', 'ilce', 'il', 'bolge']);
-    expect(STAGE_ORDER.filter((s) => s.playable).map((s) => s.id)).toEqual(['koy', 'ilce', 'il', 'bolge']);
+    expect(STAGES.map((s) => s.id)).toEqual(['koy', 'ilce', 'il', 'bolge', 'ulke']);
+    expect(STAGE_ORDER.filter((s) => s.playable).map((s) => s.id)).toEqual(['koy', 'ilce', 'il', 'bolge', 'ulke']);
   });
 
   it('başlangıçta Köy açık; İlçe görüntülenebilir ama kilitli; sonrakiler görünmez', () => {
@@ -201,14 +201,14 @@ describe('aşama arayüzü ve bildirimler', () => {
     expect(names).toEqual(['Çıraklar', 'Demirci Ocağı', 'Marangozhane', 'Un Değirmeni', 'Traktörler', 'Kaymakam']);
   });
 
-  it('içeriği gelmemiş açık aşama "yakında" kartı gösterir (Ülke)', () => {
-    Object.assign(app.game.state, { totalEarned: ULKE_T });
-    Object.assign(app.game.state.units, { aga: 1, kaymakam: 1, vali: 1, ajans: 1 });
+  it('içeriği gelmemiş açık aşama "yakında" kartı gösterir (Dünya)', () => {
+    Object.assign(app.game.state, { totalEarned: DUNYA_T });
+    Object.assign(app.game.state.units, { aga: 1, kaymakam: 1, vali: 1, ajans: 1, holding: 1 });
     app.render();
-    app.game.viewStage('ulke');
+    app.game.viewStage('dunya');
     app.render();
     expect($('.scene').classList.contains('is-soon')).toBe(true);
-    expect($('.stage-info .card__title').textContent).toBe('Ülke açıldı!');
+    expect($('.stage-info .card__title').textContent).toBe('Dünya açıldı!');
   });
 
   it('açılışta zaten tamamlanmış şeyler için bildirim yağmuru olmaz', () => {
@@ -227,7 +227,7 @@ describe('görev ödülleri ve aşama eşikleri', () => {
     const stageIndex = (q) => {
       // Görevin aşaması: hedef birimi varsa o birimin aşaması, yoksa kimlik önekinden
       if (q.goal.unit) return STAGE_ORDER.findIndex((s) => s.id === findUnit(q.goal.unit).stage.id);
-      return { k: 0, i: 1, il: 2, b: 3 }[q.id.split('-')[0]];
+      return { k: 0, i: 1, il: 2, b: 3, u: 4 }[q.id.split('-')[0]];
     };
     for (const q of QUESTS) {
       const next = STAGE_ORDER[stageIndex(q) + 1];
