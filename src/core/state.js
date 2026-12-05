@@ -19,10 +19,12 @@ export function createInitialState(now = Date.now()) {
       autoEarned: 0,
       unitsBought: 0,
       spent: 0,
+      offlineEarned: 0,
     },
     settings: {
       buyMode: 1, // 1 | 10 | 100 | 'max'
     },
     createdAt: now,
+    lastSeen: now, // son kayıt anı (duvar saati); çevrimdışı süre buradan hesaplanır
   };
 }

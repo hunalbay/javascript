@@ -6,10 +6,15 @@ import './styles/components/nav.css';
 import './styles/components/screens.css';
 import './styles/components/produce.css';
 import './styles/components/units.css';
+import './styles/components/modal.css';
 
+import { bootGame } from './core/boot.js';
+import { createSaveStore } from './systems/save.js';
 import { createApp } from './ui/app.js';
 
-const app = createApp(document.getElementById('app'));
+const saveStore = createSaveStore();
+const { game, offline, load } = bootGame({ saveStore });
+const app = createApp(document.getElementById('app'), { game, saveStore, offline, load });
 
 // Yalnızca geliştirme sunucusunda: konsoldan durumu incelemek/denemek için.
 // Derlenmiş (yayın) sürümde bu blok tamamen çıkarılır.

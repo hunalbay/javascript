@@ -1,0 +1,189 @@
+import { CONFIG } from '../data/config.js';
+import { createInitialState, STATE_VERSION } from '../core/state.js';
+import { migrate, MIGRATIONS } from './migrations.js';
+
+// Kayıt biçimi (localStorage'da JSON):
+//   { format: 'fabrika-tycoon', version, savedAt, checksum, state }
+// checksum yalnızca bozulmayı (yarım yazma, elle bozma) yakalamak içindir; hileye karşı
+// koruma değildir — sunucu olmadan yerel kayıt her zaman düzenlenebilir.
+
+const FORMAT = 'fabrika-tycoon';
+
+// FNV-1a 32 bit: küçük ve hızlı bir bütünlük özeti
+export function checksum(text) {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) {
+    h ^= text.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return (h >>> 0).toString(16).padStart(8, '0');
+}
+
+const nonNegative = (v, fallback = 0) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : fallback);
+
+/**
+ * Dışarıdan gelen ham durumu güvenli bir oyun durumuna çevirir.
+ * Bilinmeyen alanlar atılır, eksik alanlar varsayılanla doldurulur,
+ * negatif / NaN / sonsuz değerler sıfırlanır. Asla hata fırlatmaz (nesne olmayan girdi hariç).
+ */
+export function sanitizeState(raw, now = Date.now(), config = CONFIG) {
+  if (!raw || typeof raw !== 'object') throw new Error('Kayıt verisi geçersiz');
+  const s = createInitialState(now);
+
+  s.money = nonNegative(raw.money);
+  s.totalEarned = Math.max(nonNegative(raw.totalEarned), s.money);
+
+  for (const id of Object.keys(s.units)) {
+    s.units[id] = Math.floor(nonNegative(raw.units?.[id]));
+  }
+  for (const key of Object.keys(s.stats)) {
+    s.stats[key] = nonNegative(raw.stats?.[key]);
+  }
+  if (config.buyModes.includes(raw.settings?.buyMode)) s.settings.buyMode = raw.settings.buyMode;
+
+  s.createdAt = nonNegative(raw.createdAt, now);
+  s.lastSeen = nonNegative(raw.lastSeen, now);
+  return s;
+}
+
+export function serializeSave(state, now = Date.now()) {
+  const body = JSON.stringify(state);
+  return JSON.stringify({ format: FORMAT, version: STATE_VERSION, savedAt: now, checksum: checksum(body), state });
+}
+
+/** Kayıt metnini çözer, doğrular, gerekirse dönüştürür. Sorunlu kayıtta hata fırlatır. */
+export function parseSave(text, { now = Date.now(), config = CONFIG, migrations = MIGRATIONS } = {}) {
+  let wrapper;
+  try {
+    wrapper = JSON.parse(text);
+  } catch {
+    throw new Error('Kayıt okunamadı (bozuk veri)');
+  }
+  if (!wrapper || wrapper.format !== FORMAT || typeof wrapper.state !== 'object') {
+    throw new Error('Bu bir Fabrika Tycoon kaydı değil');
+  }
+  if (wrapper.checksum !== checksum(JSON.stringify(wrapper.state))) {
+    throw new Error('Kayıt bozulmuş (doğrulama tutmadı)');
+  }
+  const migrated = migrate(wrapper.state, wrapper.version, STATE_VERSION, migrations);
+  return sanitizeState(migrated, now, config);
+}
+
+// ——— Dışa / içe aktarma (kopyala-yapıştır için tek satır metin) ———
+
+const toBase64 = (text) => {
+  const bytes = new TextEncoder().encode(text);
+  let bin = '';
+  for (const b of bytes) bin += String.fromCharCode(b);
+  return btoa(bin);
+};
+const fromBase64 = (b64) => new TextDecoder().decode(Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)));
+
+export function exportSave(state, now = Date.now(), config = CONFIG) {
+  return config.save.exportPrefix + toBase64(serializeSave(state, now));
+}
+
+export function importSave(code, opts = {}) {
+  const config = opts.config ?? CONFIG;
+  const trimmed = String(code ?? '').trim();
+  if (!trimmed.startsWith(config.save.exportPrefix)) throw new Error('Kayıt kodu tanınmadı');
+  let text;
+  try {
+    text = fromBase64(trimmed.slice(config.save.exportPrefix.length));
+  } catch {
+    throw new Error('Kayıt kodu bozuk');
+  }
+  return parseSave(text, opts);
+}
+
+// ——— Depolama ———
+
+/**
+ * localStorage üzerinde kayıt deposu. Depolama erişilemezse (gizli sekme, kota, engelli
+ * site verisi) hata fırlatmaz; sonuç nesnesiyle bildirir ve oyun kayıtsız devam eder.
+ */
+// Bazı tarayıcılarda (gizli pencere, engellenmiş site verisi) localStorage'a erişmek bile hata fırlatır.
+function defaultStorage() {
+  try {
+    return globalThis.localStorage ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export function createSaveStore({ storage = defaultStorage(), config = CONFIG } = {}) {
+  const { key, backupKey, recoveryKey } = config.save;
+
+  const read = (k) => {
+    try {
+      return storage?.getItem(k) ?? null;
+    } catch {
+      return null;
+    }
+  };
+  const write = (k, v) => {
+    if (!storage) throw new Error('Tarayıcı depolaması kullanılamıyor');
+    storage.setItem(k, v);
+  };
+  // Ana kaydın geçerli olduğu biliniyorsa true. Bozuk bir ana kayıt asla yedeğin üzerine yazılmaz.
+  let mainValid = false;
+
+  return {
+    /**
+     * @returns {{ state: object|null, source: 'main'|'backup'|'none', error?: string }}
+     */
+    load({ now = Date.now() } = {}) {
+      const main = read(key);
+      if (main == null) return { state: null, source: 'none' };
+      try {
+        const state = parseSave(main, { now, config });
+        mainValid = true;
+        return { state, source: 'main' };
+      } catch (err) {
+        mainValid = false;
+        // Ana kayıt bozuk: kurtarma için sakla, yedeği dene
+        try {
+          write(recoveryKey, main);
+        } catch {
+          /* yok say */
+        }
+        const backup = read(backupKey);
+        if (backup != null) {
+          try {
+            return { state: parseSave(backup, { now, config }), source: 'backup', error: err.message };
+          } catch {
+            /* yedek de bozuk */
+          }
+        }
+        return { state: null, source: 'none', error: err.message };
+      }
+    },
+
+    /** Durumu kaydeder; önceki geçerli kayıt yedeğe alınır. */
+    save(state, now = Date.now()) {
+      try {
+        state.lastSeen = now;
+        const text = serializeSave(state, now);
+        const previous = mainValid ? read(key) : null;
+        if (previous != null) write(backupKey, previous);
+        write(key, text);
+        mainValid = true;
+        return { ok: true, savedAt: now };
+      } catch (err) {
+        return { ok: false, error: err?.message ?? 'Kayıt yazılamadı' };
+      }
+    },
+
+    clear() {
+      try {
+        if (!storage) return false;
+        storage.removeItem(key);
+        storage.removeItem(backupKey);
+        mainValid = false;
+        return true;
+      } catch {
+        return false;
+      }
+    },
+  };
+}
