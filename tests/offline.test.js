@@ -11,7 +11,7 @@ describe('çevrimdışı kazanç', () => {
 
   it('kazanç = süre × saniyelik gelir × verim', () => {
     const r = computeOffline(600, 100);
-    expect(r).toEqual({ elapsed: 600, seconds: 600, amount: 30000, capped: false });
+    expect(r).toEqual({ elapsed: 600, seconds: 600, boostedSeconds: 0, amount: 30000, capped: false });
   });
 
   it('2 saati aşan süre 2 saatle sınırlanır', () => {
@@ -56,4 +56,16 @@ describe('formatDuration', () => {
     [-5, '0 sn'],
     [NaN, '0 sn'],
   ])('%d sn → %s', (s, out) => expect(formatDuration(s)).toBe(out));
+});
+
+import { formatClock } from '../src/economy/numbers.js';
+describe('formatClock', () => {
+  it.each([
+    [0, '0:00'],
+    [7.2, '0:08'],
+    [65, '1:05'],
+    [3599, '59:59'],
+    [3600, '1:00:00'],
+    [3930, '1:05:30'],
+  ])('%d sn → %s', (s, out) => expect(formatClock(s)).toBe(out));
 });

@@ -98,3 +98,12 @@ export function formatDuration(totalSeconds) {
   if (h === 0) return `${m} dk`;
   return m ? `${h} sa ${m} dk` : `${h} sa`;
 }
+
+// Geri sayım: 59:07 · 1:05:30
+export function formatClock(totalSeconds) {
+  const s = Math.max(0, Math.ceil(Number.isFinite(totalSeconds) ? totalSeconds : 0));
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const sec = String(s % 60).padStart(2, '0');
+  return h ? `${h}:${String(m).padStart(2, '0')}:${sec}` : `${m}:${sec}`;
+}

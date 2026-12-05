@@ -1,0 +1,11 @@
+import { koyQuests } from './koy.js';
+
+// Görev zinciri (aşama sırasıyla). Yeni aşamanın görevleri sona eklenir.
+export const QUESTS = Object.freeze([...koyQuests]);
+
+const byId = new Map();
+for (const q of QUESTS) {
+  if (byId.has(q.id)) throw new Error(`Yinelenen görev kimliği: ${q.id}`);
+  byId.set(q.id, q);
+}
+export const findQuest = (id) => byId.get(id);

@@ -23,12 +23,17 @@ src/
   main.js               açılış: stilleri yükler, uygulamayı başlatır
   data/config.js        merkezi ekonomi ayarları (tıklama, dönüm noktaları, satın alma modları)
   data/stages/          aşama verileri: koy.js (6 birim, fiyat/gelir/etki/kilit), index.js (aşama sırası)
+  data/upgrades/        tek seferlik yükseltmeler (aşama başına dosya)
+  data/quests/          görev zinciri (aşama başına dosya)
   core/                 arayüzden bağımsız mantık: state, game (tıklama/gelir), gameLoop, navigation
   economy/              saf formüller: formulas (fiyat, toplu alım, dönüm noktası), income (gelir, bonuslar),
                         purchase (satın alma teklifi), unlocks (kilit koşulları), numbers (Türkçe sayı biçimi)
   core/selectors.js     arayüz için hazır görünüm verisi (birim satırları)
   core/boot.js          açılış: kaydı yükle, çevrimdışı kazancı ekle
   economy/offline.js    çevrimdışı kazanç hesabı
+  economy/unlocks.js    ortak koşul sistemi (birim/yükseltme kilitleri ve görev hedefleri)
+  economy/boosts.js     reklam ödülü 2x kazanç süresi (TEST SİMÜLASYONU)
+  economy/upgrades.js, quests.js   yükseltme durumu, aktif görevler
   systems/              save (kayıt, doğrulama, yedek, dışa/içe aktarma), migrations (sürüm dönüştürme), autosave
   ui/                   app.js, dom.js, components/ (hud, bottomNav, produceButton, buyModeToggle, unitRow…), screens/
   assets/icons/         SVG ikonlar; units/koy.js birim portreleri — gerçek illüstrasyonlar buradan değiştirilir
@@ -45,7 +50,7 @@ tests/                  Vitest testleri
 | 2 | Çekirdek: oyun durumu, oyun döngüsü, Üretim Yap, sayı biçimlendirme | ✅ |
 | 3 | Ekonomi: 6 Köy birimi, toplu satın alma, formüller | ✅ |
 | 4 | Kayıt ve çevrimdışı kazanç | ✅ |
-| 5 | Görevler, yükseltmeler, test amaçlı 2x reklam düğmesi | ⏳ |
+| 5 | Görevler, yükseltmeler, test amaçlı 2x reklam düğmesi | ✅ |
 | 6 | Köy sahnesi, animasyonlar, aşama geçişi | ⏳ |
 | 7 | Test ve cilalama | ⏳ |
 
@@ -55,8 +60,21 @@ tests/                  Vitest testleri
 2. `src/data/stages/index.js` içindeki `STAGES` listesine ekle.
 3. Birim portrelerini `src/assets/icons/units/` altına ekleyip `src/assets/icons/index.js` içinde bağla.
 
-Motor kodunda (economy/, core/) değişiklik gerekmez. Etki türleri: `clickBoost`, `groupBoost`, `stageBoost`;
-kilit türleri: `always`, `totalEarned`, `unitLevel`.
+4. Yükseltmeleri `src/data/upgrades/`, görevleri `src/data/quests/` altına ekleyip ilgili `index.js` listelerine bağla.
+
+Motor kodunda (economy/, core/) değişiklik gerekmez.
+- Birim etkileri: `clickBoost`, `groupBoost`, `stageBoost`
+- Yükseltme etkileri: `unitMultiplier`, `clickMultiplier`, `stageMultiplier`
+- Koşullar (kilit ve görev hedefi): `always`, `totalEarned`, `unitLevel`, `clicks`, `upgradesBought`, `incomePerSecond`
+
+## Reklam düğmesi (TEST SİMÜLASYONU)
+
+Gerçek reklam entegrasyonu yoktur. "Reklam İzle" düğmesi üzerinde **TEST** etiketi taşır ve basınca bunun bir
+simülasyon olduğunu açıkça söyleyen bir onay penceresi açılır. Onaylanınca 60 dakika boyunca bütün kazanç
+(otomatik gelir ve tıklama) ×2 olur. Tekrar izlemek süreyi uzatır, toplam en fazla 4 saat.
+Ayarlar: `src/data/config.js` → `adBoost`. Süre bir karenin ya da çevrimdışı aranın ortasında biterse
+yalnızca kalan kısım ikiye katlanır. Gerçek reklam SDK'sı eklenecekse yalnızca `src/ui/components/adDialog.js`
+değişir; ödül mantığı (`game.watchAd()`) aynı kalır.
 
 ## Kayıt ve çevrimdışı kazanç
 

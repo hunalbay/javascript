@@ -1,12 +1,14 @@
 import { CONFIG } from '../data/config.js';
 import { STAGES } from '../data/stages/index.js';
+import { findUpgrade } from '../data/upgrades/index.js';
 import { milestoneMultiplier } from './formulas.js';
 
 // Etki türleri (aşama verisindeki `effects`):
 //   clickBoost  { perLevel }           tıklama geliri × (1 + perLevel · seviye)
 //   groupBoost  { target, perLevel }   hedef birimin geliri × (1 + perLevel · seviye)
 //   stageBoost  { perLevel }           aynı aşamadaki tüm birimler × (1 + perLevel · seviye)
-// Aynı hedefe gelen bonuslar toplanır, farklı kaynak türleri çarpılır.
+// Aynı hedefe gelen birim bonusları toplanır, farklı kaynak türleri çarpılır.
+// Yükseltmeler (data/upgrades) ayrıca çarpan olarak uygulanır.
 
 const levelOf = (state, id) => state.units?.[id] ?? 0;
 
@@ -15,6 +17,18 @@ export function computeModifiers(state, stages = STAGES) {
   const group = new Map(); // unitId → toplam bonus oranı
   const stageBonus = new Map(); // stageId → toplam bonus oranı
   let click = 0;
+  const upgradeUnit = new Map(); // unitId → çarpan
+  const upgradeStage = new Map(); // stageId → çarpan
+  let upgradeClick = 1;
+
+  for (const id of state.upgrades ?? []) {
+    const e = findUpgrade(id)?.effect;
+    if (!e) continue;
+    if (e.type === 'unitMultiplier') upgradeUnit.set(e.target, (upgradeUnit.get(e.target) ?? 1) * e.multiplier);
+    else if (e.type === 'stageMultiplier') upgradeStage.set(e.stage, (upgradeStage.get(e.stage) ?? 1) * e.multiplier);
+    else if (e.type === 'clickMultiplier') upgradeClick *= e.multiplier;
+    else throw new Error(`Bilinmeyen yükseltme etkisi: ${e.type}`);
+  }
 
   for (const stage of stages) {
     for (const unit of stage.units) {
@@ -31,9 +45,9 @@ export function computeModifiers(state, stages = STAGES) {
   }
 
   return {
-    clickMultiplier: 1 + click,
-    groupMultiplier: (unitId) => 1 + (group.get(unitId) ?? 0),
-    stageMultiplier: (stageId) => 1 + (stageBonus.get(stageId) ?? 0),
+    clickMultiplier: (1 + click) * upgradeClick,
+    groupMultiplier: (unitId) => (1 + (group.get(unitId) ?? 0)) * (upgradeUnit.get(unitId) ?? 1),
+    stageMultiplier: (stageId) => (1 + (stageBonus.get(stageId) ?? 0)) * (upgradeStage.get(stageId) ?? 1),
   };
 }
 

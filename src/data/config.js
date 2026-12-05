@@ -28,6 +28,15 @@ export const CONFIG = Object.freeze({
     autosaveMs: 10_000,
     exportPrefix: 'FT1:',
   }),
+  quests: Object.freeze({
+    activeCount: 3, // aynı anda gösterilen aktif görev sayısı
+  }),
+  // TEST SİMÜLASYONU: gerçek reklam yok. Düğme yalnızca ödül akışını denemek içindir.
+  adBoost: Object.freeze({
+    multiplier: 2, // kazanç çarpanı
+    durationSeconds: 60 * 60, // her izlemede eklenen süre (60 dk)
+    maxSeconds: 4 * 60 * 60, // üst üste izlemede birikebilecek en fazla süre
+  }),
   loop: Object.freeze({
     // Arayüz en fazla bu aralıkla yenilenir (ms). Hesaplama her karede yapılır.
     renderIntervalMs: 100,

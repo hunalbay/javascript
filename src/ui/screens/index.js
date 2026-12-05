@@ -12,14 +12,6 @@ export const screenHeader = (title, subtitle) =>
   ]);
 
 export const screens = {
-  upgrades: () => {
-    const t = tr.screens.upgrades;
-    return [screenHeader(t.title), createEmptyState({ icon: 'upgrades', text: t.empty })];
-  },
-  quests: () => {
-    const t = tr.screens.quests;
-    return [screenHeader(t.title), createEmptyState({ icon: 'quests', text: t.empty })];
-  },
   prestige: () => {
     const t = tr.screens.prestige;
     return [screenHeader(t.title), createEmptyState({ icon: 'lock', text: t.empty, tag: t.locked })];
