@@ -51,14 +51,6 @@ export function createApp(
   } = {},
 ) {
   const navigation = createNavigation();
-  const hud = createHud({
-    onSettings: () => navigation.go('more'),
-    onStats: () => showStatsDialog(root, game, now()),
-    onGems: () => {
-      navigation.go('more');
-      more.market.el.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
-    },
-  });
   let lastSavedAt = load?.state ? load.state.lastSeen : null;
 
   const toaster = createToaster();
@@ -169,6 +161,16 @@ export function createApp(
       factory.toggle.sync(game.buyMode);
       saveNow();
       loop.renderNow();
+    },
+  });
+
+  // Satın alma miktarı düğmesi fabrika ekranında kurulur ama üst barda durur
+  const hud = createHud({
+    buyMode: factory.toggle,
+    onStats: () => showStatsDialog(root, game, now()),
+    onGems: () => {
+      navigation.go('more');
+      more.market.el.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
     },
   });
 

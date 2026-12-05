@@ -116,8 +116,8 @@ describe('üst çubuk düğmeleri', () => {
     expect(modal.textContent).toContain('1 sa önce');
   });
 
-  it('Ayarlar düğmesi Daha Fazla sekmesine götürür', () => {
-    root.querySelector('.icon-btn[aria-label="Ayarlar"]').click();
-    expect(app.navigation.active).toBe('more');
+  it('üst barda ayarlar düğmesi yok (Daha Fazla sekmesinde); yerinde satın alma miktarı var', () => {
+    expect(root.querySelector('.icon-btn[aria-label="Ayarlar"]')).toBeNull();
+    expect(root.querySelector('.hud .buy-mode')).not.toBeNull();
   });
 });

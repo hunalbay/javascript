@@ -89,6 +89,7 @@ export const tr = {
     levelShort: 'Sv.',
     buy: 'Satın al',
     buyModeLabel: 'Satın alma miktarı',
+    buyModeHint: 'Dokundukça değişir: x1 → x10 → x100 → Maks',
     buyModes: { 1: 'x1', 10: 'x10', 100: 'x100', max: 'Maks' },
     noIncome: 'Doğrudan üretmez',
     locked: 'Kilitli',

@@ -34,7 +34,7 @@ describe('sayfa yenileme', () => {
     const produce = first.root.querySelector('.produce');
     for (let i = 0; i < 25; i++) produce.click();
     first.root.querySelector('[data-unit="irgat"] .unit__buy').click();
-    first.root.querySelector('.buy-mode__btn[data-mode="10"]').click();
+    first.root.querySelector('.buy-mode').click(); // x1 → x10
     first.app.saveNow();
 
     const second = openPage(storage, 1000); // 1 sn sonra
@@ -42,7 +42,7 @@ describe('sayfa yenileme', () => {
     expect(s.units.irgat).toBe(1);
     expect(s.stats.clicks).toBe(25);
     expect(s.settings.buyMode).toBe(10);
-    expect(second.root.querySelector('.buy-mode__btn[data-mode="10"]').getAttribute('aria-pressed')).toBe('true');
+    expect(second.root.querySelector('.buy-mode').dataset.mode).toBe('10');
     expect(second.root.querySelector('[data-unit="irgat"] .unit__level').textContent).toBe('Sv. 1');
     // 1 sn çevrimdışı: 0,5/sn × 1 × %50 = 0,25 eklenir, pencere açılmaz
     expect(s.money).toBeCloseTo(15 + 0.25);
@@ -138,7 +138,7 @@ describe('Daha Fazla ekranı', () => {
     s.settings.buyMode = 100;
     more().querySelector('.card:not(.gift) textarea:not([readonly])').value = exportSave(s);
     btn('Yükle').click();
-    expect(page.root.querySelector('.buy-mode__btn[data-mode="100"]').getAttribute('aria-pressed')).toBe('true');
+    expect(page.root.querySelector('.buy-mode').dataset.mode).toBe('100');
   });
 
   it('Esc tuşu pencereyi kapatır', () => {
