@@ -9,6 +9,7 @@ import './styles/components/units.css';
 import './styles/components/modal.css';
 import './styles/components/progression.css';
 import './styles/components/scene.css';
+import './styles/components/rooms.css';
 import './styles/components/pests.css';
 import './styles/components/incidents.css';
 import './styles/components/market.css';
