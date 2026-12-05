@@ -48,8 +48,8 @@ describe('İl verisi', () => {
 
   it('İl görevleri İlçe görevlerinden sonra gelir; elmas ödülü verir', () => {
     const lastIlce = QUESTS.findLastIndex((q) => q.id.startsWith('i-'));
-    const ilQuests = QUESTS.slice(lastIlce + 1);
-    expect(ilQuests.every((q) => q.id.startsWith('il-'))).toBe(true);
+    const ilQuests = QUESTS.filter((q) => q.id.startsWith('il-'));
+    expect(QUESTS.slice(lastIlce + 1, lastIlce + 1 + ilQuests.length)).toEqual(ilQuests);
     expect(ilQuests.length).toBeGreaterThanOrEqual(12);
     expect(ilQuests.reduce((n, q) => n + (q.reward.gems ?? 0), 0)).toBeGreaterThanOrEqual(40);
   });
