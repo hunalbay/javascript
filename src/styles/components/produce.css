@@ -1,0 +1,137 @@
+.produce-wrap {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  padding: var(--space-2) 0 var(--space-1);
+}
+
+.produce {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  width: min(100%, 300px);
+  min-height: 76px;
+  padding: var(--space-2) var(--space-5) var(--space-2) var(--space-4);
+  color: #fff;
+  background: linear-gradient(180deg, #7ee06b 0%, #3fb04f 55%, #2e9440 100%);
+  border: 3px solid var(--c-outline);
+  border-radius: 22px;
+  box-shadow:
+    inset 0 2px 0 rgb(255 255 255 / 0.45),
+    inset 0 -4px 0 rgb(0 0 0 / 0.18),
+    0 5px 0 var(--c-outline),
+    0 10px 22px rgb(0 0 0 / 0.35);
+  user-select: none;
+  -webkit-user-select: none;
+  transition:
+    transform 70ms ease,
+    box-shadow 70ms ease;
+}
+
+.produce:hover {
+  filter: brightness(1.05);
+}
+
+.produce:active {
+  transform: translateY(4px) scale(0.985);
+  box-shadow:
+    inset 0 2px 0 rgb(255 255 255 / 0.35),
+    inset 0 -2px 0 rgb(0 0 0 / 0.18),
+    0 1px 0 var(--c-outline);
+}
+
+.produce__gear {
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  filter: drop-shadow(0 2px 0 rgb(0 0 0 / 0.25));
+}
+
+.produce:active .produce__gear {
+  transform: rotate(30deg);
+}
+
+.produce__body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.05;
+  min-width: 0;
+}
+
+.produce__label {
+  font-size: 24px;
+  font-weight: 900;
+  letter-spacing: 0.6px;
+  text-shadow:
+    0 2px 0 var(--c-outline),
+    0 0 6px rgb(0 0 0 / 0.25);
+  white-space: nowrap;
+}
+
+.produce__value {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 3px;
+  font-size: var(--fs-lg);
+  font-weight: 800;
+  text-shadow: 0 2px 0 var(--c-outline);
+  font-variant-numeric: tabular-nums;
+}
+
+.produce__coin {
+  width: 20px;
+  height: 20px;
+}
+
+/* Uçuşan kazanç yazıları */
+.produce__fx {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: visible;
+}
+
+.floater {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  font-size: 20px;
+  font-weight: 900;
+  color: var(--c-gold);
+  text-shadow:
+    0 2px 0 var(--c-outline),
+    0 0 4px rgb(0 0 0 / 0.4);
+  white-space: nowrap;
+  transform: translate(-50%, -50%);
+  animation: floater-rise 800ms ease-out forwards;
+  will-change: transform, opacity;
+}
+
+@keyframes floater-rise {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -30%) scale(0.8);
+  }
+  15% {
+    opacity: 1;
+    transform: translate(-50%, -60%) scale(1.1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--drift)), -260%) scale(1);
+  }
+}
+
+@media (max-width: 360px) {
+  .produce__label {
+    font-size: 21px;
+  }
+  .produce__gear {
+    width: 38px;
+    height: 38px;
+  }
+}

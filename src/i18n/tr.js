@@ -24,7 +24,7 @@ export const tr = {
     factory: {
       title: 'Köy',
       subtitle: 'Geleneksel üretim',
-      empty: 'Köy üretim alanı hazırlanıyor. Üretim butonu ve birimler bir sonraki adımda eklenecek.',
+      unitsSoon: 'Irgatlar, Çiftçiler ve diğer Köy birimleri bir sonraki adımda burada olacak.',
     },
     upgrades: {
       title: 'Yükseltmeler',
@@ -43,6 +43,9 @@ export const tr = {
       title: 'Daha Fazla',
       empty: 'Ayarlar, istatistikler ve kayıt seçenekleri burada olacak.',
     },
+  },
+  produce: {
+    label: 'ÜRETİM YAP',
   },
   common: {
     soon: 'Yakında',
