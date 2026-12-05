@@ -106,6 +106,23 @@ export function createApp(
     },
     onOpenQuests: () => navigation.go('quests'),
     onAd: () => (game.boostRemainingSeconds() > 0 ? openWheel() : watchAdAndSpin()),
+    onOffer: () => {
+      const r = game.takeOffer();
+      loop.renderNow();
+      if (!r.ok) return;
+      showAdDialog(
+        root,
+        game.config,
+        () => {
+          const c = game.claimOffer();
+          if (!c.ok) return;
+          toaster.show({ icon: 'coin', title: tr.offer.toast, text: `+${formatMoney(c.amount)}`, variant: 'gold' });
+          saveNow();
+          loop.renderNow();
+        },
+        { mode: 'offer', amount: formatMoney(r.amount), onCancel: () => game.cancelOffer() },
+      );
+    },
   });
 
   // ——— Bereket Çarkı (reklam TEST SİMÜLASYONU) ———
@@ -289,6 +306,7 @@ export function createApp(
     update: (dt) => {
       game.tick(dt);
       game.updatePests(dt, { active: pestsActive() });
+      game.updateOffer(dt, { active: pestsActive() });
       const started = game.updateIncidents();
       if (started?.autoResolved) {
         toaster.show({ icon: 'steward', title: tr.incidents.autoResolved, text: started.unit.incident.title, variant: 'success' });

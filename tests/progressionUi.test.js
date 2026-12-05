@@ -186,4 +186,53 @@ describe('görev, yükseltme ve reklam arayüzü', () => {
       expect(bad.boosts.adMult).toBeUndefined();
     });
   });
+
+  describe('acil sipariş (bisikletli haberci)', () => {
+    it('zamanı gelince haberci çıkar, süresi dolunca gider', () => {
+      const game = app.game;
+      expect(game.offer).toBeNull();
+      // Adım 0,5 sn ile sınırlı (sekme arka plandan dönünce bir anda çıkmasın)
+      for (let i = 0; i < (game.config.offer.firstSeconds - 1) * 2; i++) game.updateOffer(0.5);
+      expect(game.offer).toBeNull();
+      for (let i = 0; i < 4; i++) game.updateOffer(0.5);
+      expect(game.offer).not.toBeNull();
+      app.render();
+      expect($('.courier')).not.toBeNull();
+      for (let i = 0; i < game.config.offer.visibleSeconds * 2 + 2; i++) game.updateOffer(0.5);
+      expect(game.offer).toBeNull();
+      app.render();
+      expect($('.courier')).toBeNull();
+    });
+
+    it('dokununca reklam penceresi açılır; onaylanınca 3 dakikalık taban gelir ödenir', () => {
+      app.game.state.units.irgat = 10; // 5/sn
+      app.game.spawnOffer();
+      app.render();
+      $('.courier').click();
+      expect($('.courier')).toBeNull();
+      expect($('.modal').textContent).toContain('Kasabadan acil sipariş geldi');
+      expect($('.modal').textContent).toContain('+900');
+      const before = app.game.state.money;
+      press('Ödülü al');
+      expect(app.game.state.money - before).toBeCloseTo(900);
+      expect([...root.querySelectorAll('.toast')].some((t) => t.textContent.includes('Acil sipariş teslim edildi'))).toBe(true);
+    });
+
+    it('vazgeçilince ödül verilmez ve sonra da alınamaz', () => {
+      app.game.state.units.irgat = 10;
+      app.game.spawnOffer();
+      app.render();
+      $('.courier').click();
+      const before = app.game.state.money;
+      press('Vazgeç');
+      expect(app.game.state.money).toBe(before);
+      expect(app.game.claimOffer().ok).toBe(false);
+    });
+
+    it('haberci yalnızca Fabrika sekmesinde çıkar (active=false iken sayaç işlemez)', () => {
+      const game = app.game;
+      for (let i = 0; i < 2000; i++) game.updateOffer(0.5, { active: false });
+      expect(game.offer).toBeNull();
+    });
+  });
 });

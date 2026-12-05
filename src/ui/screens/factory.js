@@ -10,13 +10,14 @@ import { createStageScene } from '../components/stageScene.js';
 import { createStageInfo } from '../components/stageInfo.js';
 import { createPestLayer } from '../components/pestLayer.js';
 import { createActiveEffects } from '../components/activeEffects.js';
+import { createOfferLayer } from '../components/offerLayer.js';
 
 /**
  * Fabrika ekranı: görev kartı + reklam düğmesi, aşama sahnesi, Üretim Yap,
  * ve görüntülenen aşamaya göre birim listesi (veya kilit/yakında kartı).
  * "Üretim Yap" hangi aşama görüntülenirse görüntülensin çalışır.
  */
-export function createFactoryScreen({ game, onProduce, onBuy, onClaimQuest, onOpenQuests, onAd, onStage, onPest, onIncident }) {
+export function createFactoryScreen({ game, onProduce, onBuy, onClaimQuest, onOpenQuests, onAd, onStage, onPest, onIncident, onOffer }) {
   const produce = createProduceButton({ onProduce });
   const questCard = createQuestCard({ onClaim: onClaimQuest, onOpen: onOpenQuests });
   const adButton = createAdButton({ minutes: game.config.adBoost.durationSeconds / 60, onPress: onAd });
@@ -25,6 +26,8 @@ export function createFactoryScreen({ game, onProduce, onBuy, onClaimQuest, onOp
   const pests = createPestLayer({ onHit: (id) => onPest?.(id), escapeSeconds: game.config.pests.escapeSeconds });
   // Haşereler sahne görselinin ve etiketin üstünde, okların altında durur
   scene.el.insertBefore(pests.el, scene.el.querySelector('.scene__arrow'));
+  const offer = createOfferLayer({ onTake: () => onOffer?.() });
+  scene.el.insertBefore(offer.el, scene.el.querySelector('.scene__arrow'));
   const effects = createActiveEffects();
   scene.el.insertBefore(effects.el, scene.el.querySelector('.scene__arrow'));
 
@@ -68,6 +71,7 @@ export function createFactoryScreen({ game, onProduce, onBuy, onClaimQuest, onOp
 
     scene.update(statuses, status.stage.id, game.state.units);
     pests.update(game.pests, game.pestIncomeMultiplier(), status.playable);
+    offer.update(game.offer, status.playable);
     effects.update((key) => game.shopRemaining(key));
 
     const playable = status.playable;
@@ -85,5 +89,5 @@ export function createFactoryScreen({ game, onProduce, onBuy, onClaimQuest, onOp
     adButton.update({ remaining: game.boostRemainingSeconds(), canExtend: game.canWatchAd(), mult: game.adMultiplier() });
   }
 
-  return { nodes, produce, toggle, rows, questCard, adButton, scene, stageInfo, pests, effects, update };
+  return { nodes, produce, toggle, rows, questCard, adButton, scene, stageInfo, pests, offer, effects, update };
 }
