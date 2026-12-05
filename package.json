@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
-    "balance": "node tools/balance.js"
+    "balance": "node tools/balance.js",
+    "oyun": "node tools/build-single.js"
   },
   "devDependencies": {
     "jsdom": "31.0.1",
