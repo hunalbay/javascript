@@ -13,6 +13,7 @@ import './styles/components/rooms.css';
 import './styles/components/pests.css';
 import './styles/components/incidents.css';
 import './styles/components/market.css';
+import './styles/components/prestige.css';
 
 import { bootGame } from './core/boot.js';
 import { createSaveStore } from './systems/save.js';

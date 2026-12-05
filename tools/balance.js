@@ -26,12 +26,13 @@ export const PROFILES = {
 
 const DAY = 86_400_000;
 
-export function simulate({ profile = 'ref', days = 10, clicksPerSecond, seed = 12345, untilStage = 'ilce' } = {}) {
+export function simulate({ profile = 'ref', days = 10, clicksPerSecond, seed = 12345, untilStage = 'ilce', prestigeShares = 0 } = {}) {
   const p = { ...PROFILES[profile], ...(clicksPerSecond ? { clicksPerSecond } : {}) };
   let s = seed;
   const rng = () => (s = (s * 1103515245 + 12345) % 2147483648) / 2147483648;
   let now = 0;
   const state = createInitialState(0);
+  state.prestige.shares = prestigeShares; // yeniden kuruluş sonrası turu ölçmek için
   // Çark: dilimleri sırayla dolaşır (şans payı yok, ortalama çarpan tam config ortalaması)
   let spin = 0;
   const wheelRng = () => ((spin++ % CONFIG.adBoost.wheel.length) + 0.5) / CONFIG.adBoost.wheel.length;
@@ -145,7 +146,7 @@ export const formatSimTime = (ms) => {
 if (typeof process !== 'undefined' && process.argv[1]?.endsWith('balance.js')) {
   const profile = process.argv[2] ?? 'ref';
   const untilStage = process.argv[3] ?? 'il';
-  const r = simulate({ profile, untilStage, days: 45, clicksPerSecond: Number(process.argv[4]) || undefined });
+  const r = simulate({ profile, untilStage, days: 45, clicksPerSecond: Number(process.argv[4]) || undefined, prestigeShares: Number(process.argv[5]) || 0 });
   for (const e of r.events) console.log(`${formatSimTime(e.at)}  ${e.text}`);
   const when = (id) => (r.opened[id] == null ? 'açılmadı' : formatSimTime(r.opened[id]));
   console.log(`\nAktif oyun: ${Math.round(r.activeMinutes)} dk · İlçe: ${when('ilce')} · İl: ${when('il')} · Bölge: ${when('bolge')} · Ülke: ${when('ulke')} · Dünya: ${when('dunya')} · Son: ${when('son')}`);

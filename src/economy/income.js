@@ -4,6 +4,7 @@ import { findUpgrade } from '../data/upgrades/index.js';
 import { milestoneMultiplier } from './formulas.js';
 import { isUnitStopped } from './incidents.js';
 import { permanentIncomeMultiplier } from './shop.js';
+import { prestigeMultiplier } from './prestige.js';
 
 // Etki türleri (aşama verisindeki `effects`):
 //   clickBoost  { perLevel }           tıklama geliri × (1 + perLevel · seviye)
@@ -64,7 +65,8 @@ export function unitIncome(state, stage, unit, config = CONFIG, mods = computeMo
     (stage.economy.incomeMultiplier ?? 1) *
     mods.groupMultiplier(unit.id) *
     mods.stageMultiplier(stage.id) *
-    permanentIncomeMultiplier(state)
+    permanentIncomeMultiplier(state) *
+    prestigeMultiplier(state, config)
   );
 }
 

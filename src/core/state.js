@@ -46,6 +46,8 @@ export function createInitialState(now = Date.now()) {
       gemsGifted: 0,
       completedAt: 0, // oyunun tamamlandığı an (Küresel Patron ilk kez alındı); 0 = henüz değil
     },
+    // Prestij: miras hisseleri (kalıcı gelir çarpanı) ve kaç kez yeniden kurulduğu
+    prestige: { shares: 0, resets: 0 },
     settings: {
       buyMode: 1, // 1 | 10 | 100 | 'max'
     },

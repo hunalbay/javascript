@@ -19,6 +19,7 @@ import { createFactoryScreen } from './screens/factory.js';
 import { createMoreScreen } from './screens/more.js';
 import { createQuestsScreen } from './screens/quests.js';
 import { createUpgradesScreen } from './screens/upgrades.js';
+import { createPrestigeScreen } from './screens/prestige.js';
 import { showAdDialog } from './components/adDialog.js';
 import { showWheelDialog } from './components/wheelDialog.js';
 import { affordableUpgradeCount } from '../economy/upgrades.js';
@@ -252,8 +253,25 @@ export function createApp(
     },
   });
 
+  const prestige = createPrestigeScreen({
+    game,
+    modalHost: root,
+    onPrestige: () => {
+      const result = game.prestige();
+      if (!result.ok) return result;
+      seen = null; // yeni turda eski bildirimleri tekrarlama
+      const mult = formatNumber(game.prestigeInfo().multiplier, { smallDecimals: 1 });
+      toaster.show({ icon: 'prestige', title: tr.screens.prestige.toast, text: fill(tr.screens.prestige.toastText, { shares: result.gained, mult }), variant: 'gold' });
+      saveNow();
+      navigation.go('factory');
+      loop.renderNow();
+      return result;
+    },
+  });
+
   const host = createScreenHost(navigation, {
     factory: factory.nodes,
+    prestige: prestige.nodes,
     upgrades: upgrades.nodes,
     quests: quests.nodes,
     more: more.nodes,
@@ -296,6 +314,7 @@ export function createApp(
     quests.update();
     upgrades.update();
     more.update();
+    prestige.update();
     nav.setBadge('quests', game.activeQuests().filter((q) => q.complete).length);
     nav.setBadge('upgrades', affordableUpgradeCount(state));
     nav.setBadge('factory', state.incidents.active ? '!' : 0);

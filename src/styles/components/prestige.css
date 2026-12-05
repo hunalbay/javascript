@@ -1,0 +1,73 @@
+/* Prestij (Yeniden Kuruluş) ekranı */
+.prestige {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 2px solid var(--c-outline);
+  border-radius: var(--radius-lg);
+  background: var(--c-panel);
+}
+
+.prestige[hidden] {
+  display: none;
+}
+
+.prestige__art {
+  width: 150px;
+  height: 100px;
+  margin: 0 auto;
+}
+
+.prestige__art svg {
+  width: 100%;
+  height: 100%;
+}
+
+.prestige__ring {
+  transform-origin: 60px 40px;
+  animation: prestige-ring 8s linear infinite;
+}
+
+@keyframes prestige-ring {
+  to { transform: rotate(360deg); }
+}
+
+.prestige__lead {
+  margin: 0;
+  color: var(--c-text);
+  font-size: var(--fs-sm);
+  text-align: center;
+}
+
+.prestige__rows {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.prestige__row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--c-bg-deep);
+  font-size: var(--fs-sm);
+  color: var(--c-text-dim);
+}
+
+.prestige__value {
+  color: var(--c-gold);
+  text-align: right;
+}
+
+.prestige__button {
+  width: 100%;
+  min-height: var(--tap-min);
+}
+
+.prestige__note {
+  margin: 0;
+  color: var(--c-text-dim);
+  font-size: var(--fs-xs);
+}
