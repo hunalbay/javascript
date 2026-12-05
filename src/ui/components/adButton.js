@@ -2,12 +2,12 @@ import { h } from '../dom.js';
 import { icons } from '../../assets/icons/index.js';
 import { tr } from '../../i18n/tr.js';
 import { fill } from '../../i18n/format.js';
-import { formatClock } from '../../economy/numbers.js';
+import { formatClock, formatNumber } from '../../economy/numbers.js';
 
 const setText = (n, t) => n.textContent !== t && (n.textContent = t);
 
 // "Reklam İzle" düğmesi — TEST SİMÜLASYONU olduğu üzerindeki etiketle açıkça belirtilir.
-// 2x aktifken kalan süreyi gösterir; basınca süre uzatılabilir (üst sınıra kadar).
+// Çarpan aktifken çarpanı ve kalan süreyi gösterir; basınca Bereket Çarkı penceresi açılır.
 export function createAdButton({ minutes, onPress }) {
   const title = h('span', { class: 'ad-btn__title', text: tr.ad.title });
   const sub = h('span', { class: 'ad-btn__sub' });
@@ -17,18 +17,27 @@ export function createAdButton({ minutes, onPress }) {
     h('span', { class: 'ad-btn__text' }, [title, sub]),
   ]);
 
-  function update({ remaining, canExtend }) {
+  // hidden: çark dönerken sonuç düğmede görünmesin
+  let concealed = false;
+  function update({ remaining, canExtend, mult = 2 }) {
     const active = remaining > 0;
     el.classList.toggle('is-active', active);
-    setText(title, active ? tr.ad.active : tr.ad.title);
+    setText(title, active ? (concealed ? tr.ad.spinning : fill(tr.ad.active, { mult: formatNumber(mult) })) : tr.ad.title);
     const subText = active ? formatClock(remaining) : fill(tr.ad.reward, { minutes });
     setText(sub, subText);
-    el.disabled = !canExtend;
+    // Aktifken düğme çark penceresini açar (uzatma hakkı bitse de yeniden çevirme olabilir)
+    el.disabled = !canExtend && !active;
     el.setAttribute(
       'aria-label',
       `${tr.ad.title} (${tr.ad.testTag}): ${active ? `${tr.ad.active} ${subText}` : subText}`,
     );
   }
 
-  return { el, update };
+  return {
+    el,
+    update,
+    conceal(on) {
+      concealed = on;
+    },
+  };
 }

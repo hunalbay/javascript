@@ -14,9 +14,13 @@ describe('görev, yükseltme ve reklam arayüzü', () => {
     document.body.innerHTML = '<div id="app"></div>';
     root = document.getElementById('app');
     t = 1_000_000;
-    const game = createGame({ state: createInitialState(0), now: () => t });
+    wheelPick = 0; // çark ilk dilimde (×2) durur; testler değiştirebilir
+    const game = createGame({ state: createInitialState(0), now: () => t, wheelRng: () => wheelPick });
     app = createApp(root, { game, autoStart: false, now: () => t });
   });
+  let wheelPick = 0;
+  const slice = (i) => (i + 0.5) / 8;
+  const press = (label) => [...$('.modal').querySelectorAll('button')].find((b) => b.textContent === label).click();
   const $ = (sel) => root.querySelector(sel);
   const badge = (tab) => $(`[data-tab="${tab}"] .nav__badge`);
 
@@ -96,7 +100,7 @@ describe('görev, yükseltme ve reklam arayüzü', () => {
   describe('reklam düğmesi (TEST SİMÜLASYONU)', () => {
     it('üzerinde TEST etiketi ve ödül bilgisi vardır', () => {
       expect($('.ad-btn__tag').textContent).toBe('TEST');
-      expect($('.ad-btn__sub').textContent).toBe('2x Kazanç · 60 dk');
+      expect($('.ad-btn__sub').textContent).toBe('Bereket Çarkı · 60 dk');
       expect($('.ad-btn').getAttribute('aria-label')).toContain('TEST');
     });
 
@@ -106,7 +110,7 @@ describe('görev, yükseltme ve reklam arayüzü', () => {
       expect(modal.textContent).toContain('Reklam simülasyonu');
       expect(modal.textContent).toContain('TEST SİMÜLASYONUDUR');
       expect(modal.textContent).toContain('Gerçek reklam gösterilmez');
-      expect(modal.textContent).toContain('60 dakika boyunca bütün kazanç ×2');
+      expect(modal.textContent).toContain('×1,5–×3) 60 dakika boyunca bütün kazanca');
       [...modal.querySelectorAll('button')].find((b) => b.textContent === 'Vazgeç').click();
       expect(app.game.boostRemainingSeconds()).toBe(0);
     });
@@ -115,9 +119,12 @@ describe('görev, yükseltme ve reklam arayüzü', () => {
       app.game.state.units.irgat = 10; // 5/sn
       app.render();
       $('.ad-btn').click();
-      [...$('.modal').querySelectorAll('button')].find((b) => b.textContent === 'Ödülü al').click();
+      press('Ödülü al');
+      expect($('.modal .modal__title').textContent).toBe('Bereket Çarkı');
+      expect($('.modal .wheel__mult').textContent).toBe('×2');
+      press('Tamam');
       expect($('.ad-btn').classList.contains('is-active')).toBe(true);
-      expect($('.ad-btn__title').textContent).toBe('2x AKTİF');
+      expect($('.ad-btn__title').textContent).toBe('×2 AKTİF');
       expect($('.ad-btn__sub').textContent).toBe('1:00:00');
       expect($('.hud__rate').textContent).toBe('+10 /sn');
       expect($('[data-unit="irgat"] .unit__income').textContent).toBe('+10 /sn');
@@ -130,6 +137,53 @@ describe('görev, yükseltme ve reklam arayüzü', () => {
       app.render();
       expect($('.ad-btn').classList.contains('is-active')).toBe(false);
       expect($('.hud__rate').textContent).toBe('+5 /sn');
+    });
+
+    it('çark ×3 çıkarsa gelir üç katı; aktifken düğme çarkı açar, uzatma çarpanı korur', () => {
+      app.game.state.units.irgat = 10; // 5/sn
+      wheelPick = slice(2); // ×3
+      app.render();
+      $('.ad-btn').click();
+      press('Ödülü al');
+      press('Tamam');
+      expect($('.ad-btn__title').textContent).toBe('×3 AKTİF');
+      expect($('.hud__rate').textContent).toBe('+15 /sn');
+
+      wheelPick = slice(1); // uzatma çarkı çevirmemeli
+      $('.ad-btn').click();
+      expect($('.modal .modal__title').textContent).toBe('Bereket Çarkı');
+      press('+60 dk uzat (reklam)');
+      expect($('.modal').textContent).toContain('×3 korunur');
+      press('Ödülü al');
+      expect(app.game.boostRemainingSeconds()).toBe(7200);
+      expect(app.game.adMultiplier()).toBe(3);
+    });
+
+    it('yeniden çevirme bir kez yapılır ve yeni sonuç eskisinin yerine geçer', () => {
+      $('.ad-btn').click();
+      press('Ödülü al');
+      expect(app.game.adMultiplier()).toBe(2);
+      wheelPick = slice(1); // ×1,5
+      press('Yeniden çevir (reklam)');
+      expect($('.modal').textContent).toContain('daha düşük de çıkabilir');
+      press('Ödülü al');
+      expect(app.game.adMultiplier()).toBe(1.5);
+      expect(app.game.boostRemainingSeconds()).toBe(3600);
+      const labels = [...$('.modal').querySelectorAll('button')].map((b) => b.textContent);
+      expect(labels).not.toContain('Yeniden çevir (reklam)');
+      expect(app.game.respinAd().ok).toBe(false);
+    });
+
+    it('çark sonucu kayda yazılır ve geri yüklenir', async () => {
+      const { sanitizeState } = await import('../src/systems/save.js');
+      wheelPick = slice(2);
+      app.game.watchAd();
+      expect(app.game.state.boosts).toMatchObject({ adMult: 3, wheelIndex: 2, respinsUsed: 0 });
+      const s = sanitizeState(JSON.parse(JSON.stringify(app.game.state)), t);
+      expect(s.boosts).toMatchObject({ adMult: 3, wheelIndex: 2, respinsUsed: 0 });
+      // Çarkta olmayan bir çarpan kabul edilmez
+      const bad = sanitizeState({ ...JSON.parse(JSON.stringify(app.game.state)), boosts: { adEndsAt: t + 1000, adMult: 50, wheelIndex: 99 } }, t);
+      expect(bad.boosts.adMult).toBeUndefined();
     });
   });
 });

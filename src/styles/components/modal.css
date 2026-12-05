@@ -227,3 +227,88 @@
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
+
+/* ——— Bereket Çarkı ——— */
+.wheel {
+  width: min(240px, 70vw);
+  aspect-ratio: 1;
+  margin: 0 auto var(--space-3);
+}
+
+.wheel > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.wheel__disc {
+  transform-box: view-box;
+  transform-origin: 0 0;
+}
+
+.wheel__disc.is-spinning {
+  transition: transform 2.8s cubic-bezier(0.15, 0.85, 0.25, 1);
+}
+
+.wheel__result {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.wheel__cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: var(--space-2);
+  font-size: var(--fs-xs);
+  color: var(--c-text-dim);
+  background: var(--c-bg-deep);
+  border: 2px solid var(--c-outline);
+  border-radius: var(--radius-md);
+}
+
+.wheel__mult,
+.wheel__time {
+  font-size: 26px;
+  font-weight: 900;
+  color: var(--c-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.wheel__mult {
+  color: var(--c-gold);
+}
+
+.wheel__result.is-spinning .wheel__mult {
+  visibility: hidden;
+}
+
+.wheel__result.is-revealed .wheel__mult {
+  animation: wheel-pop 500ms ease-out;
+}
+
+@keyframes wheel-pop {
+  0% { transform: scale(0.4); }
+  60% { transform: scale(1.25); }
+  100% { transform: scale(1); }
+}
+
+/* Çark penceresinde düğmeler: iki reklam düğmesi yan yana, "Tamam" altta tam genişlik */
+.modal-backdrop--wheel .modal__actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-2);
+}
+
+.modal-backdrop--wheel .modal__actions > .btn:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+
+.modal-backdrop--wheel .modal__actions > .btn {
+  min-width: 0;
+  white-space: normal;
+}
