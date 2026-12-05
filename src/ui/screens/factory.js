@@ -82,7 +82,7 @@ export function createFactoryScreen({ game, onProduce, onBuy, onClaimQuest, onOp
     }
 
     questCard.update(game.activeQuests());
-    adButton.update({ remaining: game.boostRemainingSeconds(), canExtend: game.canWatchAd() });
+    adButton.update({ remaining: game.boostRemainingSeconds(), canExtend: game.canWatchAd(), mult: game.adMultiplier() });
   }
 
   return { nodes, produce, toggle, rows, questCard, adButton, scene, stageInfo, pests, effects, update };

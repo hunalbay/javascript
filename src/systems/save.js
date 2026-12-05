@@ -90,6 +90,13 @@ export function sanitizeState(raw, now = Date.now(), config = CONFIG) {
   // 2x kazanç bitişi: en fazla izin verilen süre kadar ileride olabilir
   const maxEnd = now + config.adBoost.maxSeconds * 1000;
   s.boosts.adEndsAt = Math.min(nonNegative(raw.boosts?.adEndsAt), maxEnd);
+  // Çark sonucu: yalnızca çarktaki dilimlerden biri kabul edilir
+  const wi = raw.boosts?.wheelIndex;
+  if (Number.isInteger(wi) && wi >= 0 && wi < config.adBoost.wheel.length) {
+    s.boosts.wheelIndex = wi;
+    s.boosts.adMult = config.adBoost.wheel[wi];
+    s.boosts.respinsUsed = Math.min(config.adBoost.respins, Math.floor(nonNegative(raw.boosts?.respinsUsed)));
+  }
 
   s.createdAt = nonNegative(raw.createdAt, now);
   s.lastSeen = nonNegative(raw.lastSeen, now);

@@ -20,6 +20,7 @@ import { createMoreScreen } from './screens/more.js';
 import { createQuestsScreen } from './screens/quests.js';
 import { createUpgradesScreen } from './screens/upgrades.js';
 import { showAdDialog } from './components/adDialog.js';
+import { showWheelDialog } from './components/wheelDialog.js';
 import { affordableUpgradeCount } from '../economy/upgrades.js';
 import { isUnlocked } from '../economy/unlocks.js';
 import { allUnits, findUnit } from '../data/stages/index.js';
@@ -104,13 +105,58 @@ export function createApp(
       };
     },
     onOpenQuests: () => navigation.go('quests'),
-    onAd: () =>
-      showAdDialog(root, game.config, () => {
-        game.watchAd();
-        saveNow();
-        loop.renderNow();
-      }),
+    onAd: () => (game.boostRemainingSeconds() > 0 ? openWheel() : watchAdAndSpin()),
   });
+
+  // ——— Bereket Çarkı (reklam TEST SİMÜLASYONU) ———
+  function openWheel(spin = null) {
+    if (spin) factory.adButton.conceal(true);
+    showWheelDialog(root, {
+      game,
+      spin,
+      onSpinEnd: () => {
+        factory.adButton.conceal(false);
+        loop.renderNow();
+      },
+      onExtend: () =>
+        showAdDialog(
+          root,
+          game.config,
+          () => {
+            game.watchAd();
+            saveNow();
+            loop.renderNow();
+            openWheel();
+          },
+          { mode: 'extend', mult: game.adMultiplier() },
+        ),
+      onRespin: () =>
+        showAdDialog(
+          root,
+          game.config,
+          () => {
+            const from = game.wheelIndex();
+            const r = game.respinAd();
+            if (!r.ok) return;
+            saveNow();
+            loop.renderNow();
+            openWheel({ from, to: r.index });
+          },
+          { mode: 'respin' },
+        ),
+    });
+  }
+
+  function watchAdAndSpin() {
+    showAdDialog(root, game.config, () => {
+      const from = game.wheelIndex() ?? 0;
+      const r = game.watchAd();
+      if (!r.ok) return;
+      saveNow();
+      loop.renderNow();
+      if (r.spun) openWheel({ from, to: r.index });
+    });
+  }
 
   function claimQuest(id) {
     const result = game.claimQuest(id);

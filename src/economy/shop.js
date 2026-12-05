@@ -1,3 +1,4 @@
+import { adMultiplier } from './boosts.js';
 import { CONFIG } from '../data/config.js';
 import { SHOP, findShopItem } from '../data/shop/index.js';
 
@@ -48,7 +49,7 @@ export const stewardActive = (state, nowMs) => timedRemaining(state, 'steward', 
 
 /** Şu anki toplam geçici kazanç çarpanı: reklam × iksir. */
 export function totalBoostMultiplier(state, nowMs, config = CONFIG) {
-  const ad = (state.boosts?.adEndsAt ?? 0) > nowMs ? config.adBoost.multiplier : 1;
+  const ad = (state.boosts?.adEndsAt ?? 0) > nowMs ? adMultiplier(state, config) : 1;
   const potion = timedRemaining(state, 'potion', nowMs) > 0 ? potionMultiplier() : 1;
   return ad * potion;
 }
@@ -69,7 +70,7 @@ export function extraBoostSeconds(state, fromMs, toMs, config = CONFIG) {
   const within = (end) => Math.max(0, Math.min(end, toMs) - fromMs) / 1000;
   const a = within(state.boosts?.adEndsAt ?? 0);
   const p = within(state.shop?.ends?.potion ?? 0);
-  const A = config.adBoost.multiplier - 1;
+  const A = adMultiplier(state, config) - 1;
   const P = potionMultiplier() - 1;
   return a * A + p * P + Math.min(a, p) * A * P;
 }

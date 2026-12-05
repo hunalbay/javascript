@@ -6,16 +6,22 @@ import { formatDuration, formatNumber } from '../../economy/numbers.js';
 import { openModal } from './modal.js';
 
 // Reklam yerine gösterilen TEST SİMÜLASYONU penceresi. Gerçek reklam SDK'sı yoktur.
-export function showAdDialog(host, config, onConfirm) {
-  const { durationSeconds, multiplier, maxSeconds } = config.adBoost;
+// mode: 'spin' (çark döner), 'extend' (süre uzar, çarpan korunur), 'respin' (çark yeniden döner)
+export function showAdDialog(host, config, onConfirm, { mode = 'spin', mult = config.adBoost.multiplier } = {}) {
+  const { durationSeconds, maxSeconds, wheel } = config.adBoost;
   const minutes = durationSeconds / 60;
+  const rewardText = {
+    spin: fill(tr.ad.dialogReward, { minutes, min: formatNumber(Math.min(...wheel)), max: formatNumber(Math.max(...wheel)) }),
+    extend: fill(tr.ad.dialogExtend, { minutes, mult: formatNumber(mult) }),
+    respin: tr.ad.dialogRespin,
+  }[mode];
   return openModal(host, {
     title: tr.ad.dialogTitle,
     body: [
       h('div', { class: 'ad-dialog__badge' }, [h('span', { class: 'ad-dialog__icon', html: icons.ad }), tr.ad.testTag]),
       h('p', { class: 'modal__text ad-dialog__warning', text: tr.ad.dialogText }),
-      h('p', { class: 'modal__text', text: fill(tr.ad.dialogReward, { minutes, mult: formatNumber(multiplier) }) }),
-      h('p', { class: 'modal__note', text: fill(tr.ad.dialogStack, { max: formatDuration(maxSeconds) }) }),
+      h('p', { class: 'modal__text', text: rewardText }),
+      mode === 'respin' ? null : h('p', { class: 'modal__note', text: fill(tr.ad.dialogStack, { max: formatDuration(maxSeconds) }) }),
     ],
     actions: [
       { label: tr.ad.cancel, variant: 'ghost' },

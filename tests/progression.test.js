@@ -134,7 +134,7 @@ describe('görevler', () => {
   it('saniyelik gelir görevi 2x kazançla değil taban gelirle ölçülür', () => {
     let t = 0;
     const s = stateWith({ quests: { claimed: QUESTS.slice(0, 7).map((q) => q.id) }, units: { at: 2 } }); // 440/sn
-    const g = createGame({ state: s, now: () => t });
+    const g = createGame({ state: s, now: () => t, wheelRng: () => 0 }); // çark ×2
     g.watchAd();
     expect(g.incomePerSecond()).toBeCloseTo(880);
     const q = g.activeQuests().find((e) => e.quest.id === 'k-500sn');
@@ -151,7 +151,8 @@ describe('reklam ödülü — 2x kazanç (TEST SİMÜLASYONU)', () => {
   const MIN = 60_000;
   const setup = (units = { irgat: 10 }) => {
     let t = 1_000_000;
-    const game = createGame({ state: stateWith({ units }), now: () => t });
+    // Çark hep ilk dilimde (×2) dursun: bu testler süre hesabını ölçer
+    const game = createGame({ state: stateWith({ units }), now: () => t, wheelRng: () => 0 });
     return { game, advance: (ms) => (t += ms), at: () => t };
   };
 

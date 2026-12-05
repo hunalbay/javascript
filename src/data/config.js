@@ -37,7 +37,12 @@ export const CONFIG = Object.freeze({
   }),
   // TEST SİMÜLASYONU: gerçek reklam yok. Düğme yalnızca ödül akışını denemek içindir.
   adBoost: Object.freeze({
-    multiplier: 2, // kazanç çarpanı
+    multiplier: 2, // varsayılan çarpan (çark sonucu yoksa: eski kayıtlar)
+    // Bereket Çarkı: süre bitmişken reklam izlenince çark döner, çıkan çarpan süre boyunca geçerlidir.
+    // Dilimler eşit olasılıklı; ortalama ×2,06: (1,5×3 + 2×3 + 3×2) / 8. Düşük dilimler yüksek dilimlerden
+    // daha çok yavaşlattığı için ortalama 2'nin biraz üstünde tutuldu → 36 günlük tempo değişmez (npm run balance).
+    wheel: Object.freeze([2, 1.5, 3, 2, 1.5, 2, 3, 1.5]),
+    respins: 1, // bir süre boyunca reklamla yeniden çevirme hakkı
     durationSeconds: 60 * 60, // her izlemede eklenen süre (60 dk)
     maxSeconds: 4 * 60 * 60, // üst üste izlemede birikebilecek en fazla süre
   }),

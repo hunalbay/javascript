@@ -7,8 +7,20 @@ export const boostRemainingSeconds = (state, nowMs) => Math.max(0, ((state.boost
 
 export const isBoostActive = (state, nowMs) => boostRemainingSeconds(state, nowMs) > 0;
 
+/** Çarktan çıkan çarpan (eski kayıtlarda yoksa varsayılan). */
+export const adMultiplier = (state, config = CONFIG) => state.boosts?.adMult ?? config.adBoost.multiplier;
+
 export const boostMultiplier = (state, nowMs, config = CONFIG) =>
-  isBoostActive(state, nowMs) ? config.adBoost.multiplier : 1;
+  isBoostActive(state, nowMs) ? adMultiplier(state, config) : 1;
+
+/** Çarkı çevirir: dilim seçer, çarpanı kaydeder. */
+function spin(state, config, rng) {
+  const { wheel } = config.adBoost;
+  const index = Math.min(wheel.length - 1, Math.floor(rng() * wheel.length));
+  state.boosts.adMult = wheel[index];
+  state.boosts.wheelIndex = index;
+  return { index, multiplier: wheel[index] };
+}
 
 /**
  * [fromMs, toMs] aralığının kaç saniyesinin çarpanlı geçtiği.
@@ -20,13 +32,30 @@ export function boostedSecondsBetween(state, fromMs, toMs) {
   return (Math.min(end, toMs) - fromMs) / 1000;
 }
 
-/** Ödülü uygular: süreye `durationSeconds` ekler, toplam `maxSeconds`'ı aşamaz. */
-export function applyAdBoost(state, nowMs, config = CONFIG) {
+/**
+ * Ödülü uygular: süreye `durationSeconds` ekler, toplam `maxSeconds`'ı aşamaz.
+ * Süre bitmişse önce çark döner (yeni çarpan, yeniden çevirme hakkı sıfırlanır);
+ * süre devam ediyorsa çarpan korunur, yalnızca süre uzar.
+ */
+export function applyAdBoost(state, nowMs, config = CONFIG, rng = Math.random) {
   const { durationSeconds, maxSeconds } = config.adBoost;
   const remaining = boostRemainingSeconds(state, nowMs);
+  const spun = remaining <= 0 ? spin(state, config, rng) : null;
+  if (spun) state.boosts.respinsUsed = 0;
   const next = Math.min(remaining + durationSeconds, maxSeconds);
   state.boosts.adEndsAt = nowMs + next * 1000;
-  return { addedSeconds: next - remaining, remainingSeconds: next };
+  return { addedSeconds: next - remaining, remainingSeconds: next, spun: !!spun, ...(spun ?? {}), multiplier: adMultiplier(state, config) };
+}
+
+/** Bu süre içinde yeniden çevirme hakkı kaldı mı? */
+export const canRespin = (state, nowMs, config = CONFIG) =>
+  isBoostActive(state, nowMs) && (state.boosts.respinsUsed ?? 0) < config.adBoost.respins;
+
+/** Reklamla yeniden çevirme: süre değişmez, yeni çarpan eskisinin yerine geçer (düşük de çıkabilir). */
+export function respinAdBoost(state, nowMs, config = CONFIG, rng = Math.random) {
+  if (!canRespin(state, nowMs, config)) return { ok: false, reason: isBoostActive(state, nowMs) ? 'used' : 'inactive' };
+  state.boosts.respinsUsed = (state.boosts.respinsUsed ?? 0) + 1;
+  return { ok: true, ...spin(state, config, rng) };
 }
 
 export const canExtendBoost = (state, nowMs, config = CONFIG) =>

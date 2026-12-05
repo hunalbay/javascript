@@ -32,7 +32,10 @@ export function simulate({ profile = 'ref', days = 10, clicksPerSecond, seed = 1
   const rng = () => (s = (s * 1103515245 + 12345) % 2147483648) / 2147483648;
   let now = 0;
   const state = createInitialState(0);
-  const game = createGame({ state, now: () => now, rng });
+  // Çark: dilimleri sırayla dolaşır (şans payı yok, ortalama çarpan tam config ortalaması)
+  let spin = 0;
+  const wheelRng = () => ((spin++ % CONFIG.adBoost.wheel.length) + 0.5) / CONFIG.adBoost.wheel.length;
+  const game = createGame({ state, now: () => now, rng, wheelRng });
   const units = STAGES.flatMap((st) => st.units);
   const events = [];
   const seen = new Set();

@@ -10,6 +10,9 @@ import {
   applyAdBoost,
   boostRemainingSeconds,
   canExtendBoost,
+  adMultiplier,
+  canRespin,
+  respinAdBoost,
 } from '../economy/boosts.js';
 import { pestsForStage, findPestType } from '../data/pests/index.js';
 import { findUnit } from '../data/stages/index.js';
@@ -33,6 +36,8 @@ const isPositiveNumber = (n) => typeof n === 'number' && Number.isFinite(n) && n
  * @param rules  testlerde ekonomi fonksiyonlarını değiştirmek için
  * @param now    duvar saati (ms); 2x kazanç süresi için. Testlerde sahte saat verilir.
  * @param rng    [0,1) rastgele sayı üreteci (haşereler). Testlerde sabitlenir.
+ * @param wheelRng  Bereket Çarkı için ayrı üreteç (varsayılan: rng). Denge aracı burada
+ *                  dilimleri sırayla dolaşan adil bir dizi verir.
  */
 export function createGame({
   state = createInitialState(),
@@ -40,6 +45,7 @@ export function createGame({
   rules = {},
   now = () => Date.now(),
   rng = Math.random,
+  wheelRng = rng,
 } = {}) {
   const calc = {
     incomePerSecond: rules.incomePerSecond ?? incomePerSecond,
@@ -438,10 +444,23 @@ export function createGame({
 
     watchAd() {
       if (!canExtendBoost(state, now(), config)) return { ok: false, reason: 'max' };
-      const r = applyAdBoost(state, now(), config);
+      const r = applyAdBoost(state, now(), config, wheelRng);
       state.stats.adsWatched += 1;
       emit('adBoost', r);
       return { ok: true, ...r };
+    },
+
+    // Bereket Çarkı: aktif çarpan ve yeniden çevirme (reklamla)
+    adMultiplier: () => adMultiplier(state, config),
+    wheelIndex: () => state.boosts.wheelIndex ?? null,
+    canRespin: () => canRespin(state, now(), config),
+    respinAd() {
+      const r = respinAdBoost(state, now(), config, wheelRng);
+      if (r.ok) {
+        state.stats.adsWatched += 1;
+        emit('adRespin', r);
+      }
+      return r;
     },
 
     subscribe(fn) {
