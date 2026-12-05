@@ -1,20 +1,17 @@
 import { h } from '../dom.js';
 import { tr } from '../../i18n/tr.js';
 import { createEmptyState } from '../components/emptyState.js';
+import { TAB_IDS } from '../../core/navigation.js';
 
 // Her sekme bir ekran. Ekranlar bir kez oluşturulur ve gizlenip gösterilir;
 // böylece sekmeler arası geçişte kaydırma konumu korunur.
-const screenHeader = (title, subtitle) =>
+export const screenHeader = (title, subtitle) =>
   h('div', { class: 'screen__header' }, [
     h('h1', { class: 'screen__title', text: title }),
     subtitle ? h('p', { class: 'screen__subtitle', text: subtitle }) : null,
   ]);
 
 export const screens = {
-  factory: () => {
-    const t = tr.screens.factory;
-    return [screenHeader(t.title, t.subtitle), createEmptyState({ icon: 'factory', text: t.empty })];
-  },
   upgrades: () => {
     const t = tr.screens.upgrades;
     return [screenHeader(t.title), createEmptyState({ icon: 'upgrades', text: t.empty })];
@@ -33,10 +30,12 @@ export const screens = {
   },
 };
 
-export function createScreenHost(navigation) {
+// `custom`: dışarıdan hazır gelen ekran içerikleri (ör. oyun durumuna bağlı Fabrika ekranı).
+export function createScreenHost(navigation, custom = {}) {
   const panels = new Map();
-  for (const [id, build] of Object.entries(screens)) {
-    const panel = h('section', { class: 'screen', dataset: { screen: id }, 'aria-label': tr.nav[id] }, build());
+  for (const id of TAB_IDS) {
+    const content = custom[id] ?? screens[id]();
+    const panel = h('section', { class: 'screen', dataset: { screen: id }, 'aria-label': tr.nav[id] }, content);
     panel.hidden = id !== navigation.active;
     panels.set(id, panel);
   }
