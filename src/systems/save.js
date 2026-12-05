@@ -6,6 +6,7 @@ import { findQuest } from '../data/quests/index.js';
 import { getStage, findUnit } from '../data/stages/index.js';
 import { SHOP } from '../data/shop/index.js';
 import { timedKey } from '../economy/shop.js';
+import { isPlayerId } from './giftCodes.js';
 
 // Kayıt biçimi (localStorage'da JSON):
 //   { format: 'fabrika-tycoon', version, savedAt, checksum, state }
@@ -38,6 +39,11 @@ export function sanitizeState(raw, now = Date.now(), config = CONFIG) {
   s.money = nonNegative(raw.money);
   s.totalEarned = Math.max(nonNegative(raw.totalEarned), s.money);
   s.gems = Math.floor(nonNegative(raw.gems));
+  if (isPlayerId(raw.player?.id)) s.player.id = raw.player.id;
+  s.gifts.redeemed = [...new Set(Array.isArray(raw.gifts?.redeemed) ? raw.gifts.redeemed : [])]
+    .filter((n) => typeof n === 'string' && n.length <= 32)
+    .slice(-500);
+  s.admin.infiniteGems = raw.admin?.infiniteGems === true;
 
   for (const id of Object.keys(s.units)) {
     s.units[id] = Math.floor(nonNegative(raw.units?.[id]));

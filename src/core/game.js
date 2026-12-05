@@ -378,7 +378,7 @@ export function createGame({
       const check = canBuy(state, id, t);
       if (!check.ok) return check;
       const item = findShopItem(id);
-      state.gems -= check.price;
+      if (!state.admin.infiniteGems) state.gems -= check.price; // yönetici: elmas azalmaz
       state.stats.gemsSpent += check.price;
       state.stats.shopPurchases += 1;
       const result = { ok: true, item, price: check.price };
@@ -402,6 +402,34 @@ export function createGame({
       }
       emit('shop', result);
       return result;
+    },
+
+    // ——— Hediye ve yönetici kodları ———
+    get playerId() {
+      return state.player.id;
+    },
+    get infiniteGems() {
+      return state.admin.infiniteGems;
+    },
+
+    /**
+     * İmzası doğrulanmış kod yükünü uygular (doğrulama: systems/giftCodes.js → verifyGiftCode).
+     * @returns { ok, reason?: 'player' | 'used', type, gems }
+     */
+    redeemGift(payload) {
+      if (payload?.p !== state.player.id) return { ok: false, reason: 'player' };
+      if (state.gifts.redeemed.includes(payload.n)) return { ok: false, reason: 'used' };
+      state.gifts.redeemed.push(payload.n);
+      if (payload.t === 'admin') {
+        state.admin.infiniteGems = true;
+        emit('gift', { type: 'admin' });
+        return { ok: true, type: 'admin', gems: 0 };
+      }
+      const gems = Math.floor(payload.g);
+      state.gems += gems;
+      state.stats.gemsGifted += gems;
+      emit('gift', { type: 'gift', gems });
+      return { ok: true, type: 'gift', gems };
     },
 
     // ——— Reklam ödülü (TEST SİMÜLASYONU) ———

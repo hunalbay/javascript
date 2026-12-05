@@ -114,9 +114,10 @@ describe('sürüm dönüştürme', () => {
 
 describe('dışa / içe aktarma', () => {
   it('kod FT1: ile başlar ve geri yüklenebilir', () => {
-    const code = exportSave(sample(), 5000);
+    const s = sample();
+    const code = exportSave(s, 5000);
     expect(code.startsWith('FT1:')).toBe(true);
-    expect(importSave(code, { now: 6000 })).toEqual(sample());
+    expect(importSave(code, { now: 6000 })).toEqual(s);
   });
 
   it('boşluklu yapıştırma da çalışır', () => {

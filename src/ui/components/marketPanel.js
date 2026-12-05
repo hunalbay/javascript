@@ -55,7 +55,7 @@ export function createMarketPanel({ game, onBuy }) {
   ]);
 
   function update() {
-    setText(balance, String(game.state.gems));
+    setText(balance, game.infiniteGems ? '∞' : String(game.state.gems));
     for (const r of rows) {
       const { item } = r;
       const check = game.canBuyShopItem(item.id);

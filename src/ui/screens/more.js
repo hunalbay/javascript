@@ -7,6 +7,7 @@ import { exportSave, importSave } from '../../systems/save.js';
 import { openModal } from '../components/modal.js';
 import { screenHeader } from './index.js';
 import { createMarketPanel } from '../components/marketPanel.js';
+import { createGiftPanel } from '../components/giftPanel.js';
 
 const section = (title, hint, children) =>
   h('section', { class: 'card' }, [
@@ -17,7 +18,7 @@ const section = (title, hint, children) =>
 
 /**
  * Daha Fazla ekranı: elmas marketi, kayıt durumu, dışa/içe aktarma, sıfırlama.
- * session: { game, saveNow(), lastSavedAt(), replaceState(state), buyShopItem(id), modalHost, now() }
+ * session: { game, saveNow(), lastSavedAt(), replaceState(state), buyShopItem(id), redeemGift(code), modalHost, now() }
  */
 export function createMoreScreen(session) {
   const t = tr.screens.more;
@@ -104,9 +105,12 @@ export function createMoreScreen(session) {
 
   const market = createMarketPanel({ game: session.game, onBuy: (id) => session.buyShopItem(id) });
 
+  const gift = createGiftPanel({ game: session.game, redeem: (code) => session.redeemGift(code) });
+
   const nodes = [
     screenHeader(t.title),
     market.el,
+    gift.el,
     section(t.saveSection, t.saveHint, [lastSaved, h('div', { class: 'card__row' }, [saveBtn, saveFeedback])]),
     section(t.exportTitle, t.exportHint, [exportBox, h('div', { class: 'card__row' }, [exportBtn, copyBtn, exportFeedback])]),
     section(t.importTitle, t.importHint, [importBox, h('div', { class: 'card__row' }, [importBtn, importFeedback])]),
@@ -115,6 +119,7 @@ export function createMoreScreen(session) {
 
   function update() {
     market.update();
+    gift.update();
     const at = session.lastSavedAt();
     let text = t.neverSaved;
     if (at) {
@@ -132,5 +137,5 @@ export function createMoreScreen(session) {
   }
 
   update();
-  return { nodes, update, market };
+  return { nodes, update, market, gift };
 }
