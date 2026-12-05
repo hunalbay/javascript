@@ -6,6 +6,9 @@ import { formatMoney, formatRate, formatNumber } from '../../economy/numbers.js'
 import { conditionText } from '../conditionText.js';
 import { incidentArt } from '../../assets/incidents/index.js';
 
+const STAR_SVG =
+  '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 6 6.5.8-4.8 4.5 1.2 6.5L12 17.3l-5.8 3.1 1.2-6.5L2.6 9.4l6.5-.8z" fill="#ffd13d" stroke="#1b2440" stroke-width="1.8" stroke-linejoin="round"/></svg>';
+
 const pct = (ratio) => formatNumber(ratio * 100, { smallDecimals: 0 });
 
 // Metni yalnızca değiştiyse yazar (saniyede 10 yenilemede gereksiz DOM işini önler).
@@ -28,6 +31,10 @@ export function createUnitRow(view, { onBuy, onIncident = () => null }) {
   const { unit } = view;
 
   const name = h('h3', { class: 'unit__name', text: unit.name });
+  // Yıldız rozeti: ulaşılan dönüm noktası sayısı (her biri geliri ×2 yapar)
+  const starCount = h('span', { class: 'unit__stars-count' });
+  const stars = h('span', { class: 'unit__stars', hidden: true }, [h('span', { class: 'unit__star', html: STAR_SVG }), starCount]);
+  const nextLabel = h('span', { class: 'unit__milestone-label' });
   const desc = h('p', { class: 'unit__desc', text: unit.desc });
   const level = h('span', { class: 'unit__level' });
   const income = h('span', { class: 'unit__income' });
@@ -47,7 +54,7 @@ export function createUnitRow(view, { onBuy, onIncident = () => null }) {
   ]);
 
   const milestoneFill = h('span', { class: 'unit__milestone-fill' });
-  const milestone = h('div', { class: 'unit__milestone' }, [milestoneFill]);
+  const milestone = h('div', { class: 'unit__milestone' }, [milestoneFill, nextLabel]);
 
   // Olay katmanı: satırın tamamını kaplayan büyük dokunma düğmesi
   const incTitle = h('strong', { class: 'incident__title' });
@@ -73,7 +80,7 @@ export function createUnitRow(view, { onBuy, onIncident = () => null }) {
   });
 
   const el = h('article', { class: 'unit', dataset: { unit: unit.id } }, [
-    h('div', { class: 'unit__portrait', html: icons[unit.icon] ?? icons.factory }),
+    h('div', { class: 'unit__portrait', html: icons[unit.icon] ?? icons.factory }, [stars]),
     h('div', { class: 'unit__info' }, [name, desc]),
     h('div', { class: 'unit__stats' }, [level, income, effect]),
     buyBtn,
@@ -139,13 +146,27 @@ export function createUnitRow(view, { onBuy, onIncident = () => null }) {
       `${unit.name}: ${tr.units.buy} x${v.quote.count}, ${formatMoney(v.quote.cost)}${v.quote.affordable ? '' : ` (${tr.units.notEnough})`}`,
     );
 
+    stars.hidden = !v.stars;
+    if (v.stars) {
+      setText(starCount, String(v.stars));
+      stars.setAttribute('aria-label', fill(tr.units.starsAria, { stars: v.stars, mult: formatNumber(2 ** v.stars, { smallDecimals: 0 }) }));
+    }
+
     if (v.milestone) {
       milestone.hidden = false;
       milestoneFill.style.width = `${Math.round(v.milestone.progress * 100)}%`;
       milestone.title = fill(tr.units.nextMilestone, { level: v.milestone.level, mult: v.milestone.multiplier });
+      setText(nextLabel, fill(tr.units.nextMilestoneShort, { level: v.milestone.level, mult: v.milestone.multiplier }));
     } else {
       milestone.hidden = true;
     }
+  }
+
+  // Dönüm noktasına ulaşınca yıldız parlar
+  function starBurst() {
+    stars.classList.remove('is-new');
+    void stars.offsetWidth;
+    stars.classList.add('is-new');
   }
 
   // Satın alma sonrası kısa görsel geri bildirim
@@ -156,5 +177,5 @@ export function createUnitRow(view, { onBuy, onIncident = () => null }) {
   }
 
   update(view);
-  return { el, update, pulse };
+  return { el, update, pulse, starBurst };
 }

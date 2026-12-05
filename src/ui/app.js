@@ -1,7 +1,8 @@
 import { createNavigation } from '../core/navigation.js';
 import { createGame } from '../core/game.js';
 import { createGameLoop } from '../core/gameLoop.js';
-import { formatMoney, formatRate, formatGems } from '../economy/numbers.js';
+import { formatMoney, formatRate, formatGems, formatNumber } from '../economy/numbers.js';
+import { milestonesReached } from '../economy/formulas.js';
 import { startAutosave } from '../systems/autosave.js';
 import { tr } from '../i18n/tr.js';
 import { fill } from '../i18n/format.js';
@@ -61,9 +62,18 @@ export function createApp(
       if (game.viewStage(id)) loop.renderNow();
     },
     onBuy: (unitId) => {
+      const before = milestonesReached(game.state.units[unitId] ?? 0, game.config.milestones);
       const result = game.buy(unitId);
-      if (result.ok) loop.renderNow();
-      return result;
+      if (!result.ok) return result;
+      const level = game.state.units[unitId];
+      const gained = milestonesReached(level, game.config.milestones) - before;
+      if (gained > 0) {
+        const unit = findUnit(unitId).unit;
+        const mult = formatNumber(game.config.milestones.multiplier ** gained, { smallDecimals: 0 });
+        toaster.show({ icon: unit.icon, title: tr.toasts.milestone, text: fill(tr.toasts.milestoneText, { name: unit.name, level, mult }), variant: 'gold' });
+      }
+      loop.renderNow();
+      return { ...result, newStars: gained };
     },
     onProduce: () => {
       const amount = game.click();

@@ -130,6 +130,23 @@ describe('uygulama', () => {
       expect(mode().dataset.mode).toBe('1');
     });
 
+    it('dönüm noktasında yıldız rozeti çıkar ve bildirim gösterilir', () => {
+      app.game.state.units.irgat = 24;
+      app.game.state.money = 1e9;
+      app.render();
+      const stars = row('irgat').querySelector('.unit__stars');
+      expect(stars.hidden).toBe(true);
+      expect(row('irgat').querySelector('.unit__milestone-label').textContent).toBe('25. sv. ×2');
+      buyBtn('irgat').click();
+      expect(app.game.state.units.irgat).toBe(25);
+      expect(stars.hidden).toBe(false);
+      expect(stars.textContent).toBe('1');
+      expect(stars.classList.contains('is-new')).toBe(true);
+      expect(row('irgat').querySelector('.unit__milestone-label').textContent).toBe('50. sv. ×2');
+      const toast = [...root.querySelectorAll('.toast')].find((t) => t.textContent.includes('Yeni yıldız!'));
+      expect(toast.textContent).toContain('Irgatlar 25. seviye: gelir ×2');
+    });
+
     it('Köy Ağası doğrudan üretmediğini ve bonusunu gösterir', () => {
       Object.assign(app.game.state, { totalEarned: 1e7, money: 0 });
       app.game.state.units.aga = 2;

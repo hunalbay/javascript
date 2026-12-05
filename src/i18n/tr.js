@@ -96,6 +96,8 @@ export const tr = {
     notEnough: 'Yetersiz para',
     nextMilestone: 'Seviye {level}: gelir ×{mult}',
     allMilestones: 'Bütün dönüm noktaları tamam',
+    starsAria: '{stars} yıldız: geliri ×{mult}',
+    nextMilestoneShort: '{level}. sv. ×{mult}',
     effects: {
       clickBoost: 'Tıklama +%{value}',
       groupBoost: '{target} +%{value}',
@@ -124,6 +126,8 @@ export const tr = {
     stageUnlocked: 'Yeni aşama açıldı!',
     upgradeBought: 'Yükseltme alındı',
     gemsFound: 'Elmas buldun!',
+    milestone: 'Yeni yıldız!',
+    milestoneText: '{name} {level}. seviye: gelir ×{mult}',
   },
   statsDialog: {
     title: 'İstatistikler',

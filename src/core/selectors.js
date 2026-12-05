@@ -1,6 +1,6 @@
 import { getStage, findUnit } from '../data/stages/index.js';
 import { computeModifiers, isClickCapped, unitIncome } from '../economy/income.js';
-import { nextMilestone } from '../economy/formulas.js';
+import { nextMilestone, milestonesReached } from '../economy/formulas.js';
 import { isUnlocked, unlockProgress } from '../economy/unlocks.js';
 import { UPGRADES } from '../data/upgrades/index.js';
 import { upgradeStatus } from '../economy/upgrades.js';
@@ -39,6 +39,7 @@ export function getUnitViews(game, stageId) {
       producesIncome: unit.baseIncome > 0,
       effects,
       milestone: withMultiplier(nextMilestone(level, config.milestones), config.milestones.multiplier),
+      stars: milestonesReached(level, config.milestones),
       quote,
     };
   });
