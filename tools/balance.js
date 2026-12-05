@@ -1,0 +1,133 @@
+// Denge simülasyonu: "örnek oyuncu" Köy'ü ne zaman bitirir?
+//
+// Örnek oyuncu (hedef: Köy 1 günde):
+//   günde 3 oturum (08:00, 13:00, 20:00) × 10 dk = 30 dk aktif oyun,
+//   her oturum başında 2 reklam izler, haşerelerin hepsini temizler, olayları hemen çözer,
+//   görev ödüllerini alır, elmasları Bereket ve Uzun Mesai'ye harcar, en verimli birimi alır.
+// Sıradan oyuncu: günde 1 oturum (20:00) × 10 dk, reklam izlemez.
+//
+// Komut satırı:  npm run balance            (örnek oyuncu)
+//                npm run balance -- casual  (sıradan oyuncu)
+import { createGame } from '../src/core/game.js';
+import { createInitialState } from '../src/core/state.js';
+import { CONFIG } from '../src/data/config.js';
+import { STAGES } from '../src/data/stages/index.js';
+import { UPGRADES } from '../src/data/upgrades/index.js';
+import { computeOffline } from '../src/economy/offline.js';
+import { effectiveSecondsBetween, offlineMaxSeconds } from '../src/economy/shop.js';
+import { stageStatuses } from '../src/economy/stages.js';
+import { formatNumber } from '../src/economy/numbers.js';
+
+export const PROFILES = {
+  ref: { sessions: [[8, 10], [13, 10], [20, 10]], ads: 2, clicksPerSecond: 3 },
+  casual: { sessions: [[20, 10]], ads: 0, clicksPerSecond: 3 },
+};
+
+const DAY = 86_400_000;
+
+export function simulate({ profile = 'ref', days = 10, clicksPerSecond, seed = 12345 } = {}) {
+  const p = { ...PROFILES[profile], ...(clicksPerSecond ? { clicksPerSecond } : {}) };
+  let s = seed;
+  const rng = () => (s = (s * 1103515245 + 12345) % 2147483648) / 2147483648;
+  let now = 0;
+  const state = createInitialState(0);
+  const game = createGame({ state, now: () => now, rng });
+  const units = STAGES.flatMap((st) => st.units);
+  const events = [];
+  const seen = new Set();
+  const mark = (key, text) => {
+    if (!seen.has(key)) {
+      seen.add(key);
+      events.push({ at: now, text });
+    }
+  };
+  let activeSeconds = 0;
+
+  function buyGreedy() {
+    for (const u of UPGRADES) if (game.buyUpgrade(u.id).ok) mark(`u:${u.id}`, `yükseltme: ${u.name}`);
+    for (let n = 0; n < 200; n++) {
+      const before = game.baseIncomePerSecond();
+      let best = null;
+      for (const u of units) {
+        const q = game.quote(u.id, 1);
+        if (!q.affordable) continue;
+        state.units[u.id]++;
+        const gain = game.baseIncomePerSecond() - before + (u.id === 'irgat' ? 0.02 * p.clicksPerSecond : 0);
+        state.units[u.id]--;
+        const score = (gain + 1e-9) / q.cost;
+        if (!best || score > best.score) best = { unit: u, score };
+      }
+      if (!best || !game.buy(best.unit.id, 1).ok) break;
+      if (state.units[best.unit.id] === 1) mark(`b:${best.unit.id}`, `ilk birim: ${best.unit.name}`);
+    }
+  }
+  function spendGems() {
+    for (const id of ['bereket', 'uzun-mesai']) {
+      while (game.canBuyShopItem(id).ok) {
+        game.buyShopItem(id);
+        mark(`s:${id}:${state.shop.levels[id]}`, `market: ${id} ${state.shop.levels[id]}`);
+      }
+    }
+  }
+  function grantOffline(until) {
+    const from = state.lastSeen;
+    const elapsed = (until - from) / 1000;
+    const maxSeconds = offlineMaxSeconds(state, CONFIG);
+    const end = from + Math.min(elapsed, maxSeconds) * 1000;
+    const effectiveSeconds = effectiveSecondsBetween(state, from, end, CONFIG);
+    game.grantOffline(computeOffline(elapsed, game.baseIncomePerSecond(), CONFIG, 0, { maxSeconds, effectiveSeconds }).amount);
+  }
+  const ilceOpen = () => stageStatuses(state).find((st) => st.stage.id === 'ilce').unlocked;
+
+  let finishedAt = null;
+  outer: for (let day = 0; day < days; day++) {
+    for (const [hour, minutes] of p.sessions) {
+      const start = day * DAY + hour * 3_600_000;
+      if (activeSeconds > 0) grantOffline(start);
+      now = start;
+      for (let a = 0; a < p.ads; a++) game.watchAd();
+      spendGems();
+      for (let sec = 0; sec < minutes * 60; sec++) {
+        now = start + sec * 1000;
+        for (let c = 0; c < p.clicksPerSecond; c++) game.click();
+        game.tick(1);
+        game.updatePests(1, { active: true });
+        for (const pest of game.pests) while (game.hitPest(pest.id).ok && game.pests.some((x) => x.id === pest.id));
+        const inc = game.updateIncidents();
+        if (inc && !inc.autoResolved) while (state.incidents.active) game.tapIncident();
+        for (const q of game.activeQuests()) if (q.complete) game.claimQuest(q.quest.id);
+        if (sec % 5 === 0) {
+          buyGreedy();
+          spendGems();
+        }
+        activeSeconds++;
+        if (ilceOpen()) {
+          finishedAt = now;
+          mark('ilce', 'İLÇE AÇILDI');
+          break outer;
+        }
+      }
+      state.lastSeen = now;
+      events.push({
+        at: now,
+        text: `oturum sonu — toplam ${formatNumber(state.totalEarned)}, ${formatNumber(game.baseIncomePerSecond())}/sn, elmas ${state.gems}`,
+      });
+    }
+  }
+  return { finishedAt, activeMinutes: activeSeconds / 60, events, state };
+}
+
+export const formatSimTime = (ms) => {
+  const d = Math.floor(ms / DAY);
+  const h = Math.floor((ms % DAY) / 3_600_000);
+  const m = Math.floor((ms % 3_600_000) / 60_000);
+  return `${d + 1}. gün ${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+};
+
+// Komut satırından çalıştırılınca zaman çizelgesini yazdırır
+if (typeof process !== 'undefined' && process.argv[1]?.endsWith('balance.js')) {
+  const profile = process.argv[2] ?? 'ref';
+  const r = simulate({ profile, clicksPerSecond: Number(process.argv[3]) || undefined });
+  for (const e of r.events) console.log(`${formatSimTime(e.at)}  ${e.text}`);
+  console.log(`\nAktif oyun: ${Math.round(r.activeMinutes)} dk · İlçe: ${r.finishedAt == null ? 'açılmadı' : formatSimTime(r.finishedAt)}`);
+}

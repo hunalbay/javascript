@@ -122,15 +122,15 @@ describe('satın alma', () => {
     expect(r).toMatchObject({ ok: true, count: 1, cost: 10 });
     expect(g.state.money).toBe(90);
     expect(g.state.units.irgat).toBe(1);
-    expect(g.quote('irgat', 1).cost).toBeCloseTo(11.5);
+    expect(g.quote('irgat', 1).cost).toBeCloseTo(10 * koy.economy.costGrowth);
   });
 
   it('x10 ve x100 toplu fiyatla alır', () => {
-    const g = rich(1e9);
+    const g = rich(1e12);
     const q = g.quote('ciftci', 10);
     g.buy('ciftci', 10);
     expect(g.state.units.ciftci).toBe(10);
-    expect(g.state.money).toBeCloseTo(1e9 - q.cost);
+    expect(g.state.money).toBeCloseTo(1e12 - q.cost);
     g.buy('irgat', 100);
     expect(g.state.units.irgat).toBe(100);
   });

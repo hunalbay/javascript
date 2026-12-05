@@ -55,7 +55,7 @@ tests/                  Vitest testleri
 | 7 | Haşereler ve olaylar | ✅ |
 | 8 | Elmas marketi (Kâhya dahil) | ✅ |
 | 9 | Hediye ve yönetici kodları | ✅ |
-| 10 | Köy dengesi: örnek oyuncuya göre 1 gün | ⏳ |
+| 10 | Köy dengesi: örnek oyuncuya göre 1 gün | ✅ |
 | 11 | Test ve cilalama | ⏳ |
 
 ## Yeni aşama eklemek
@@ -88,6 +88,28 @@ aşamalar `roadmap.js` içinde tanımlıdır; koşulu sağlanınca "yakında" ol
 | Bölge | Toplam 1 Kt kazanç (taslak) |
 | Ülke | Toplam 100 Kn kazanç (taslak) |
 | Dünya | Toplam 100 Sp kazanç (taslak) |
+
+## Denge ve tempo
+
+Hedef süreler (aşama başına): Köy 1, İlçe 3, İl 5, Bölge 7, Ülke 9, Dünya 11 gün — toplam 36 gün.
+Süreler **örnek oyuncuya** göredir: günde en az 30 dk oynar (3 oturum × 10 dk), reklam izler,
+haşereleri temizler, olayları çözer ve marketi kullanır.
+
+Köy için ölçülen (simülasyon, `npm run balance`):
+
+| Oyuncu | İlçe açılışı | Aktif oyun |
+|---|---|---|
+| Örnek oyuncu (3 tık/sn) | 1. gün 20:08 (akşam oturumu) | 28 dk |
+| Örnek oyuncu, hızlı (5 tık/sn) | 1. gün 20:05 | 25 dk |
+| Örnek oyuncu, yavaş (2 tık/sn) | 2. gün 08:00 | 30 dk |
+| Günde 10 dk, reklamsız | 5. gün | 44 dk |
+
+İlk oturumda Ağa dışındaki bütün birimler açılır (hızlı başlangıç), ikinci oturumda Ağa ve yükseltmelerin
+çoğu gelir, üçüncü oturumda son yükseltmeler alınır ve İlçe açılır. Çevrimdışı kazanç ilerlemenin büyük
+kısmını oluşturur; bu yüzden oyuncu gün içinde birkaç kez geri döner.
+
+Ana ayarlar: Köy fiyat artışı %20 (`koy.js` → `economy.costGrowth`), İlçe eşiği 50 Mr + Köy Ağası
+(`roadmap.js`). `tests/balance.test.js` bu tempoyu korur: değerler değişip tempo bozulursa test kırılır.
 
 ## Haşereler
 

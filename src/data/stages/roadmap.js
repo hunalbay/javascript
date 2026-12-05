@@ -9,13 +9,13 @@ export const ROADMAP = [
     unlock: {
       type: 'all',
       of: [
-        { type: 'totalEarned', value: 50_000_000 },
+        { type: 'totalEarned', value: 50_000_000_000 },
         { type: 'unitLevel', unit: 'aga', value: 1 },
       ],
     },
   },
-  { id: 'il', name: 'İl', subtitle: 'Sanayileşme', unlock: { type: 'totalEarned', value: 1e11 } },
-  { id: 'bolge', name: 'Bölge', subtitle: 'Büyük sanayi', unlock: { type: 'totalEarned', value: 1e15 } },
-  { id: 'ulke', name: 'Ülke', subtitle: 'Holding ve mega tesisler', unlock: { type: 'totalEarned', value: 1e20 } },
-  { id: 'dunya', name: 'Dünya', subtitle: 'Küresel imparatorluk', unlock: { type: 'totalEarned', value: 1e26 } },
+  { id: 'il', name: 'İl', subtitle: 'Sanayileşme', unlock: { type: 'totalEarned', value: 1e15 } },
+  { id: 'bolge', name: 'Bölge', subtitle: 'Büyük sanayi', unlock: { type: 'totalEarned', value: 1e20 } },
+  { id: 'ulke', name: 'Ülke', subtitle: 'Holding ve mega tesisler', unlock: { type: 'totalEarned', value: 1e26 } },
+  { id: 'dunya', name: 'Dünya', subtitle: 'Küresel imparatorluk', unlock: { type: 'totalEarned', value: 1e33 } },
 ];
