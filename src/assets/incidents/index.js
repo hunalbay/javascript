@@ -126,4 +126,45 @@ export const incidentArt = {
     <path d="M19 18l3 4 3-4" stroke="#3b3f4d" stroke-width="1.8" fill="none"/>
     <circle cx="37" cy="34" r="9" fill="#e2574c" stroke="${O}" stroke-width="2.2"/>
     <path d="M38 27.6l-4 6h3.4l-2 6" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`),
+  // Proje gecikti: proje kâğıdı ve kum saati
+  blueprint: svg(`
+    <rect x="4" y="8" width="28" height="32" rx="2" fill="#3a6bc8" stroke="${O}" stroke-width="2.2"/>
+    <path d="M8 14h20M8 20h14M8 26h18M8 32h10" stroke="#bfe6fb" stroke-width="1.6"/>
+    <rect x="13" y="22" width="8" height="10" fill="none" stroke="#bfe6fb" stroke-width="1.4"/>
+    <path d="M32 18h12M32 44h12M34 18c0 8 8 9 8 13s-8 5-8 13M42 18c0 8-8 9-8 13s8 5 8 13" fill="#ffd13d" stroke="${O}" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M35 40h6l-3-4z" fill="#c98a12"/>`),
+
+  // Aşırı ısınma: kırmızı termometre ve buhar
+  heat: svg(`
+    <path d="M20 6a5 5 0 0 1 10 0v22a9 9 0 1 1-10 0z" fill="#f4efe6" stroke="${O}" stroke-width="2.4"/>
+    <path d="M25 10v22" stroke="#e2574c" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="25" cy="35" r="6" fill="#e2574c" stroke="${O}" stroke-width="2"/>
+    <path d="M30 12h4M30 18h4M30 24h4" stroke="${O}" stroke-width="1.6" stroke-linecap="round"/>
+    <path d="M10 20c-3-3 2-5-1-8M40 22c3-3-2-5 1-8M8 34c-3-3 2-5-1-8" stroke="#ff8a3d" stroke-width="2.4" stroke-linecap="round" fill="none"/>`),
+
+  // Robot kol arızası: kırık kol ve kıvılcım
+  robot: svg(`
+    <rect x="6" y="38" width="16" height="6" rx="1.4" fill="#5d6577" stroke="${O}" stroke-width="2"/>
+    <path d="M14 38V26l10-8" fill="none" stroke="#ff8a3d" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M14 38V26l10-8" fill="none" stroke="${O}" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" opacity=".6"/>
+    <circle cx="14" cy="26" r="3" fill="#5d6577" stroke="${O}" stroke-width="1.6"/>
+    <path d="M30 14l8 -6M32 20l9 2" stroke="#ff8a3d" stroke-width="5" stroke-linecap="round"/>
+    <path d="M26 13l2 3-3 1 3 2" stroke="#ffd13d" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <g fill="#ffd13d" stroke="${O}" stroke-width="1"><circle cx="28" cy="24" r="1.6"/><circle cx="24" cy="8" r="1.3"/><circle cx="34" cy="28" r="1.2"/></g>`),
+
+  // Raylar kaydı: eğik ray ve uyarı işareti
+  rail: svg(`
+    <path d="M4 40l18-10M14 44l18-10M28 26l14-6M34 32l10-4" stroke="#5d6577" stroke-width="3" stroke-linecap="round"/>
+    <path d="M7 44l6-12M15 40l6-12M23 36l6-12M33 32l3-10M40 30l2-9" stroke="#7a5134" stroke-width="2.6" stroke-linecap="round"/>
+    <path d="M24 2l12 20H12z" fill="#ffd13d" stroke="${O}" stroke-width="2.2" stroke-linejoin="round"/>
+    <path d="M24 9v6" stroke="${O}" stroke-width="2.6" stroke-linecap="round"/><circle cx="24" cy="18.4" r="1.4" fill="${O}"/>`),
+
+  // Vinç sıkıştı: vinç ve sallanan konteyner
+  crane: svg(`
+    <path d="M10 46V6h4v40M10 6h32v4H10" fill="#f2c14e" stroke="${O}" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M10 14l4 5M14 14l-4 5M10 26l4 5M14 26l-4 5" stroke="${O}" stroke-width="1.2"/>
+    <path d="M34 10v12" stroke="${O}" stroke-width="1.6"/>
+    <rect x="24" y="22" width="20" height="10" fill="#d9412f" stroke="${O}" stroke-width="2" transform="rotate(14 34 27)"/>
+    <path d="M38 36l4 4M42 36l-4 4" stroke="#e2574c" stroke-width="2.4" stroke-linecap="round"/>
+    <path d="M20 14c2 0 3 1 3 3" stroke="#e2574c" stroke-width="2" fill="none" stroke-linecap="round"/>`),
 };

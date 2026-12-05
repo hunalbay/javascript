@@ -120,6 +120,37 @@ export const pestArt = {
     <path d="M42 28l5 1M42 29l4 3" stroke="${O}" stroke-width="1" stroke-linecap="round"/>
     <path d="M14 41l-1 3M28 41l1 3" stroke="${O}" stroke-width="2.6" stroke-linecap="round"/>
     <path d="M12 27c3-5 9-7 14-7" stroke="#9a7a62" stroke-width="2.2" stroke-linecap="round" fill="none"/>`),
+  // Sivrisinek: ince uzun bacaklar, iğne gibi hortum.
+  sivrisinek: svg(`
+    <g stroke="${O}" stroke-width="1.4" stroke-linecap="round" fill="none"><path d="M18 28l-8 12M22 29l-3 13M27 29l4 12M18 22l-9-8M24 21l-2-10"/></g>
+    <ellipse cx="17" cy="14" rx="9" ry="4.4" fill="#d6efff" fill-opacity=".7" stroke="${O}" stroke-width="1.6" transform="rotate(-30 17 14)"/>
+    <ellipse cx="28" cy="14" rx="8" ry="4" fill="#d6efff" fill-opacity=".7" stroke="${O}" stroke-width="1.6" transform="rotate(25 28 14)"/>
+    <ellipse cx="18" cy="25" rx="10" ry="4" fill="#8a6a4a" stroke="${O}" stroke-width="1.8"/>
+    <path d="M12 23v4M16 22v6M20 22v6" stroke="#5a4232" stroke-width="1.2"/>
+    <circle cx="31" cy="24" r="4" fill="#5a4232" stroke="${O}" stroke-width="1.8"/>
+    <circle cx="32.4" cy="22.8" r="1.2" fill="#e2574c"/>
+    <path d="M34 26l12 5" stroke="${O}" stroke-width="1.6" stroke-linecap="round"/>`),
+
+  // Martı: beyaz gövde, gri kanat, sarı gaga.
+  marti: svg(`
+    <path d="M22 22C16 12 8 10 2 12c5 2 9 6 11 12z" fill="#c9ced8" stroke="${O}" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M6 13c1 2 3 3 5 3" stroke="#3b3f4d" stroke-width="2" fill="none"/>
+    <path d="M10 28c0-6 6-9 14-9 6 0 10 2 13 5l7 1-6 3c-3 4-8 6-14 6-8 0-14-2-14-6z" fill="#ffffff" stroke="${O}" stroke-width="2.2" stroke-linejoin="round"/>
+    <path d="M26 22c4-10 12-14 18-14-3 4-6 9-9 15z" fill="#9aa3b5" stroke="${O}" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M44 25l-6 1.4 6 1.6z" fill="#ffc83d" stroke="${O}" stroke-width="1.4" stroke-linejoin="round"/>
+    <circle cx="36" cy="24" r="1.6" fill="${O}"/>
+    <path d="M18 34l-2 6M24 34l1 6" stroke="#ff8a3d" stroke-width="2" stroke-linecap="round"/>`),
+
+  // Pas böceği: turuncu-kahve, lekeli kabuk, sağlam.
+  'pas-bocegi': svg(`
+    <g stroke="${O}" stroke-width="2.4" stroke-linecap="round" fill="none"><path d="M16 32l-5 7M24 33l-1 8M32 32l4 7M16 18l-6-6M24 17l-1-8M32 18l5-6"/></g>
+    <path d="M37 21c4-4 7-6 9-6M37 28c4 1 7 2 9 4" stroke="${O}" stroke-width="1.8" stroke-linecap="round" fill="none"/>
+    <ellipse cx="24" cy="25" rx="15" ry="11" fill="#b5622f" stroke="${O}" stroke-width="2.4"/>
+    <path d="M24 14v22" stroke="#7a3f1c" stroke-width="2"/>
+    <g fill="#7a3f1c"><circle cx="17" cy="21" r="2.4"/><circle cx="31" cy="21" r="2.4"/><circle cx="16" cy="29" r="2"/><circle cx="32" cy="29" r="2"/><circle cx="20" cy="33" r="1.4"/><circle cx="28" cy="33" r="1.4"/></g>
+    <ellipse cx="38" cy="25" rx="4.4" ry="4.6" fill="#4d2c17" stroke="${O}" stroke-width="2"/>
+    <circle cx="39.6" cy="23.4" r="1.2" fill="#fff"/>
+    <ellipse cx="19" cy="18" rx="4" ry="1.6" fill="#e0955f" opacity=".7"/>`),
 };
 
 /** Temizlenince çıkan leke/yıldız efekti. */

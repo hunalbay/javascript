@@ -5,6 +5,7 @@
 import { koyIcons } from './units/koy.js';
 import { ilceIcons } from './units/ilce.js';
 import { ilIcons } from './units/il.js';
+import { bolgeIcons } from './units/bolge.js';
 
 const OUTLINE = '#1b2440';
 
@@ -156,4 +157,5 @@ export const icons = {
   ...koyIcons,
   ...ilceIcons,
   ...ilIcons,
+  ...bolgeIcons,
 };

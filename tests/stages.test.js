@@ -21,12 +21,12 @@ const state = (patch = {}) => {
 const earnedOf = (id) => STAGE_ORDER.find((s) => s.id === id).unlock.of.find((c) => c.type === 'totalEarned').value;
 const ILCE_T = earnedOf('ilce');
 const IL_T = earnedOf('il');
-const BOLGE_T = earnedOf('bolge');
+const ULKE_T = earnedOf('ulke');
 describe('aşama yol haritası', () => {
-  it('6 aşama doğru sırada; Köy, İlçe ve İl oynanabilir', () => {
+  it('6 aşama doğru sırada; Köy, İlçe, İl ve Bölge oynanabilir', () => {
     expect(STAGE_ORDER.map((s) => s.name)).toEqual(['Köy', 'İlçe', 'İl', 'Bölge', 'Ülke', 'Dünya']);
-    expect(STAGES.map((s) => s.id)).toEqual(['koy', 'ilce', 'il']);
-    expect(STAGE_ORDER.filter((s) => s.playable).map((s) => s.id)).toEqual(['koy', 'ilce', 'il']);
+    expect(STAGES.map((s) => s.id)).toEqual(['koy', 'ilce', 'il', 'bolge']);
+    expect(STAGE_ORDER.filter((s) => s.playable).map((s) => s.id)).toEqual(['koy', 'ilce', 'il', 'bolge']);
   });
 
   it('başlangıçta Köy açık; İlçe görüntülenebilir ama kilitli; sonrakiler görünmez', () => {
@@ -201,14 +201,14 @@ describe('aşama arayüzü ve bildirimler', () => {
     expect(names).toEqual(['Çıraklar', 'Demirci Ocağı', 'Marangozhane', 'Un Değirmeni', 'Traktörler', 'Kaymakam']);
   });
 
-  it('içeriği gelmemiş açık aşama "yakında" kartı gösterir (Bölge)', () => {
-    Object.assign(app.game.state, { totalEarned: BOLGE_T });
-    Object.assign(app.game.state.units, { aga: 1, kaymakam: 1, vali: 1 });
+  it('içeriği gelmemiş açık aşama "yakında" kartı gösterir (Ülke)', () => {
+    Object.assign(app.game.state, { totalEarned: ULKE_T });
+    Object.assign(app.game.state.units, { aga: 1, kaymakam: 1, vali: 1, ajans: 1 });
     app.render();
-    app.game.viewStage('bolge');
+    app.game.viewStage('ulke');
     app.render();
     expect($('.scene').classList.contains('is-soon')).toBe(true);
-    expect($('.stage-info .card__title').textContent).toBe('Bölge açıldı!');
+    expect($('.stage-info .card__title').textContent).toBe('Ülke açıldı!');
   });
 
   it('açılışta zaten tamamlanmış şeyler için bildirim yağmuru olmaz', () => {
