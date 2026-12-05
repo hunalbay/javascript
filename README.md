@@ -27,6 +27,9 @@ src/
   economy/              saf formüller: formulas (fiyat, toplu alım, dönüm noktası), income (gelir, bonuslar),
                         purchase (satın alma teklifi), unlocks (kilit koşulları), numbers (Türkçe sayı biçimi)
   core/selectors.js     arayüz için hazır görünüm verisi (birim satırları)
+  core/boot.js          açılış: kaydı yükle, çevrimdışı kazancı ekle
+  economy/offline.js    çevrimdışı kazanç hesabı
+  systems/              save (kayıt, doğrulama, yedek, dışa/içe aktarma), migrations (sürüm dönüştürme), autosave
   ui/                   app.js, dom.js, components/ (hud, bottomNav, produceButton, buyModeToggle, unitRow…), screens/
   assets/icons/         SVG ikonlar; units/koy.js birim portreleri — gerçek illüstrasyonlar buradan değiştirilir
   i18n/tr.js            arayüzdeki bütün Türkçe metinler
@@ -41,7 +44,7 @@ tests/                  Vitest testleri
 | 1 | İskelet: telefon çerçevesi, tasarım değişkenleri, HUD, alt menü, boş sekmeler | ✅ |
 | 2 | Çekirdek: oyun durumu, oyun döngüsü, Üretim Yap, sayı biçimlendirme | ✅ |
 | 3 | Ekonomi: 6 Köy birimi, toplu satın alma, formüller | ✅ |
-| 4 | Kayıt ve çevrimdışı kazanç | ⏳ |
+| 4 | Kayıt ve çevrimdışı kazanç | ✅ |
 | 5 | Görevler, yükseltmeler, test amaçlı 2x reklam düğmesi | ⏳ |
 | 6 | Köy sahnesi, animasyonlar, aşama geçişi | ⏳ |
 | 7 | Test ve cilalama | ⏳ |
@@ -54,3 +57,21 @@ tests/                  Vitest testleri
 
 Motor kodunda (economy/, core/) değişiklik gerekmez. Etki türleri: `clickBoost`, `groupBoost`, `stageBoost`;
 kilit türleri: `always`, `totalEarned`, `unitLevel`.
+
+## Kayıt ve çevrimdışı kazanç
+
+- Kayıt tarayıcının `localStorage` alanında tutulur: her 10 saniyede, sekme gizlenince ve sayfa kapanırken.
+- Her kayıtta bir önceki geçerli kayıt yedeğe alınır. Ana kayıt bozulursa yedekten devam edilir;
+  okunamayan kayıt silinmez, `fabrika-tycoon:save:recovery` anahtarında saklanır.
+- Kayıtta sürüm numarası vardır. Durum yapısı değişirse `STATE_VERSION` artırılır ve
+  `src/systems/migrations.js` içine dönüştürücü eklenir. Daha yeni bir sürümden gelen kayıt reddedilir.
+- Çevrimdışı kazanç: en fazla 2 saat, %50 verim (`src/data/config.js` → `offline`).
+  Saat geri alınmışsa kazanç verilmez. 60 saniyeden kısa aralarda kazanç sessizce eklenir.
+- Sekme açık ama arka plandayken geçen süre normal gelirle (%100) eklenir.
+
+### Güvenlik sınırları (bilinçli olarak kabul edilenler)
+
+Sunucu olmadığı için kayıt oyuncunun kendi tarayıcısındadır ve **hileye karşı korunamaz**:
+- Doğrulama özeti (checksum) yalnızca bozulmayı yakalar; kodu bilen biri kaydı düzenleyebilir.
+- Bilgisayarın saati ileri alınarak çevrimdışı kazanç alınabilir; bu kazanç 2 saat ve %50 ile sınırlıdır.
+- Gerçek koruma (ör. liderlik tablosu, satın alma) gerekirse sunucu tarafı doğrulama gerekir.

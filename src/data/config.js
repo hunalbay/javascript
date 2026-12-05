@@ -14,6 +14,20 @@ export const CONFIG = Object.freeze({
   }),
   // Satın alma miktarı seçenekleri ('max' = paranın yettiği kadar)
   buyModes: Object.freeze([1, 10, 100, 'max']),
+  // Çevrimdışı kazanç: sayfa kapalıyken geçen süre için.
+  offline: Object.freeze({
+    maxSeconds: 2 * 60 * 60, // en fazla 2 saat sayılır
+    efficiency: 0.5, // normal gelirin %50'si
+    minNoticeSeconds: 60, // bundan kısa sürelerde kazanç sessizce eklenir, pencere açılmaz
+  }),
+  save: Object.freeze({
+    key: 'fabrika-tycoon:save',
+    backupKey: 'fabrika-tycoon:save:backup',
+    // Okunamayan kayıt silinmez, kurtarma için buraya taşınır
+    recoveryKey: 'fabrika-tycoon:save:recovery',
+    autosaveMs: 10_000,
+    exportPrefix: 'FT1:',
+  }),
   loop: Object.freeze({
     // Arayüz en fazla bu aralıkla yenilenir (ms). Hesaplama her karede yapılır.
     renderIntervalMs: 100,

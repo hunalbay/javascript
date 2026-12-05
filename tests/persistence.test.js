@@ -1,0 +1,145 @@
+import { describe, it, expect, beforeEach } from 'vitest';
+import { bootGame } from '../src/core/boot.js';
+import { createSaveStore, exportSave } from '../src/systems/save.js';
+import { createApp } from '../src/ui/app.js';
+import { createInitialState } from '../src/core/state.js';
+
+function memoryStorage() {
+  const data = new Map();
+  return {
+    getItem: (k) => (data.has(k) ? data.get(k) : null),
+    setItem: (k, v) => data.set(k, String(v)),
+    removeItem: (k) => data.delete(k),
+  };
+}
+
+// Sayfayı açmayı taklit eder: kayıttan yükle, uygulamayı kur.
+function openPage(storage, nowMs) {
+  document.body.innerHTML = '<div id="app"></div>';
+  const root = document.getElementById('app');
+  const saveStore = createSaveStore({ storage });
+  const { game, offline, load } = bootGame({ saveStore, now: nowMs });
+  const app = createApp(root, { game, saveStore, offline, load, autoStart: false, now: () => nowMs });
+  return { root, app };
+}
+
+describe('sayfa yenileme', () => {
+  let storage;
+  beforeEach(() => {
+    storage = memoryStorage();
+  });
+
+  it('ilerleme, satın alma modu ve istatistikler yenilemeden sonra korunur', () => {
+    const first = openPage(storage, 0);
+    const produce = first.root.querySelector('.produce');
+    for (let i = 0; i < 25; i++) produce.click();
+    first.root.querySelector('[data-unit="irgat"] .unit__buy').click();
+    first.root.querySelector('.buy-mode__btn[data-mode="10"]').click();
+    first.app.saveNow();
+
+    const second = openPage(storage, 1000); // 1 sn sonra
+    const s = second.app.game.state;
+    expect(s.units.irgat).toBe(1);
+    expect(s.stats.clicks).toBe(25);
+    expect(s.settings.buyMode).toBe(10);
+    expect(second.root.querySelector('.buy-mode__btn[data-mode="10"]').getAttribute('aria-pressed')).toBe('true');
+    expect(second.root.querySelector('[data-unit="irgat"] .unit__level').textContent).toBe('Sv. 1');
+    // 1 sn çevrimdışı: 0,5/sn × 1 × %50 = 0,25 eklenir, pencere açılmaz
+    expect(s.money).toBeCloseTo(15 + 0.25);
+    expect(second.root.querySelector('.modal')).toBeNull();
+  });
+
+  it('uzun aradan sonra "Tekrar hoş geldin" penceresi kazancı gösterir', () => {
+    const first = openPage(storage, 0);
+    first.app.game.state.units.irgat = 10; // 5/sn
+    first.app.game.state.totalEarned = 1000;
+    first.app.saveNow();
+
+    const second = openPage(storage, 3 * 3600 * 1000); // 3 saat sonra
+    const modal = second.root.querySelector('.modal');
+    expect(modal).not.toBeNull();
+    expect(modal.getAttribute('role')).toBe('dialog');
+    expect(modal.textContent).toContain('Tekrar hoş geldin!');
+    expect(modal.textContent).toContain('3 sa boyunca uzaktaydın.');
+    expect(modal.querySelector('.reward__amount').textContent).toBe('+18.000'); // 7200 × 5 × 0,5
+    expect(modal.textContent).toContain('en fazla 2 sa');
+    modal.querySelector('.btn').click();
+    expect(second.root.querySelector('.modal')).toBeNull();
+    expect(second.app.game.state.money).toBeCloseTo(18000);
+  });
+
+  it('bozuk kayıtta kullanıcı bilgilendirilir, oyun açılır', () => {
+    storage.setItem('fabrika-tycoon:save', '{bozuk');
+    const { root, app } = openPage(storage, 0);
+    expect(root.querySelector('.modal').textContent).toContain('Kayıt okunamadı');
+    expect(app.game.state.money).toBe(0);
+  });
+});
+
+describe('Daha Fazla ekranı', () => {
+  let page;
+  beforeEach(() => {
+    page = openPage(memoryStorage(), 50_000);
+    page.root.querySelector('[data-tab="more"]').click();
+  });
+  const more = () => page.root.querySelector('[data-screen="more"]');
+  const btn = (text) => [...more().querySelectorAll('button')].find((b) => b.textContent === text);
+
+  it('kayıt durumunu gösterir ve elle kaydeder', () => {
+    expect(more().querySelector('.card__status').textContent).toBe('Henüz kaydedilmedi');
+    btn('Şimdi kaydet').click();
+    expect(more().textContent).toContain('Kaydedildi');
+    expect(more().querySelector('.card__status').textContent).toBe('Son kayıt: az önce');
+  });
+
+  it('dışa aktarılan kod içe aktarılınca ilerleme geri gelir', () => {
+    page.app.game.state.units.irgat = 7;
+    btn('Kodu oluştur').click();
+    const code = more().querySelector('textarea[readonly]').value;
+    expect(code.startsWith('FT1:')).toBe(true);
+
+    page.app.game.state.units.irgat = 0;
+    more().querySelector('textarea:not([readonly])').value = code;
+    btn('Yükle').click();
+    expect(page.app.game.state.units.irgat).toBe(7);
+    expect(more().textContent).toContain('Kayıt yüklendi');
+    expect(page.root.querySelector('[data-unit="irgat"] .unit__level').textContent).toBe('Sv. 7');
+  });
+
+  it('geçersiz kod hata mesajı gösterir, ilerlemeyi bozmaz', () => {
+    page.app.game.state.money = 500;
+    more().querySelector('textarea:not([readonly])').value = 'yanlış kod';
+    btn('Yükle').click();
+    expect(more().querySelector('.card__feedback.is-error').textContent).toBe('Kayıt kodu tanınmadı');
+    expect(page.app.game.state.money).toBe(500);
+  });
+
+  it('sıfırlama onay ister; vazgeçince bir şey değişmez, onaylayınca baştan başlar', () => {
+    page.app.game.state.money = 999;
+    btn('Sıfırla').click();
+    let modal = page.root.querySelector('.modal');
+    expect(modal.textContent).toContain('Emin misin?');
+    [...modal.querySelectorAll('button')].find((b) => b.textContent === 'Vazgeç').click();
+    expect(page.app.game.state.money).toBe(999);
+
+    btn('Sıfırla').click();
+    modal = page.root.querySelector('.modal');
+    [...modal.querySelectorAll('button')].find((b) => b.textContent === 'Evet, sıfırla').click();
+    expect(page.app.game.state).toEqual({ ...createInitialState(50_000) });
+    expect(page.root.querySelector('.hud__pill--money .hud__value').textContent).toBe('0');
+  });
+
+  it('içe aktarılan kayıttaki satın alma modu seçiciye yansır', () => {
+    const s = createInitialState(0);
+    s.settings.buyMode = 100;
+    more().querySelector('textarea:not([readonly])').value = exportSave(s);
+    btn('Yükle').click();
+    expect(page.root.querySelector('.buy-mode__btn[data-mode="100"]').getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('Esc tuşu pencereyi kapatır', () => {
+    btn('Sıfırla').click();
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    expect(page.root.querySelector('.modal')).toBeNull();
+  });
+});

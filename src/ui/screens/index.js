@@ -24,10 +24,6 @@ export const screens = {
     const t = tr.screens.prestige;
     return [screenHeader(t.title), createEmptyState({ icon: 'lock', text: t.empty, tag: t.locked })];
   },
-  more: () => {
-    const t = tr.screens.more;
-    return [screenHeader(t.title), createEmptyState({ icon: 'more', text: t.empty })];
-  },
 };
 
 // `custom`: dışarıdan hazır gelen ekran içerikleri (ör. oyun durumuna bağlı Fabrika ekranı).

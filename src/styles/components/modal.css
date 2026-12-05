@@ -1,0 +1,208 @@
+/* ——— Genel düğmeler ——— */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--tap-min);
+  padding: 0 var(--space-4);
+  font-size: var(--fs-md);
+  font-weight: 800;
+  border: 2px solid var(--c-outline);
+  border-radius: var(--radius-md);
+  box-shadow:
+    inset 0 2px 0 rgb(255 255 255 / 0.35),
+    0 3px 0 var(--c-outline);
+  transition: transform 70ms ease;
+}
+
+.btn:active {
+  transform: translateY(3px);
+  box-shadow: inset 0 2px 0 rgb(255 255 255 / 0.3);
+}
+
+.btn--primary {
+  color: #fff;
+  text-shadow: 0 1px 0 var(--c-outline);
+  background: linear-gradient(180deg, #7ee06b, #3fb04f 60%, #2e9440);
+}
+
+.btn--danger {
+  color: #fff;
+  text-shadow: 0 1px 0 var(--c-outline);
+  background: linear-gradient(180deg, #f27b70, var(--c-red) 60%, #b83a30);
+}
+
+.btn--ghost {
+  color: var(--c-text);
+  background: var(--c-panel-2);
+}
+
+/* ——— Kartlar (Daha Fazla ekranı) ——— */
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  background: linear-gradient(180deg, var(--c-panel-2), var(--c-panel));
+  border: 2px solid var(--c-outline);
+  border-radius: var(--radius-lg);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.06),
+    0 3px 0 var(--c-outline);
+}
+
+.card__title {
+  margin: 0;
+  font-size: var(--fs-lg);
+  font-weight: 800;
+}
+
+.card__hint,
+.card__status {
+  margin: 0;
+  font-size: var(--fs-sm);
+  line-height: 1.4;
+  color: var(--c-text-dim);
+}
+
+.card__status {
+  color: var(--c-text);
+  font-weight: 700;
+}
+
+.card__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.card__feedback {
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  color: var(--c-green);
+}
+
+.card__feedback.is-error {
+  color: #ff9a8f;
+}
+
+.code-box {
+  width: 100%;
+  min-height: 72px;
+  padding: var(--space-2) var(--space-3);
+  font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--c-text);
+  background: var(--c-bg-deep);
+  border: 2px solid var(--c-outline);
+  border-radius: var(--radius-sm);
+  resize: vertical;
+  word-break: break-all;
+}
+
+.code-box::placeholder {
+  color: #6c7898;
+}
+
+/* ——— Pencere ——— */
+.modal-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  padding: var(--space-4);
+  background: rgb(8 12 26 / 0.72);
+  animation: fade-in 160ms ease-out;
+}
+
+.modal {
+  width: min(100%, 340px);
+  max-height: 100%;
+  overflow-y: auto;
+  padding: var(--space-5) var(--space-4) var(--space-4);
+  text-align: center;
+  background: linear-gradient(180deg, #34426a, var(--c-panel));
+  border: 3px solid var(--c-outline);
+  border-radius: 22px;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.1),
+    0 6px 0 var(--c-outline),
+    0 20px 50px rgb(0 0 0 / 0.5);
+  animation: pop-in 220ms cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+
+.modal__title {
+  margin: 0 0 var(--space-3);
+  font-size: var(--fs-xl);
+  font-weight: 900;
+  text-shadow: 0 2px 0 var(--c-outline);
+}
+
+.modal__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.modal__text {
+  margin: 0;
+  font-size: var(--fs-md);
+  line-height: 1.45;
+  color: var(--c-text);
+}
+
+.modal__note {
+  margin: 0;
+  font-size: var(--fs-xs);
+  line-height: 1.4;
+  color: var(--c-text-dim);
+}
+
+.modal__actions {
+  display: flex;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+
+.modal__actions .btn {
+  flex: 1 1 0;
+}
+
+.reward {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  margin: var(--space-2) 0;
+  padding: var(--space-3);
+  background: var(--c-bg-deep);
+  border: 2px solid var(--c-outline);
+  border-radius: var(--radius-md);
+}
+
+.reward__icon {
+  width: 36px;
+  height: 36px;
+}
+
+.reward__amount {
+  font-size: 28px;
+  font-weight: 900;
+  color: var(--c-gold);
+  text-shadow: 0 2px 0 var(--c-outline);
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+}

@@ -44,6 +44,20 @@ export function createGame({ state = createInitialState(), config = CONFIG, rule
     },
 
     // dtSeconds: son güncellemeden bu yana geçen gerçek süre (saniye).
+    // Çevrimdışı kazancı ekler (hesap economy/offline.js'te yapılır).
+    grantOffline(amount) {
+      const added = earn(amount);
+      state.stats.offlineEarned += added;
+      if (added) emit('offline', { amount: added });
+      return added;
+    },
+
+    // Bütün durumu değiştirir (içe aktarma, sıfırlama).
+    replaceState(next) {
+      state = next;
+      emit('replace', {});
+    },
+
     tick(dtSeconds) {
       if (!isPositiveNumber(dtSeconds)) return 0;
       const amount = earn(ips() * dtSeconds);

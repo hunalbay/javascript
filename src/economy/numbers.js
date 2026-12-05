@@ -88,3 +88,13 @@ export const formatMoney = (n) => formatNumber(n, { smallDecimals: 1 });
 
 // Saniyelik kazanç: küçük değerlerde 1 ondalık (ör. 0,5/sn).
 export const formatRate = (n) => formatNumber(n, { smallDecimals: 1 });
+
+// Süre gösterimi: 45 sn · 12 dk · 1 sa 5 dk · 2 sa
+export function formatDuration(totalSeconds) {
+  const s = Math.max(0, Math.floor(Number.isFinite(totalSeconds) ? totalSeconds : 0));
+  if (s < 60) return `${s} sn`;
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  if (h === 0) return `${m} dk`;
+  return m ? `${h} sa ${m} dk` : `${h} sa`;
+}
