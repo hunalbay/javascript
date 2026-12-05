@@ -13,6 +13,10 @@ import {
   boostedSecondsBetween,
   canExtendBoost,
 } from '../economy/boosts.js';
+import { pestsForStage, findPestType } from '../data/pests/index.js';
+import { findUnit } from '../data/stages/index.js';
+import { incidentCandidates, nextIncidentDelayMs, requiredTaps } from '../economy/incidents.js';
+import { pickPestType, nextSpawnDelay, pestReward, pestGroupCount, pestIncomeMultiplier } from '../economy/pests.js';
 
 const isPositiveNumber = (n) => typeof n === 'number' && Number.isFinite(n) && n > 0;
 
@@ -20,8 +24,15 @@ const isPositiveNumber = (n) => typeof n === 'number' && Number.isFinite(n) && n
  * Oyun mantığının tek giriş noktası. Arayüz durumu yalnızca bu nesnenin metotlarıyla değiştirir.
  * @param rules  testlerde ekonomi fonksiyonlarını değiştirmek için
  * @param now    duvar saati (ms); 2x kazanç süresi için. Testlerde sahte saat verilir.
+ * @param rng    [0,1) rastgele sayı üreteci (haşereler). Testlerde sabitlenir.
  */
-export function createGame({ state = createInitialState(), config = CONFIG, rules = {}, now = () => Date.now() } = {}) {
+export function createGame({
+  state = createInitialState(),
+  config = CONFIG,
+  rules = {},
+  now = () => Date.now(),
+  rng = Math.random,
+} = {}) {
   const calc = {
     incomePerSecond: rules.incomePerSecond ?? incomePerSecond,
     clickValue: rules.clickValue ?? clickValue,
@@ -46,6 +57,34 @@ export function createGame({ state = createInitialState(), config = CONFIG, rule
   const baseIps = () => calc.incomePerSecond(state, config);
   const multiplier = () => boostMultiplier(state, now(), config);
 
+  // Haşereler kaydedilmez: sayfa kapanınca kaybolurlar.
+  // { id, type, stage, hp, maxHp, age, lifetime, group, seed }
+  let pests = [];
+  let nextPestId = 1;
+  let spawnIn = config.pests.firstSpawnSeconds;
+  const pestPenalty = () => pestIncomeMultiplier(pests, config);
+
+  function spawnPests(stageId, type = pickPestType(pestsForStage(stageId), rng)) {
+    const group = nextPestId;
+    const created = [];
+    for (let i = 0; i < (type.swarm ?? 1); i++) {
+      created.push({
+        id: nextPestId++,
+        type: type.id,
+        stage: stageId,
+        hp: type.hp,
+        maxHp: type.hp,
+        age: 0,
+        lifetime: type.lifetime,
+        group,
+        seed: rng(),
+      });
+    }
+    pests = [...pests, ...created];
+    emit('pestSpawn', { pests: created });
+    return created;
+  }
+
   return {
     get state() {
       return state;
@@ -56,8 +95,8 @@ export function createGame({ state = createInitialState(), config = CONFIG, rule
     now,
 
     baseIncomePerSecond: baseIps,
-    /** Ekranda gösterilen saniyelik gelir (aktif 2x dahil). */
-    incomePerSecond: () => baseIps() * multiplier(),
+    /** Ekranda gösterilen saniyelik gelir (aktif 2x ve haşere kaybı dahil). */
+    incomePerSecond: () => baseIps() * multiplier() * pestPenalty(),
     boostMultiplier: multiplier,
     /** Tıklama değeri: taban formül (taban gelirle) × aktif 2x. */
     clickValue: () => calc.clickValue(state, config, baseIps()) * multiplier(),
@@ -79,7 +118,7 @@ export function createGame({ state = createInitialState(), config = CONFIG, rule
       const t = now();
       const boosted = boostedSecondsBetween(state, t - dtSeconds * 1000, t);
       const effective = dtSeconds + boosted * (config.adBoost.multiplier - 1);
-      const amount = earn(baseIps() * effective);
+      const amount = earn(baseIps() * effective * pestPenalty());
       state.stats.autoEarned += amount;
       return amount;
     },
@@ -95,6 +134,7 @@ export function createGame({ state = createInitialState(), config = CONFIG, rule
     // Bütün durumu değiştirir (içe aktarma, sıfırlama).
     replaceState(next) {
       state = next;
+      pests = [];
       emit('replace', {});
     },
 
@@ -178,6 +218,133 @@ export function createGame({ state = createInitialState(), config = CONFIG, rule
       const fresh = stageStatuses(state).filter((s) => s.unlocked && !state.stages.announced.includes(s.stage.id));
       for (const s of fresh) state.stages.announced.push(s.stage.id);
       return fresh.map((s) => s.stage);
+    },
+
+    // ——— Haşereler ———
+    /** Sahnedeki haşereler (salt okunur kopya). */
+    get pests() {
+      return pests.map((p) => ({ ...p }));
+    },
+    pestIncomeMultiplier: pestPenalty,
+
+    /**
+     * Haşereleri yaşlandırır, ömrü dolanları kaçırır, gerekirse yenisini çıkarır.
+     * active=false iken (sahne görünmüyor) yeni haşere çıkmaz ama var olanlar kaçmaya devam eder.
+     * Uzun aralar (sekme arka planda) maxStepSeconds ile sınırlanır.
+     * @returns kaçan haşereler
+     */
+    updatePests(dtSeconds, { active = true, stageId = state.stages.current } = {}) {
+      if (!isPositiveNumber(dtSeconds)) return [];
+      const step = Math.min(dtSeconds, config.pests.maxStepSeconds);
+      for (const p of pests) p.age += step;
+      const escaped = pests.filter((p) => p.age >= p.lifetime);
+      if (escaped.length) {
+        pests = pests.filter((p) => p.age < p.lifetime);
+        emit('pestEscape', { pests: escaped });
+      }
+      if (active) {
+        spawnIn -= step;
+        if (spawnIn <= 0) {
+          if (pestGroupCount(pests) < config.pests.maxGroups) {
+            spawnPests(stageId);
+            spawnIn = nextSpawnDelay(config, rng);
+          } else {
+            spawnIn = 0; // yer açılınca hemen çıkar
+          }
+        }
+      }
+      return escaped;
+    },
+
+    /** Belirli türde haşere çıkarır (testler ve geliştirme için). */
+    spawnPest(typeId, stageId = state.stages.current) {
+      const type = findPestType(typeId);
+      return type ? spawnPests(stageId, type) : [];
+    },
+
+    /**
+     * Haşereye bir kez dokunur. Canı biterse temizlenir ve ödül verilir.
+     * Sürünün son üyesi temizlenince sürü ödülü (olasılıklı elmas) eklenir.
+     */
+    hitPest(id) {
+      const pest = pests.find((p) => p.id === id);
+      if (!pest) return { ok: false, reason: 'gone' };
+      pest.hp -= 1;
+      if (pest.hp > 0) {
+        emit('pestHit', { id, hp: pest.hp });
+        return { ok: true, killed: false, hp: pest.hp, maxHp: pest.maxHp };
+      }
+      pests = pests.filter((p) => p !== pest);
+      const type = findPestType(pest.type);
+      const reward = pestReward(type, { incomePerSecond: baseIps() * multiplier(), clickValue: this.clickValue() });
+      let swarmCleared = false;
+      if (type.swarm && !pests.some((p) => p.group === pest.group)) {
+        swarmCleared = true;
+        const bonus = type.swarmBonus;
+        if (bonus && rng() < bonus.gemChance) reward.gems += bonus.gems;
+      }
+      const money = earn(reward.money);
+      state.gems += reward.gems;
+      state.stats.pestsCleared += 1;
+      state.stats.pestEarned += money;
+      state.stats.gemsEarned += reward.gems;
+      const result = { ok: true, killed: true, type: pest.type, money, gems: reward.gems, swarmCleared };
+      emit('pestKill', result);
+      return result;
+    },
+
+    // ——— Olaylar ———
+    /** Aktif olay ve birimin olay tanımı; olay yoksa null. */
+    get incident() {
+      const a = state.incidents.active;
+      if (!a) return null;
+      return { ...a, unit: findUnit(a.unitId)?.unit ?? null };
+    },
+
+    /**
+     * Zamanı geldiyse yeni olay başlatır. Oyun açıkken her karede çağrılır (duvar saati).
+     * @returns başlayan olay veya null
+     */
+    updateIncidents() {
+      const t = now();
+      const inc = state.incidents;
+      if (inc.active) return null;
+      if (!inc.nextAt) {
+        inc.nextAt = t + config.incidents.firstDelayMinutes * 60_000;
+        return null;
+      }
+      if (t < inc.nextAt) return null;
+      const candidates = incidentCandidates(state);
+      if (!candidates.length) {
+        inc.nextAt = t + config.incidents.retrySeconds * 1000;
+        return null;
+      }
+      const unit = candidates[Math.min(candidates.length - 1, Math.floor(rng() * candidates.length))];
+      inc.active = { unitId: unit.id, taps: 0, required: requiredTaps(config, rng), startedAt: t };
+      emit('incidentStart', { unitId: unit.id });
+      return this.incident;
+    },
+
+    /** Belirli birimde olay başlatır (testler ve geliştirme için). */
+    startIncident(unitId) {
+      const unit = findUnit(unitId)?.unit;
+      if (!unit?.incident) return null;
+      state.incidents.active = { unitId, taps: 0, required: requiredTaps(config, rng), startedAt: now() };
+      emit('incidentStart', { unitId });
+      return this.incident;
+    },
+
+    /** Olaya bir kez dokunur; gereken sayıya ulaşınca olay çözülür ve sıradaki planlanır. */
+    tapIncident() {
+      const a = state.incidents.active;
+      if (!a) return { ok: false, reason: 'none' };
+      a.taps += 1;
+      if (a.taps < a.required) return { ok: true, resolved: false, taps: a.taps, required: a.required };
+      state.incidents.active = null;
+      state.incidents.nextAt = now() + nextIncidentDelayMs(config, rng);
+      state.stats.incidentsResolved += 1;
+      emit('incidentResolved', { unitId: a.unitId });
+      return { ok: true, resolved: true, unitId: a.unitId, taps: a.taps, required: a.required };
     },
 
     // ——— Reklam ödülü (TEST SİMÜLASYONU) ———

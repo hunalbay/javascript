@@ -12,11 +12,14 @@ export function createInitialState(now = Date.now()) {
     version: STATE_VERSION,
     money: 0,
     totalEarned: 0,
+    gems: 0, // elmas (oyun içinde kazanılır; gerçek parayla satın alma yok)
     units, // birim kimliği → seviye
     upgrades: [], // satın alınan yükseltme kimlikleri
     quests: { claimed: [] }, // ödülü alınmış görev kimlikleri
     boosts: { adEndsAt: 0 }, // 2x kazancın bittiği an (duvar saati, ms); 0 = yok
-    stages: { current: 'koy', announced: ['koy'] }, // görüntülenen aşama; açıldığı bildirilmiş aşamalar
+    stages: { current: 'koy', announced: ['koy'] },
+    // Olay: active = { unitId, taps, required, startedAt } | null; nextAt = sıradaki olayın zamanı (0 = planlanmadı)
+    incidents: { active: null, nextAt: 0 }, // görüntülenen aşama; açıldığı bildirilmiş aşamalar
     stats: {
       clicks: 0,
       clickEarned: 0,
@@ -27,6 +30,10 @@ export function createInitialState(now = Date.now()) {
       questsClaimed: 0,
       questEarned: 0,
       adsWatched: 0,
+      pestsCleared: 0,
+      pestEarned: 0,
+      gemsEarned: 0,
+      incidentsResolved: 0,
     },
     settings: {
       buyMode: 1, // 1 | 10 | 100 | 'max'

@@ -1,0 +1,192 @@
+/* ——— Olaylar: birim satırında üretimi durduran sorun ——— */
+.toast--danger {
+  background: linear-gradient(180deg, #f07a6f, var(--c-red));
+  border-color: var(--c-outline);
+}
+
+.unit.is-incident {
+  border-color: var(--c-red);
+  animation: incident-row 900ms ease-in-out infinite;
+}
+
+.incident {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: 58px minmax(0, 1fr);
+  grid-template-rows: 1fr auto;
+  align-items: center;
+  column-gap: var(--space-3);
+  padding: var(--space-2) var(--space-3) var(--space-2) var(--space-2);
+  text-align: left;
+  color: #fff;
+  background: #8a1d1d;
+  border: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  animation: incident-flash 900ms ease-in-out infinite;
+}
+
+/* Olay varken alttaki satır içeriği gizlenir (yalnızca olay katmanı okunur) */
+.unit.is-incident > :not(.incident) {
+  visibility: hidden;
+}
+
+.incident[hidden] {
+  display: none;
+}
+
+.incident:focus-visible {
+  outline: 3px solid var(--c-gold);
+  outline-offset: -5px;
+}
+
+.incident__fx {
+  grid-row: 1 / span 2;
+  width: 52px;
+  height: 52px;
+  justify-self: center;
+  filter: drop-shadow(0 3px 0 rgb(0 0 0 / 0.35));
+}
+
+.incident--fight .incident__fx {
+  animation: incident-shake 320ms linear infinite;
+}
+
+.incident--stubborn .incident__fx,
+.incident--hunger .incident__fx {
+  animation: incident-bob 900ms ease-in-out infinite;
+}
+
+.incident--water .incident__fx,
+.incident--broken .incident__fx {
+  animation: incident-tilt 1.2s ease-in-out infinite;
+}
+
+.incident__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.2;
+}
+
+.incident__stopped {
+  font-size: var(--fs-xs);
+  font-weight: 900;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  color: #ffd0cb;
+}
+
+.incident__title {
+  font-size: var(--fs-md);
+  font-weight: 900;
+  text-shadow: 0 2px 0 rgb(0 0 0 / 0.35);
+}
+
+.incident__hint {
+  font-size: var(--fs-sm);
+  font-weight: 800;
+  color: var(--c-gold);
+  font-variant-numeric: tabular-nums;
+}
+
+.incident__bar {
+  height: 8px;
+  margin-bottom: 2px;
+  overflow: hidden;
+  background: rgb(0 0 0 / 0.4);
+  border: 1.5px solid var(--c-outline);
+  border-radius: var(--radius-pill);
+}
+
+.incident__fill {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: linear-gradient(90deg, var(--c-gold), #fff1a8);
+  transition: width 120ms ease-out;
+}
+
+.incident.is-tapped .incident__fx {
+  animation: incident-tap 180ms ease-out;
+}
+
+.unit.is-fixed {
+  animation: incident-fixed 700ms ease-out;
+}
+
+@keyframes incident-row {
+  50% {
+    box-shadow:
+      0 0 0 3px rgb(226 87 76 / 0.55),
+      0 3px 0 var(--c-outline);
+  }
+}
+
+@keyframes incident-flash {
+  0%,
+  100% {
+    background: #8a1d1d;
+  }
+  50% {
+    background: #c42f25;
+  }
+}
+
+@keyframes incident-shake {
+  0%,
+  100% {
+    transform: translate(0, 0) rotate(0);
+  }
+  25% {
+    transform: translate(-2px, 1px) rotate(-6deg);
+  }
+  75% {
+    transform: translate(2px, -1px) rotate(6deg);
+  }
+}
+
+@keyframes incident-bob {
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes incident-tilt {
+  50% {
+    transform: rotate(-10deg);
+  }
+}
+
+@keyframes incident-tap {
+  0% {
+    transform: scale(1.25);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes incident-fixed {
+  0% {
+    box-shadow:
+      0 0 0 4px var(--c-green),
+      0 3px 0 var(--c-outline);
+  }
+  100% {
+    box-shadow:
+      0 0 0 0 transparent,
+      0 3px 0 var(--c-outline);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .unit.is-incident,
+  .incident,
+  .incident__fx {
+    animation: none !important;
+  }
+}

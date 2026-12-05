@@ -37,6 +37,24 @@ export const CONFIG = Object.freeze({
     durationSeconds: 60 * 60, // her izlemede eklenen süre (60 dk)
     maxSeconds: 4 * 60 * 60, // üst üste izlemede birikebilecek en fazla süre
   }),
+  // Haşereler: sahnede gezen, dokunarak temizlenen canlılar (tür verisi: data/pests).
+  pests: Object.freeze({
+    firstSpawnSeconds: 20, // oyuna girdikten sonra ilk haşereye kadar
+    spawnDelaySeconds: Object.freeze([40, 100]), // sonraki haşereler arası rastgele bekleme (en az, en çok)
+    maxGroups: 2, // sahnede aynı anda en fazla bu kadar haşere grubu (sürü = 1 grup)
+    incomePenaltyPerGroup: 0.04, // sahnedeki her grup otomatik geliri %4 düşürür
+    maxIncomePenalty: 0.2, // toplam düşüş en fazla %20
+    escapeSeconds: 1.2, // ömrünün son bu kadar saniyesinde haşere kaçmaya başlar (görsel)
+    maxStepSeconds: 0.5, // sekme uzun süre arka planda kalınca haşereler bir anda yaşlanmasın
+  }),
+  // Olaylar: rastgele bir birimde sorun çıkar (kavga, yem bitmesi...). Çözülene kadar o birim üretmez.
+  // Olay yalnızca oyun açıkken başlar; çözülmeden çıkılırsa birim çevrimdışında da üretmez.
+  incidents: Object.freeze({
+    firstDelayMinutes: 20, // yeni oyunda ilk olaya kadar (oyun süresi değil duvar saati)
+    intervalHours: Object.freeze([3, 5]), // bir olay çözüldükten sonra sıradakine kadar (en az, en çok)
+    taps: Object.freeze([10, 15]), // çözmek için gereken dokunuş (en az, en çok)
+    retrySeconds: 60, // uygun birim yoksa tekrar deneme aralığı
+  }),
   loop: Object.freeze({
     // Arayüz en fazla bu aralıkla yenilenir (ms). Hesaplama her karede yapılır.
     renderIntervalMs: 100,

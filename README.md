@@ -52,7 +52,10 @@ tests/                  Vitest testleri
 | 4 | Kayıt ve çevrimdışı kazanç | ✅ |
 | 5 | Görevler, yükseltmeler, test amaçlı 2x reklam düğmesi | ✅ |
 | 6 | Köy sahnesi, animasyonlar, aşama geçişi | ✅ |
-| 7 | Test ve cilalama | ⏳ |
+| 7 | Haşereler ve olaylar | ✅ |
+| 8 | Elmas marketi (Kâhya dahil) | ⏳ |
+| 9 | Köy dengesi: örnek oyuncuya göre 1 gün | ⏳ |
+| 10 | Test ve cilalama | ⏳ |
 
 ## Yeni aşama eklemek
 
@@ -84,6 +87,29 @@ aşamalar `roadmap.js` içinde tanımlıdır; koşulu sağlanınca "yakında" ol
 | Bölge | Toplam 1 Kt kazanç (taslak) |
 | Ülke | Toplam 100 Kn kazanç (taslak) |
 | Dünya | Toplam 100 Sp kazanç (taslak) |
+
+## Haşereler
+
+Sahnede rastgele aralıklarla (40–100 sn) haşereler çıkar ve gezinir. Dokunarak temizlenir.
+Temizlenmeyen haşere bir süre sonra kaçar. Sahnedeki her haşere grubu otomatik geliri %4 düşürür (en fazla %20).
+
+| Haşere | Dokunuş | Ödül |
+|---|---|---|
+| Böcek | 1 | 8 sn gelir + 4 tıklama |
+| Fare | 3 | 45 sn gelir + 20 tıklama |
+| Çekirge sürüsü (4 tane) | 1'er | her biri 5 sn gelir + 2 tıklama; sürünün tamamı %30 olasılıkla 1 elmas |
+| Altın böcek (nadir) | 1 | 10 sn gelir + 5 tıklama + 1 elmas |
+
+Haşereler yalnızca Fabrika sekmesinde, oynanabilir bir aşama görüntülenirken çıkar ve kaydedilmez.
+Ayarlar: `src/data/config.js` → `pests`; türler: `src/data/pests/`.
+
+## Olaylar
+
+Ortalama 4 saatte bir (3–5 saat) sahip olunan bir birimde sorun çıkar: Irgatlar kavga eder, sulama arkı
+tıkanır, eşekler inat eder, atların yemi biter, araba tekerleği kırılır. Sorun çözülene kadar o birim
+üretmez (çevrimdışında da). Çözmek için satıra 10–15 kez dokunulur. Olay yalnızca oyun açıkken başlar
+ve kayda yazılır; sayfayı yenilemek olayı silmez.
+Ayarlar: `src/data/config.js` → `incidents`; olay metinleri birim verisinde (`incident` alanı).
 
 ## Reklam düğmesi (TEST SİMÜLASYONU)
 

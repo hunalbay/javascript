@@ -2,7 +2,7 @@ import { h } from '../dom.js';
 import { icons } from '../../assets/icons/index.js';
 import { tr } from '../../i18n/tr.js';
 
-// Üst bilgi çubuğu. Değerler 2. adımda oyun durumuna bağlanacak; şimdilik iskelet.
+// Üst bilgi çubuğu: para, saniyelik gelir, elmas, ayarlar ve istatistik düğmeleri.
 export function createHud() {
   const moneyValue = h('span', { class: 'hud__value', text: '0' });
   const perSecValue = h('span', { class: 'hud__rate', text: `+0 ${tr.hud.perSecond}` });
@@ -12,10 +12,11 @@ export function createHud() {
     h('div', { class: 'hud__stack' }, [moneyValue, perSecValue]),
   ]);
 
+  const gemsValue = h('span', { class: 'hud__value', text: '0' });
   const gems = h(
     'div',
     { class: 'hud__pill hud__pill--gems', role: 'group', 'aria-label': tr.hud.gems, title: tr.hud.gemsPlaceholder },
-    [h('span', { class: 'hud__icon', html: icons.gem }), h('span', { class: 'hud__value', text: '0' })],
+    [h('span', { class: 'hud__icon', html: icons.gem }), gemsValue],
   );
 
   const iconButton = (icon, label) =>
@@ -29,8 +30,9 @@ export function createHud() {
 
   return {
     el,
-    update({ money: m, perSecond } = {}) {
-      if (m != null) moneyValue.textContent = m;
+    update({ money: m, perSecond, gems: g } = {}) {
+      if (m != null && moneyValue.textContent !== m) moneyValue.textContent = m;
+      if (g != null && gemsValue.textContent !== g) gemsValue.textContent = g;
       if (perSecond != null) perSecValue.textContent = `+${perSecond} ${tr.hud.perSecond}`;
     },
   };

@@ -8,18 +8,22 @@ import { createQuestCard } from '../components/questCard.js';
 import { createAdButton } from '../components/adButton.js';
 import { createStageScene } from '../components/stageScene.js';
 import { createStageInfo } from '../components/stageInfo.js';
+import { createPestLayer } from '../components/pestLayer.js';
 
 /**
  * Fabrika ekranı: görev kartı + reklam düğmesi, aşama sahnesi, Üretim Yap,
  * ve görüntülenen aşamaya göre birim listesi (veya kilit/yakında kartı).
  * "Üretim Yap" hangi aşama görüntülenirse görüntülensin çalışır.
  */
-export function createFactoryScreen({ game, onProduce, onBuy, onClaimQuest, onOpenQuests, onAd, onStage }) {
+export function createFactoryScreen({ game, onProduce, onBuy, onClaimQuest, onOpenQuests, onAd, onStage, onPest, onIncident }) {
   const produce = createProduceButton({ onProduce });
   const questCard = createQuestCard({ onClaim: onClaimQuest, onOpen: onOpenQuests });
   const adButton = createAdButton({ minutes: game.config.adBoost.durationSeconds / 60, onPress: onAd });
   const scene = createStageScene({ onNavigate: onStage });
   const stageInfo = createStageInfo();
+  const pests = createPestLayer({ onHit: (id) => onPest?.(id), escapeSeconds: game.config.pests.escapeSeconds });
+  // Haşereler sahne görselinin ve etiketin üstünde, okların altında durur
+  scene.el.insertBefore(pests.el, scene.el.querySelector('.scene__arrow'));
 
   const toggle = createBuyModeToggle({
     modes: game.config.buyModes,
@@ -41,6 +45,7 @@ export function createFactoryScreen({ game, onProduce, onBuy, onClaimQuest, onOp
           const result = onBuy(unitId);
           if (result?.ok) rows.get(unitId).pulse();
         },
+        onIncident: () => onIncident?.(),
       });
       rows.set(view.id, row);
       return row;
@@ -57,6 +62,7 @@ export function createFactoryScreen({ game, onProduce, onBuy, onClaimQuest, onOp
     const status = statuses.find((s) => s.stage.id === currentId) ?? statuses[0];
 
     scene.update(statuses, status.stage.id, game.state.units);
+    pests.update(game.pests, game.pestIncomeMultiplier(), status.playable);
 
     const playable = status.playable;
     toggle.el.hidden = !playable;
@@ -73,5 +79,5 @@ export function createFactoryScreen({ game, onProduce, onBuy, onClaimQuest, onOp
     adButton.update({ remaining: game.boostRemainingSeconds(), canExtend: game.canWatchAd() });
   }
 
-  return { nodes, produce, toggle, rows, questCard, adButton, scene, stageInfo, update };
+  return { nodes, produce, toggle, rows, questCard, adButton, scene, stageInfo, pests, update };
 }

@@ -8,7 +8,7 @@ export const tr = {
     perSecond: '/sn',
     money: 'Para',
     gems: 'Elmas',
-    gemsPlaceholder: 'Elmas sistemi yakında',
+    gemsPlaceholder: 'Haşerelerden ve görevlerden kazanılır',
     settings: 'Ayarlar',
     stats: 'İstatistikler',
   },
@@ -119,6 +119,20 @@ export const tr = {
     unitUnlocked: 'Yeni birim açıldı',
     stageUnlocked: 'Yeni aşama açıldı!',
     upgradeBought: 'Yükseltme alındı',
+    gemsFound: 'Elmas buldun!',
+  },
+  incidents: {
+    stopped: 'Üretim durdu',
+    progress: '{action}! {taps}/{required}',
+    aria: '{title} {action}: {taps}/{required} dokunuş',
+    resolved: 'Sorun çözüldü',
+    started: 'Üretim durdu!',
+  },
+  pests: {
+    hit: '{name}: temizlemek için dokun',
+    hitLeft: '{name}: {hp} dokunuş kaldı',
+    penalty: 'Gelir −%{percent}',
+    penaltyTitle: 'Haşereler geliri düşürüyor. Dokunarak temizle!',
   },
   conditions: {
     goal: {
