@@ -29,6 +29,8 @@
 
 .hud__pill--gems {
   flex: 0 0 auto;
+  gap: 4px;
+  padding: 0 var(--space-2) 0 var(--space-1);
   color: inherit;
   font: inherit;
   cursor: pointer;
@@ -97,6 +99,16 @@
   box-shadow: none;
 }
 
+/* Elmas ikonu paradan küçük: öncelik para ve saniyelik gelirde */
+.hud__pill--gems .hud__icon {
+  width: 28px;
+  height: 28px;
+}
+
+.hud__pill--money .hud__stack {
+  min-width: 0;
+}
+
 /* Çok dar ekranlar (≤360px): taşmayı önlemek için sıkılaştır */
 @media (max-width: 360px) {
   .hud {
@@ -116,4 +128,8 @@
     height: 40px;
     padding: 6px;
   }
+}
+
+.hud__pill--gems .hud__value {
+  font-size: var(--fs-md);
 }

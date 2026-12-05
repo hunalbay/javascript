@@ -3,7 +3,7 @@ import { icons } from '../../assets/icons/index.js';
 import { tr } from '../../i18n/tr.js';
 
 // Üst bilgi çubuğu: para, saniyelik gelir, elmas, ayarlar ve istatistik düğmeleri.
-export function createHud({ onGems = () => {} } = {}) {
+export function createHud({ onGems = () => {}, onSettings = () => {}, onStats = () => {} } = {}) {
   const moneyValue = h('span', { class: 'hud__value', text: '0' });
   const perSecValue = h('span', { class: 'hud__rate', text: `+0 ${tr.hud.perSecond}` });
 
@@ -20,13 +20,16 @@ export function createHud({ onGems = () => {} } = {}) {
     [h('span', { class: 'hud__icon', html: icons.gem }), gemsValue],
   );
 
-  const iconButton = (icon, label) =>
-    h('button', { class: 'icon-btn', type: 'button', 'aria-label': label, title: label, html: icons[icon] });
+  const iconButton = (icon, label, onClick) =>
+    h('button', { class: 'icon-btn', type: 'button', 'aria-label': label, title: label, html: icons[icon], onClick });
 
   const el = h('header', { class: 'hud' }, [
     money,
     gems,
-    h('div', { class: 'hud__actions' }, [iconButton('settings', tr.hud.settings), iconButton('stats', tr.hud.stats)]),
+    h('div', { class: 'hud__actions' }, [
+      iconButton('settings', tr.hud.settings, () => onSettings()),
+      iconButton('stats', tr.hud.stats, () => onStats()),
+    ]),
   ]);
 
   return {

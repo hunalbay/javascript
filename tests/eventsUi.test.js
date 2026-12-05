@@ -94,3 +94,30 @@ describe('market arayüzü', () => {
     expect(buy('hasere-yemi').disabled).toBe(true);
   });
 });
+
+describe('üst çubuk düğmeleri', () => {
+  let root;
+  let app;
+  beforeEach(() => {
+    document.body.innerHTML = '<div id="app"></div>';
+    root = document.getElementById('app');
+    const state = createInitialState(0);
+    state.stats.pestsCleared = 12;
+    app = createApp(root, { game: createGame({ state, now: () => 3_600_000 }), autoStart: false, now: () => 3_600_000 });
+  });
+
+  it('İstatistikler penceresi açılır ve değerleri gösterir', () => {
+    root.querySelector('.icon-btn[aria-label="İstatistikler"]').click();
+    const modal = root.querySelector('.modal');
+    expect(modal.querySelector('.modal__title').textContent).toBe('İstatistikler');
+    const dts = [...modal.querySelectorAll('dt')].map((d) => d.textContent);
+    const i = dts.indexOf('Temizlenen haşere');
+    expect(modal.querySelectorAll('dd')[i].textContent).toBe('12');
+    expect(modal.textContent).toContain('1 sa önce');
+  });
+
+  it('Ayarlar düğmesi Daha Fazla sekmesine götürür', () => {
+    root.querySelector('.icon-btn[aria-label="Ayarlar"]').click();
+    expect(app.navigation.active).toBe('more');
+  });
+});

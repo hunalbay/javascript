@@ -1,7 +1,7 @@
 import { createNavigation } from '../core/navigation.js';
 import { createGame } from '../core/game.js';
 import { createGameLoop } from '../core/gameLoop.js';
-import { formatMoney, formatRate } from '../economy/numbers.js';
+import { formatMoney, formatRate, formatGems } from '../economy/numbers.js';
 import { startAutosave } from '../systems/autosave.js';
 import { tr } from '../i18n/tr.js';
 import { fill } from '../i18n/format.js';
@@ -24,6 +24,7 @@ import { isUnlocked } from '../economy/unlocks.js';
 import { allUnits, findUnit } from '../data/stages/index.js';
 import { findUpgrade } from '../data/upgrades/index.js';
 import { createToaster } from './components/toast.js';
+import { showStatsDialog } from './components/statsDialog.js';
 
 /**
  * Arayüzü kök elemana bağlar, oyun döngüsünü ve otomatik kaydı başlatır.
@@ -51,6 +52,8 @@ export function createApp(
 ) {
   const navigation = createNavigation();
   const hud = createHud({
+    onSettings: () => navigation.go('more'),
+    onStats: () => showStatsDialog(root, game, now()),
     onGems: () => {
       navigation.go('more');
       more.market.el.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
@@ -207,7 +210,7 @@ export function createApp(
   function render() {
     announce();
     const { state } = game;
-    hud.update({ money: formatMoney(state.money), perSecond: formatRate(game.incomePerSecond()), gems: state.admin.infiniteGems ? '∞' : String(state.gems) });
+    hud.update({ money: formatMoney(state.money), perSecond: formatRate(game.incomePerSecond()), gems: state.admin.infiniteGems ? '∞' : formatGems(state.gems) });
     factory.produce.setValue(formatMoney(game.clickValue()));
     factory.update();
     quests.update();

@@ -17,6 +17,8 @@
   height: 100dvh;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
+  /* Sütun telefon genişliğinde sabit: uzun içerik ekranı genişletemez, kendi içinde sarar */
+  grid-template-columns: minmax(0, 1fr);
   overflow: hidden;
   background:
     linear-gradient(180deg, rgb(255 255 255 / 0.04), transparent 30%),
