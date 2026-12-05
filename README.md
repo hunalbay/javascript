@@ -12,6 +12,7 @@ npm install       # bağımlılıkları kur
 npm run dev       # geliştirme sunucusu (http://localhost:5173)
 npm test          # Vitest testleri
 npm run build     # dist/ klasörüne derle
+npm run oyun      # tek dosyalık oyun: oyun/FabrikaTycoon.html (çift tıklayınca açılır)
 npm run preview   # derlenmiş sürümü önizle
 ```
 
