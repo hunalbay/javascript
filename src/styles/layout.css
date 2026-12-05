@@ -1,0 +1,40 @@
+/* Masaüstünde telefon oranlı oyun alanı ortalanır; telefonda tüm ekranı kaplar. */
+.app-shell {
+  min-height: 100dvh;
+  height: 100dvh;
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(1200px 600px at 50% 0%, var(--c-desk-2), transparent 70%),
+    radial-gradient(900px 500px at 50% 110%, #1d2a4d, transparent 70%),
+    var(--c-desk-1);
+}
+
+.phone {
+  position: relative;
+  width: 100%;
+  max-width: var(--phone-max-w);
+  height: 100dvh;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  overflow: hidden;
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.04), transparent 30%),
+    var(--c-bg);
+  isolation: isolate;
+}
+
+/* Geniş ve yeterince yüksek ekranlarda (PC) telefon çerçevesi görünümü */
+@media (min-width: 600px) and (min-height: 640px) {
+  .phone {
+    height: min(100dvh - 32px, var(--phone-max-h));
+    width: auto;
+    aspect-ratio: var(--phone-ratio);
+    max-width: var(--phone-max-w);
+    border-radius: 32px;
+    box-shadow:
+      0 0 0 10px #0a0f1e,
+      0 0 0 12px #2a3658,
+      0 30px 80px rgb(0 0 0 / 0.6);
+  }
+}

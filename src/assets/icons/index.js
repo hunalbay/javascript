@@ -1,0 +1,87 @@
+// Arayüz ikonları (SVG). Her ikon bir "görsel yuvası"dır: ileride gerçek illüstrasyon
+// geldiğinde yalnızca bu dosyadaki karşılığı değiştirilir, bileşen kodu değişmez.
+// Gradyan/ID kullanılmaz; aynı ikon sayfada birden çok kez çakışmadan kullanılabilir.
+
+const OUTLINE = '#1b2440';
+
+const svg = (body, viewBox = '0 0 32 32') =>
+  `<svg viewBox="${viewBox}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">${body}</svg>`;
+
+function gearPath(cx, cy, outer, inner, teeth) {
+  const step = (Math.PI * 2) / teeth;
+  const pts = [];
+  for (let i = 0; i < teeth; i++) {
+    const a = i * step;
+    const half = step / 4;
+    pts.push([a - half * 1.1, inner], [a - half * 0.6, outer], [a + half * 0.6, outer], [a + half * 1.1, inner]);
+  }
+  const d = pts
+    .map(([a, r], i) => `${i ? 'L' : 'M'}${(cx + Math.cos(a) * r).toFixed(2)} ${(cy + Math.sin(a) * r).toFixed(2)}`)
+    .join(' ');
+  return `${d} Z`;
+}
+
+export const icons = {
+  factory: svg(`
+    <circle cx="24.5" cy="3.6" r="2.2" fill="#d6dbe6"/><circle cx="27.6" cy="2.4" r="1.6" fill="#e9edf4"/>
+    <rect x="21" y="5" width="5" height="16" rx="1" fill="#e2574c" stroke="${OUTLINE}" stroke-width="1.4"/>
+    <rect x="21.7" y="9" width="3.6" height="2.2" fill="#f4f1ea"/>
+    <path d="M3.5 28.5V14.5l6 4v-4l6 4v-4l6 4v10z" fill="#f2b84b" stroke="${OUTLINE}" stroke-width="1.4" stroke-linejoin="round"/>
+    <rect x="20" y="17.5" width="8.5" height="11" rx="1" fill="#8fa3c7" stroke="${OUTLINE}" stroke-width="1.4"/>
+    <rect x="6" y="21" width="3" height="2.6" rx=".5" fill="#ffe08a"/><rect x="11" y="21" width="3" height="2.6" rx=".5" fill="#ffe08a"/>
+    <rect x="16" y="21" width="2.6" height="2.6" rx=".5" fill="#2c3e66"/>
+    <rect x="22.2" y="23" width="4" height="5.5" rx=".6" fill="#2c3e66"/>
+    <rect x="2" y="28" width="28" height="2" rx="1" fill="#5aa75a"/>`),
+
+  upgrades: svg(`
+    <rect x="4" y="19" width="6" height="10" rx="1.4" fill="#4cc38a" stroke="${OUTLINE}" stroke-width="1.4"/>
+    <rect x="13" y="14" width="6" height="15" rx="1.4" fill="#4cc38a" stroke="${OUTLINE}" stroke-width="1.4"/>
+    <rect x="22" y="8" width="6" height="21" rx="1.4" fill="#4cc38a" stroke="${OUTLINE}" stroke-width="1.4"/>
+    <path d="M4.5 15.5 13 9l4 3 7.5-8" fill="none" stroke="${OUTLINE}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M4.5 15.5 13 9l4 3 7.5-8" fill="none" stroke="#ffd34d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M20.5 3.5h5v5z" fill="#ffd34d" stroke="${OUTLINE}" stroke-width="1.2" stroke-linejoin="round"/>`),
+
+  quests: svg(`
+    <rect x="5" y="4.5" width="22" height="25" rx="3" fill="#b9793e" stroke="${OUTLINE}" stroke-width="1.4"/>
+    <rect x="8" y="8" width="16" height="19" rx="1.5" fill="#f7f3ea"/>
+    <rect x="11" y="2.5" width="10" height="5" rx="1.6" fill="#8fa3c7" stroke="${OUTLINE}" stroke-width="1.4"/>
+    <rect x="10.5" y="12" width="11" height="1.8" rx=".9" fill="#c9cfdb"/>
+    <rect x="10.5" y="16" width="7" height="1.8" rx=".9" fill="#c9cfdb"/>
+    <path d="m12 21.5 3 3 6.5-7" fill="none" stroke="${OUTLINE}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="m12 21.5 3 3 6.5-7" fill="none" stroke="#4cc38a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`),
+
+  prestige: svg(`
+    <path d="m16 2.8 3.9 8 8.8 1.2-6.4 6.1 1.6 8.7L16 22.6l-7.9 4.2 1.6-8.7-6.4-6.1 8.8-1.2z" fill="#ffc83d" stroke="${OUTLINE}" stroke-width="1.5" stroke-linejoin="round"/>
+    <path d="m16 7.5 2.4 5 5.2.7" fill="none" stroke="#fff3c4" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>`),
+
+  more: svg(`
+    <rect x="4" y="4" width="10.5" height="10.5" rx="3" fill="#5b8def" stroke="${OUTLINE}" stroke-width="1.4"/>
+    <rect x="17.5" y="4" width="10.5" height="10.5" rx="3" fill="#4cc38a" stroke="${OUTLINE}" stroke-width="1.4"/>
+    <rect x="4" y="17.5" width="10.5" height="10.5" rx="3" fill="#ffc83d" stroke="${OUTLINE}" stroke-width="1.4"/>
+    <rect x="17.5" y="17.5" width="10.5" height="10.5" rx="3" fill="#e2574c" stroke="${OUTLINE}" stroke-width="1.4"/>`),
+
+  coin: svg(`
+    <circle cx="16" cy="16" r="13.5" fill="#f5b72e" stroke="#9a5b0f" stroke-width="1.6"/>
+    <circle cx="16" cy="16" r="9.5" fill="#ffd45c" stroke="#c9861a" stroke-width="1.4"/>
+    <path d="m16 10 1.76 3.57 3.94.57-2.85 2.78.67 3.92L16 19l-3.52 1.84.67-3.92-2.85-2.78 3.94-.57z" fill="#f5b72e" stroke="#b5730f" stroke-width="1.1" stroke-linejoin="round"/>
+    <path d="M7.5 11.5a10 10 0 0 1 5-5" fill="none" stroke="#fff1c2" stroke-width="2" stroke-linecap="round"/>`),
+
+  gem: svg(`
+    <path d="M9 5h14l6 7.5L16 28 3 12.5z" fill="#a855f7" stroke="#3b1470" stroke-width="1.5" stroke-linejoin="round"/>
+    <path d="M3 12.5h26M9 5l3.5 7.5L16 28l3.5-15.5L23 5M12.5 12.5 16 5l3.5 7.5" fill="none" stroke="#3b1470" stroke-width="1" stroke-linejoin="round" opacity=".55"/>
+    <path d="M9 5h7l-3.5 7.5H3z" fill="#d8b4fe"/><path d="M5.5 12.5 16 26 12.5 12.5z" fill="#c084fc"/>`),
+
+  settings: svg(`
+    <path d="${gearPath(16, 16, 13, 10, 8)}" fill="#dfe5f0" stroke="${OUTLINE}" stroke-width="1.5" stroke-linejoin="round"/>
+    <circle cx="16" cy="16" r="4.2" fill="#5b6b8c" stroke="${OUTLINE}" stroke-width="1.5"/>`),
+
+  stats: svg(`
+    <rect x="5" y="17" width="5" height="11" rx="1.3" fill="#dfe5f0" stroke="${OUTLINE}" stroke-width="1.4"/>
+    <rect x="13.5" y="9" width="5" height="19" rx="1.3" fill="#dfe5f0" stroke="${OUTLINE}" stroke-width="1.4"/>
+    <rect x="22" y="13" width="5" height="15" rx="1.3" fill="#dfe5f0" stroke="${OUTLINE}" stroke-width="1.4"/>`),
+
+  lock: svg(`
+    <path d="M10.5 14v-3.5a5.5 5.5 0 0 1 11 0V14" fill="none" stroke="#9aa6bf" stroke-width="3" stroke-linecap="round"/>
+    <rect x="7" y="13.5" width="18" height="14" rx="3" fill="#ffc83d" stroke="${OUTLINE}" stroke-width="1.5"/>
+    <circle cx="16" cy="19.5" r="2" fill="${OUTLINE}"/><rect x="15" y="20" width="2" height="4" rx="1" fill="${OUTLINE}"/>`),
+};

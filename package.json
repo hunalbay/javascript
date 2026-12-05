@@ -1,0 +1,19 @@
+{
+  "name": "fabrika-tycoon",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Dikey telefon ekranı için tasarlanmış, tarayıcıda çalışan fabrika temalı idle/clicker oyunu.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "devDependencies": {
+    "jsdom": "31.0.1",
+    "vite": "8.4.1",
+    "vitest": "5.1.2"
+  }
+}
