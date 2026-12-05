@@ -232,6 +232,12 @@ export const tr = {
     confirm: 'Ödülü al',
     cancel: 'Vazgeç',
   },
+  offer: {
+    bubble: 'Acil sipariş!',
+    aria: 'Bisikletli haberci: acil sipariş teklifi',
+    dialogReward: 'Kasabadan acil sipariş geldi! Ödül: {minutes} dakikalık üretimin peşin ödenir (+{amount}).',
+    toast: 'Acil sipariş teslim edildi',
+  },
   wheel: {
     title: 'Bereket Çarkı',
     multiplier: 'Kazanç çarpanı',

@@ -77,6 +77,16 @@ export function createGame({
   let pests = [];
   let nextPestId = 1;
   let spawnIn = config.pests.firstSpawnSeconds;
+
+  // Acil sipariş (haberci): sahnedeki teklif ve dokunulup reklam onayı bekleyen ödül
+  let offer = null;
+  let offerSeq = 0;
+  let offerIn = config.offer.firstSeconds;
+  let pendingOffer = null;
+  const nextOfferDelay = () => {
+    const [a, b] = config.offer.delaySeconds;
+    return a + rng() * (b - a);
+  };
   const pestPenalty = () => pestIncomeMultiplier(pests, config);
 
   function spawnPests(stageId, type = pickPestType(pestsForStage(stageId), rng)) {
@@ -271,6 +281,68 @@ export function createGame({
         }
       }
       return escaped;
+    },
+
+    // ——— Acil sipariş (haberci) ———
+    /** Sahnedeki haberci (yoksa null). */
+    get offer() {
+      return offer ? { ...offer } : null;
+    },
+    /** Teklifin şu anki ödülü: rewardSeconds saniyelik taban gelir. */
+    offerReward: () => baseIps() * config.offer.rewardSeconds,
+
+    /** Haberciyi yaşlandırır, süresi dolanı gönderir, gerekirse yenisini çıkarır (active=false: çıkmaz). */
+    updateOffer(dtSeconds, { active = true } = {}) {
+      if (!isPositiveNumber(dtSeconds)) return null;
+      const step = Math.min(dtSeconds, config.pests.maxStepSeconds);
+      if (offer) {
+        offer.age += step;
+        if (offer.age >= offer.lifetime) {
+          const gone = offer;
+          offer = null;
+          offerIn = nextOfferDelay();
+          emit('offerMissed', gone);
+        }
+        return offer;
+      }
+      if (active && !pendingOffer) {
+        offerIn -= step;
+        if (offerIn <= 0) {
+          offer = { id: ++offerSeq, age: 0, lifetime: config.offer.visibleSeconds };
+          emit('offer', offer);
+        }
+      }
+      return offer;
+    },
+
+    /** Habercinin üstüne dokunuldu: sahneden alınır, ödül reklam onayına kadar bekler. */
+    takeOffer() {
+      if (!offer) return { ok: false, reason: 'gone' };
+      offer = null;
+      offerIn = nextOfferDelay();
+      pendingOffer = { amount: this.offerReward() };
+      return { ok: true, amount: pendingOffer.amount };
+    },
+
+    /** Reklam onaylandı: bekleyen ödül ödenir. */
+    claimOffer() {
+      if (!pendingOffer) return { ok: false, reason: 'none' };
+      const amount = earn(pendingOffer.amount);
+      pendingOffer = null;
+      state.stats.adsWatched += 1;
+      emit('offerClaimed', { amount });
+      return { ok: true, amount };
+    },
+
+    /** Vazgeçildi: ödül kaybolur. */
+    cancelOffer() {
+      pendingOffer = null;
+    },
+
+    /** Haberciyi hemen çıkarır (testler ve geliştirme için). */
+    spawnOffer() {
+      offer = { id: ++offerSeq, age: 0, lifetime: config.offer.visibleSeconds };
+      return { ...offer };
     },
 
     /** Belirli türde haşere çıkarır (testler ve geliştirme için). */

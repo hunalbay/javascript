@@ -104,6 +104,8 @@ export function simulate({ profile = 'ref', days = 10, clicksPerSecond, seed = 1
         for (let c = 0; c < p.clicksPerSecond; c++) game.click();
         game.tick(1);
         game.updatePests(1, { active: true });
+        // Acil sipariş: örnek oyuncu haberciye dokunup reklamı izler
+        if (game.updateOffer(1, { active: true }) && p.ads > 0 && game.takeOffer().ok) game.claimOffer();
         for (const pest of game.pests) while (game.hitPest(pest.id).ok && game.pests.some((x) => x.id === pest.id));
         const inc = game.updateIncidents();
         if (inc && !inc.autoResolved) while (state.incidents.active) game.tapIncident();

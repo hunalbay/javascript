@@ -46,6 +46,14 @@ export const CONFIG = Object.freeze({
     durationSeconds: 60 * 60, // her izlemede eklenen süre (60 dk)
     maxSeconds: 4 * 60 * 60, // üst üste izlemede birikebilecek en fazla süre
   }),
+  // Acil sipariş: sahneden arada bir bisikletli haberci geçer. Dokunup reklam izleyen,
+  // birkaç dakikalık üretimini peşin alır (TEST SİMÜLASYONU). Yalnızca oyun açıkken çıkar, kaydedilmez.
+  offer: Object.freeze({
+    firstSeconds: 4 * 60, // oyuna girdikten sonra ilk haberciye kadar
+    delaySeconds: Object.freeze([6 * 60, 10 * 60]), // sonraki haberciler arası (en az, en çok)
+    visibleSeconds: 24, // haberci sahnede bu kadar kalır
+    rewardSeconds: 3 * 60, // ödül: bu kadar saniyelik taban gelir
+  }),
   // Haşereler: sahnede gezen, dokunarak temizlenen canlılar (tür verisi: data/pests).
   pests: Object.freeze({
     firstSpawnSeconds: 20, // oyuna girdikten sonra ilk haşereye kadar
