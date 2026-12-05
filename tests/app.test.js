@@ -73,7 +73,7 @@ describe('uygulama', () => {
     const produce = () => root.querySelector('.produce');
 
     it('6 birim satırı onaylanan sırada listelenir', () => {
-      const names = [...root.querySelectorAll('[data-screen="factory"] .unit__name')].map((n) => n.textContent);
+      const names = [...root.querySelectorAll('[data-screen="factory"] [data-stage="koy"] .unit__name')].map((n) => n.textContent);
       expect(names).toEqual(['Irgatlar', 'Çiftçiler', 'Eşekler', 'Atlar', 'Öküz Arabaları', 'Köy Ağası']);
     });
 

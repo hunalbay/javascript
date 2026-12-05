@@ -3,6 +3,7 @@
 // Gradyan/ID kullanılmaz; aynı ikon sayfada birden çok kez çakışmadan kullanılabilir.
 
 import { koyIcons } from './units/koy.js';
+import { ilceIcons } from './units/ilce.js';
 
 const OUTLINE = '#1b2440';
 
@@ -152,4 +153,5 @@ export const icons = {
 
   // Birim portreleri (aşama dosyalarından)
   ...koyIcons,
+  ...ilceIcons,
 };

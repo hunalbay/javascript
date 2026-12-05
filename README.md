@@ -57,17 +57,22 @@ tests/                  Vitest testleri
 | 9 | Hediye ve yönetici kodları | ✅ |
 | 10 | Köy dengesi: örnek oyuncuya göre 1 gün | ✅ |
 | 11 | Test ve cilalama | ✅ |
+| 12 | İlçe aşaması: 6 birim, sahne, 15 yükseltme, 14 görev, haşereler, olaylar; denge 3 gün | ✅ |
 
 ## Yeni aşama eklemek
 
 1. `src/data/stages/` altına aşama dosyası ekle (örnek: `koy.js`). Birim kimlikleri bütün aşamalarda benzersiz olmalı.
-   Açılma koşulunu (`unlock`) `src/data/stages/roadmap.js` içindeki taslaktan al.
+   Açılma koşulunu (`unlock`) `src/data/stages/roadmap.js` içindeki taslaktan al. Aşamanın birimleri,
+   kendi koşulları sağlansa bile aşama açılmadan satın alınamaz (`economy/unlocks.js` → `isUnlocked`).
 2. `src/data/stages/index.js` içindeki `STAGES` listesine ekle ve `ROADMAP` listesinden çıkar.
 3. Birim portrelerini `src/assets/icons/units/` altına ekleyip `src/assets/icons/index.js` içinde bağla.
    Sahne çizimini `src/assets/scenes/` altına ekleyip `scenes/index.js` içinde bağla. Birim satın alınınca
    görünmesi gereken katmanlara `data-requires="birimId"` ver. Sahne yoksa kilitli siluet gösterilir.
 
-4. Yükseltmeleri `src/data/upgrades/`, görevleri `src/data/quests/` altına ekleyip ilgili `index.js` listelerine bağla.
+4. Yükseltmeleri `src/data/upgrades/`, görevleri `src/data/quests/`, haşereleri `src/data/pests/` altına ekleyip
+   ilgili `index.js` listelerine bağla. Yeni olay efektlerinin çizimi `src/assets/incidents/`, haşere çizimleri
+   `src/assets/pests/` içindedir.
+5. Tempoyu `npm run balance -- ref <sonraki aşama>` ile ölç ve `tests/` altına bir tempo testi ekle.
 
 Motor kodunda (economy/, core/) değişiklik gerekmez.
 - Birim etkileri: `clickBoost`, `groupBoost`, `stageBoost`
@@ -83,11 +88,11 @@ aşamalar `roadmap.js` içinde tanımlıdır; koşulu sağlanınca "yakında" ol
 
 | Aşama | Açılma koşulu |
 |---|---|
-| İlçe | Toplam 50 Mn kazanç + Köy Ağası 1. seviye |
-| İl | Toplam 100 Mr kazanç (taslak) |
-| Bölge | Toplam 1 Kt kazanç (taslak) |
-| Ülke | Toplam 100 Kn kazanç (taslak) |
-| Dünya | Toplam 100 Sp kazanç (taslak) |
+| İlçe | Toplam 50 Mr kazanç + Köy Ağası 1. seviye |
+| İl | Toplam 10 Kt kazanç + Kaymakam 1. seviye |
+| Bölge | Toplam 100 Kn kazanç (taslak) |
+| Ülke | Toplam 100 Sp kazanç (taslak) |
+| Dünya | Toplam 1 Ds kazanç (taslak) |
 
 ## Denge ve tempo
 
@@ -108,8 +113,22 @@ Köy için ölçülen (simülasyon, `npm run balance`):
 çoğu gelir, üçüncü oturumda son yükseltmeler alınır ve İlçe açılır. Çevrimdışı kazanç ilerlemenin büyük
 kısmını oluşturur; bu yüzden oyuncu gün içinde birkaç kez geri döner.
 
+İlçe için ölçülen (`npm run balance`, İl açılana kadar):
+
+| Oyuncu | İl açılışı | İlçe süresi | Toplam aktif oyun |
+|---|---|---|---|
+| Örnek oyuncu (3 tık/sn) | 4. gün 20:00 | 3 gün | 110 dk |
+| Örnek oyuncu, hızlı (5 tık/sn) | 4. gün 13:00 | ~2,7 gün | 100 dk |
+| Örnek oyuncu, yavaş (2 tık/sn) | 5. gün 08:00 | ~3 gün | 120 dk |
+| Günde 10 dk, reklamsız | 17. gün | ~12 gün | 160 dk |
+
+İlçe'de her oturumda yeni bir birim ya da yükseltme gelir: 2. gün Demirci ve Marangozhane, 3. gün
+Değirmen ve Traktörler, 4. gün akşam Kaymakam alınır ve İl açılır. Kaymakam'ın fiyatı (`ilce.js`)
+İl'in ne zaman açılacağını belirleyen ana ayardır. Köy birimleri İlçe'de de üretmeye devam eder;
+Traktörler Köy'deki Çiftçileri, "Köy Yolu" yükseltmesi bütün Köy'ü güçlendirir.
+
 Ana ayarlar: Köy fiyat artışı %20 (`koy.js` → `economy.costGrowth`), İlçe eşiği 50 Mr + Köy Ağası
-(`roadmap.js`). `tests/balance.test.js` bu tempoyu korur: değerler değişip tempo bozulursa test kırılır.
+(`roadmap.js`). `tests/balance.test.js` (Köy) ve `tests/ilce.test.js` (İlçe) bu tempoyu korur: değerler değişip tempo bozulursa test kırılır.
 
 ## Haşereler
 
@@ -123,13 +142,17 @@ Temizlenmeyen haşere bir süre sonra kaçar. Sahnedeki her haşere grubu otomat
 | Çekirge sürüsü (4 tane) | 1'er | her biri 5 sn gelir + 2 tıklama; sürünün tamamı %30 olasılıkla 1 elmas |
 | Altın böcek (nadir) | 1 | 10 sn gelir + 5 tıklama + 1 elmas |
 
+İlçe'de kendi haşereleri çıkar: hamam böceği (1 dokunuş), lağım faresi (4 dokunuş, 60 sn gelir),
+güve sürüsü (Köy'deki çekirge gibi) ve altın böcek.
+
 Haşereler yalnızca Fabrika sekmesinde, oynanabilir bir aşama görüntülenirken çıkar ve kaydedilmez.
 Ayarlar: `src/data/config.js` → `pests`; türler: `src/data/pests/`.
 
 ## Olaylar
 
 Ortalama 4 saatte bir (3–5 saat) sahip olunan bir birimde sorun çıkar: Irgatlar kavga eder, sulama arkı
-tıkanır, eşekler inat eder, atların yemi biter, araba tekerleği kırılır. Sorun çözülene kadar o birim
+tıkanır, eşekler inat eder, atların yemi biter, araba tekerleği kırılır; İlçe'de çıraklar işi bırakır,
+demirci ocağı söner, testere körelir, değirmen taşı sıkışır, traktörün yakıtı biter. Sorun çözülene kadar o birim
 üretmez (çevrimdışında da). Çözmek için satıra 10–15 kez dokunulur. Olay yalnızca oyun açıkken başlar
 ve kayda yazılır; sayfayı yenilemek olayı silmez.
 Ayarlar: `src/data/config.js` → `incidents`; olay metinleri birim verisinde (`incident` alanı).

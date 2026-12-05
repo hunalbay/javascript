@@ -15,7 +15,7 @@ describe('oyun durumu', () => {
     expect(s.quests).toEqual({ claimed: [] });
     expect(s.boosts).toEqual({ adEndsAt: 0 });
     expect(s.lastSeen).toBe(1000);
-    expect(s.units).toEqual({ irgat: 0, ciftci: 0, esek: 0, at: 0, okuz: 0, aga: 0 });
+    expect(s.units).toEqual({ irgat: 0, ciftci: 0, esek: 0, at: 0, okuz: 0, aga: 0, cirak: 0, demirci: 0, marangoz: 0, degirmen: 0, traktor: 0, kaymakam: 0 });
     expect(s.settings.buyMode).toBe(1);
   });
 

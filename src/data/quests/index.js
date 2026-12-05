@@ -1,7 +1,8 @@
 import { koyQuests } from './koy.js';
+import { ilceQuests } from './ilce.js';
 
 // Görev zinciri (aşama sırasıyla). Yeni aşamanın görevleri sona eklenir.
-export const QUESTS = Object.freeze([...koyQuests]);
+export const QUESTS = Object.freeze([...koyQuests, ...ilceQuests]);
 
 const byId = new Map();
 for (const q of QUESTS) {

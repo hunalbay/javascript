@@ -1,9 +1,10 @@
 import { koy } from './koy.js';
+import { ilce } from './ilce.js';
 import { ROADMAP } from './roadmap.js';
 
 // Oynanabilir aşamalar (birimleri olanlar). Ekonomi yalnızca bunları hesaplar.
 // Yeni aşama eklemek = yeni veri dosyası + bu listeye eklemek (+ ROADMAP'ten çıkarmak).
-export const STAGES = Object.freeze([koy]);
+export const STAGES = Object.freeze([koy, ilce]);
 
 // Bütün aşamaların sırası: oynanabilirler + yol haritasındakiler. Geçiş ekranı bunu kullanır.
 export const STAGE_ORDER = Object.freeze([

@@ -53,6 +53,41 @@ export const pestArt = {
     <path d="M13 22c5-6 15-6 21-2" fill="#b4e67a" stroke="${O}" stroke-width="2" stroke-linejoin="round"/>
     <path d="M14 27h18" stroke="#4f9a2c" stroke-width="1.6"/>
     <circle cx="37" cy="24" r="2" fill="${O}"/><circle cx="37.6" cy="23.4" r=".6" fill="#fff"/>`),
+  // Hamam böceği: yassı, parlak kahverengi gövde, uzun antenler.
+  'hamam-bocegi': svg(`
+    <g stroke="${O}" stroke-width="2" stroke-linecap="round" fill="none">
+      <path d="M17 30l-5 8M24 31l-1 9M31 30l4 8M17 20l-6-6M24 19l-2-8M31 20l5-6"/>
+      <path d="M38 21c4-6 7-10 9-12M38 27c5 0 8 2 9 5" stroke-width="1.4"/>
+    </g>
+    <ellipse cx="23" cy="25" rx="15" ry="8.5" fill="#8a3f1c" stroke="${O}" stroke-width="2.2"/>
+    <path d="M23 17v16" stroke="#5a2610" stroke-width="1.8"/>
+    <ellipse cx="38" cy="24.5" rx="4.6" ry="4.2" fill="#5a2610" stroke="${O}" stroke-width="2"/>
+    <circle cx="39.6" cy="23" r="1.1" fill="#fff"/>
+    <ellipse cx="17" cy="21" rx="5" ry="1.8" fill="#d08a5a" opacity=".7"/>
+    <ellipse cx="29" cy="21" rx="4" ry="1.6" fill="#d08a5a" opacity=".5"/>`),
+
+  // Lağım faresi: koyu, iri; uzun çıplak kuyruk ve sivri burun.
+  sican: svg(`
+    <path d="M9 31c-6 0-8 4-6 9" stroke="#c97a8a" stroke-width="2.6" stroke-linecap="round" fill="none"/>
+    <path d="M8 31c0-10 9-16 19-16 7 0 12 4 15 8l5 3c1 1 0 3-1 3l-6 1c-2 3-6 5-12 5H12c-3 0-4-2-4-4z"
+      fill="#5d5a6b" stroke="${O}" stroke-width="2.2" stroke-linejoin="round"/>
+    <circle cx="29" cy="16" r="5" fill="#5d5a6b" stroke="${O}" stroke-width="2.2"/>
+    <circle cx="29" cy="16" r="2.6" fill="#c98a9a"/>
+    <circle cx="38" cy="23" r="2" fill="#ff5b4d"/><circle cx="38.6" cy="22.4" r=".6" fill="#fff"/>
+    <circle cx="46.4" cy="27" r="1.6" fill="#e9748f"/>
+    <path d="M42 29l5 1M42 30l4 3M42 28l5-1" stroke="${O}" stroke-width="1" stroke-linecap="round"/>
+    <path d="M15 39l-1 3M27 39l1 3" stroke="${O}" stroke-width="2.4" stroke-linecap="round"/>
+    <path d="M13 27c3-4 8-6 12-6" stroke="#7d7a8c" stroke-width="2" stroke-linecap="round" fill="none"/>`),
+
+  // Güve: soluk kanatlı küçük gece kelebeği.
+  guve: svg(`
+    <path d="M24 24C16 10 4 12 6 22c1 6 9 8 18 4z" fill="#d9cdb0" stroke="${O}" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M24 26c-7 3-14 6-12 13 2 5 9 1 12-9z" fill="#c4b593" stroke="${O}" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M26 24c6-14 18-12 16-2-1 6-9 8-16 4z" fill="#d9cdb0" stroke="${O}" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M26 26c6 3 12 6 10 13-2 5-8 1-10-9z" fill="#c4b593" stroke="${O}" stroke-width="2" stroke-linejoin="round"/>
+    <circle cx="13" cy="19" r="2.2" fill="#9a8a68"/><circle cx="35" cy="19" r="2.2" fill="#9a8a68"/>
+    <ellipse cx="25" cy="26" rx="3" ry="9" fill="#8a7a5a" stroke="${O}" stroke-width="1.8"/>
+    <path d="M24 17c-2-4-4-6-6-7M26 17c2-4 4-6 6-7" stroke="${O}" stroke-width="1.4" stroke-linecap="round" fill="none"/>`),
 };
 
 /** Temizlenince çıkan leke/yıldız efekti. */

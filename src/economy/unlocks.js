@@ -1,3 +1,5 @@
+import { findUnit } from '../data/stages/index.js';
+
 // Ortak koşul sistemi: birim kilitleri, yükseltme kilitleri ve görev hedefleri aynı yapıyı kullanır.
 // Koşullar yalnızca artan değerlere bağlıdır; bu yüzden karşılanan bir koşul geri dönmez
 // (saniyelik gelir hariç; bu yüzden birim kilitlerinde kullanılmaz).
@@ -39,4 +41,9 @@ export function unlockProgress(state, cond, ctx) {
 }
 
 export const isMet = (state, cond, ctx) => unlockProgress(state, cond, ctx) >= 1;
-export const isUnlocked = (state, unit) => isMet(state, unit.unlock);
+/**
+ * Birim satın alınabilir mi: kendi koşulu VE bulunduğu aşamanın açılma koşulu sağlanmalı.
+ * (Örn. İlçe birimleri, toplam kazanç yetse bile İlçe açılmadan alınamaz.)
+ */
+export const isUnlocked = (state, unit, stage = findUnit(unit.id)?.stage) =>
+  isMet(state, unit.unlock) && (!stage || isMet(state, stage.unlock));
