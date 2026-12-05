@@ -66,4 +66,75 @@ describe('uygulama', () => {
     expect(r.querySelector('.hud__rate').textContent).toBe('+125.600 /sn');
     expect(r.querySelector('.produce__value-text').textContent).toBe('+6.281');
   });
+
+  describe('Köy birimleri', () => {
+    const row = (id) => root.querySelector(`[data-unit="${id}"]`);
+    const buyBtn = (id) => row(id).querySelector('.unit__buy');
+    const produce = () => root.querySelector('.produce');
+
+    it('6 birim satırı onaylanan sırada listelenir', () => {
+      const names = [...root.querySelectorAll('.unit__name')].map((n) => n.textContent);
+      expect(names).toEqual(['Irgatlar', 'Çiftçiler', 'Eşekler', 'Atlar', 'Öküz Arabaları', 'Köy Ağası']);
+    });
+
+    it('başlangıçta Irgatlar açık ama para yetmiyor; diğerleri kilitli', () => {
+      expect(row('irgat').classList.contains('is-poor')).toBe(true);
+      expect(buyBtn('irgat').disabled).toBe(true);
+      expect(row('irgat').querySelector('.unit__buy-cost').textContent).toBe('10');
+      for (const id of ['ciftci', 'esek', 'at', 'okuz', 'aga']) {
+        expect(row(id).classList.contains('is-locked')).toBe(true);
+      }
+      expect(row('ciftci').querySelector('.unit__desc').textContent).toBe('Toplam 60 kazançta açılır');
+      expect(row('aga').querySelector('.unit__desc').textContent).toBe('Toplam 500.000 kazançta açılır');
+    });
+
+    it('10 tıklamadan sonra Irgat alınabilir; alınca seviye ve saniyelik gelir güncellenir', () => {
+      for (let i = 0; i < 10; i++) produce().click();
+      expect(row('irgat').classList.contains('is-affordable')).toBe(true);
+      expect(buyBtn('irgat').disabled).toBe(false);
+      buyBtn('irgat').click();
+      expect(app.game.state.units.irgat).toBe(1);
+      expect(app.game.state.money).toBe(0);
+      expect(row('irgat').querySelector('.unit__level').textContent).toBe('Sv. 1');
+      expect(row('irgat').querySelector('.unit__income').textContent).toBe('+0,5 /sn');
+      expect(root.querySelector('.hud__rate').textContent).toBe('+0,5 /sn');
+      expect(row('irgat').querySelector('.unit__buy-cost').textContent).toBe('11,5');
+    });
+
+    it('toplam kazanç eşiğine gelince kilit açılır', () => {
+      app.game.state.totalEarned = 60;
+      app.render();
+      expect(row('ciftci').classList.contains('is-locked')).toBe(false);
+      expect(row('ciftci').querySelector('.unit__desc').textContent).toBe('Tarlalardan düzenli tarımsal üretim.');
+    });
+
+    it('satın alma miktarı seçici x10 / Maks fiyatlarını gösterir', () => {
+      const modeBtn = (m) => root.querySelector(`.buy-mode__btn[data-mode="${m}"]`);
+      expect(modeBtn('1').getAttribute('aria-pressed')).toBe('true');
+      modeBtn('10').click();
+      expect(modeBtn('10').getAttribute('aria-pressed')).toBe('true');
+      expect(modeBtn('1').getAttribute('aria-pressed')).toBe('false');
+      expect(row('irgat').querySelector('.unit__buy-count').textContent).toBe('x10');
+      expect(row('irgat').querySelector('.unit__buy-cost').textContent).toBe('203');
+
+      app.game.state.money = 100;
+      modeBtn('max').click();
+      expect(row('irgat').querySelector('.unit__buy-count').textContent).toBe('x6');
+      buyBtn('irgat').click();
+      expect(app.game.state.units.irgat).toBe(6);
+      expect(app.game.state.money).toBeGreaterThanOrEqual(0);
+    });
+
+    it('Köy Ağası doğrudan üretmediğini ve bonusunu gösterir', () => {
+      Object.assign(app.game.state, { totalEarned: 1e7, money: 0 });
+      app.game.state.units.aga = 2;
+      app.render();
+      expect(row('aga').querySelector('.unit__income').textContent).toBe('Doğrudan üretmez');
+      expect(row('aga').querySelector('.unit__effect').textContent).toBe('Tüm Köy +%20');
+    });
+
+    it('seviye yokken bonus, seviye başına değer olarak gösterilir', () => {
+      expect(row('irgat').querySelector('.unit__effect').textContent).toBe('Tıklama +%2 / seviye');
+    });
+  });
 });

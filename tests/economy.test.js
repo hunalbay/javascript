@@ -1,0 +1,200 @@
+import { describe, it, expect } from 'vitest';
+import { createInitialState } from '../src/core/state.js';
+import { createGame } from '../src/core/game.js';
+import { incomePerSecond, clickValue, computeModifiers } from '../src/economy/income.js';
+import { quoteBuy } from '../src/economy/purchase.js';
+import { isUnlocked, unlockProgress } from '../src/economy/unlocks.js';
+import { STAGES, findUnit } from '../src/data/stages/index.js';
+import { koy } from '../src/data/stages/koy.js';
+import { CONFIG } from '../src/data/config.js';
+
+const withUnits = (units, extra = {}) => {
+  const s = createInitialState(0);
+  Object.assign(s.units, units);
+  return Object.assign(s, extra);
+};
+
+describe('Köy aşama verisi', () => {
+  it('6 birim, onaylanan sırada', () => {
+    expect(koy.units.map((u) => u.name)).toEqual([
+      'Irgatlar',
+      'Çiftçiler',
+      'Eşekler',
+      'Atlar',
+      'Öküz Arabaları',
+      'Köy Ağası',
+    ]);
+  });
+
+  it('fiyatlar ve kilit eşikleri sırayla artar', () => {
+    for (let i = 1; i < koy.units.length; i++) {
+      expect(koy.units[i].baseCost).toBeGreaterThan(koy.units[i - 1].baseCost);
+    }
+  });
+
+  it('her birimin geçerli bir portresi var', async () => {
+    const { icons } = await import('../src/assets/icons/index.js');
+    for (const u of koy.units) expect(icons[u.icon]).toMatch(/^<svg/);
+  });
+
+  it('birim kimlikleri benzersiz ve bulunabilir', () => {
+    for (const s of STAGES) for (const u of s.units) expect(findUnit(u.id).unit).toBe(u);
+  });
+});
+
+describe('gelir hesabı', () => {
+  it('birim yokken 0', () => {
+    expect(incomePerSecond(createInitialState())).toBe(0);
+  });
+
+  it('doğrudan üretim: taban gelir × seviye', () => {
+    expect(incomePerSecond(withUnits({ irgat: 10 }))).toBeCloseTo(5);
+    expect(incomePerSecond(withUnits({ ciftci: 3 }))).toBeCloseTo(12);
+  });
+
+  it('dönüm noktası (25. seviye) geliri ikiye katlar', () => {
+    expect(incomePerSecond(withUnits({ irgat: 24 }))).toBeCloseTo(12);
+    expect(incomePerSecond(withUnits({ irgat: 25 }))).toBeCloseTo(25);
+  });
+
+  it('Öküz Arabaları yalnızca Çiftçileri seviye başına %2 artırır', () => {
+    const base = incomePerSecond(withUnits({ ciftci: 10, irgat: 10 }));
+    const boosted = incomePerSecond(withUnits({ ciftci: 10, irgat: 10, okuz: 5 }));
+    const okuzOwn = 1600 * 5;
+    // Çiftçi geliri 40 → 40 × 1,10 = 44; Irgat değişmez (5)
+    expect(boosted - okuzOwn).toBeCloseTo(44 + 5);
+    expect(base).toBeCloseTo(45);
+  });
+
+  it('Köy Ağası doğrudan üretmez, bütün Köy birimlerini seviye başına %10 artırır', () => {
+    expect(incomePerSecond(withUnits({ aga: 3 }))).toBe(0);
+    const base = incomePerSecond(withUnits({ irgat: 10, esek: 2 }));
+    expect(incomePerSecond(withUnits({ irgat: 10, esek: 2, aga: 3 }))).toBeCloseTo(base * 1.3);
+  });
+
+  it('bonuslar çarpımsal birleşir', () => {
+    // ciftci 10: 40 × (1 + 0,02·5) × (1 + 0,1·2) = 52,8 ; okuz 5: 8000 × 1,2 = 9600
+    expect(incomePerSecond(withUnits({ ciftci: 10, okuz: 5, aga: 2 }))).toBeCloseTo(52.8 + 9600);
+  });
+
+  it('aşama gelir çarpanı uygulanır', () => {
+    const stage = { ...koy, economy: { ...koy.economy, incomeMultiplier: 3 } };
+    expect(incomePerSecond(withUnits({ irgat: 10 }), CONFIG, [stage])).toBeCloseTo(15);
+  });
+});
+
+describe('tıklama değeri', () => {
+  it('Irgatlar tıklamayı seviye başına %2 artırır', () => {
+    const s = withUnits({ irgat: 10 }); // ips = 5
+    expect(computeModifiers(s).clickMultiplier).toBeCloseTo(1.2);
+    expect(clickValue(s)).toBeCloseTo((1 + 0.05 * 5) * 1.2);
+  });
+});
+
+describe('kilitler', () => {
+  it('Irgatlar her zaman açık, Çiftçiler toplam 60 kazançta açılır', () => {
+    const s = createInitialState();
+    expect(isUnlocked(s, findUnit('irgat').unit)).toBe(true);
+    expect(isUnlocked(s, findUnit('ciftci').unit)).toBe(false);
+    s.totalEarned = 30;
+    expect(unlockProgress(s, findUnit('ciftci').unit.unlock)).toBe(0.5);
+    s.totalEarned = 60;
+    expect(isUnlocked(s, findUnit('ciftci').unit)).toBe(true);
+  });
+
+  it('para harcansa bile açılan birim kilitlenmez (toplam kazanca bağlı)', () => {
+    const s = withUnits({}, { totalEarned: 1000, money: 0 });
+    expect(isUnlocked(s, findUnit('esek').unit)).toBe(true);
+  });
+
+  it('unitLevel koşulu', () => {
+    const s = withUnits({ irgat: 5 });
+    expect(unlockProgress(s, { type: 'unitLevel', unit: 'irgat', value: 10 })).toBe(0.5);
+  });
+});
+
+describe('satın alma', () => {
+  const rich = (money, units = {}) => createGame({ state: withUnits(units, { money, totalEarned: 1e12 }) });
+
+  it('x1: parayı düşer, seviyeyi artırır', () => {
+    const g = rich(100);
+    const r = g.buy('irgat', 1);
+    expect(r).toMatchObject({ ok: true, count: 1, cost: 10 });
+    expect(g.state.money).toBe(90);
+    expect(g.state.units.irgat).toBe(1);
+    expect(g.quote('irgat', 1).cost).toBeCloseTo(11.5);
+  });
+
+  it('x10 ve x100 toplu fiyatla alır', () => {
+    const g = rich(1e9);
+    const q = g.quote('ciftci', 10);
+    g.buy('ciftci', 10);
+    expect(g.state.units.ciftci).toBe(10);
+    expect(g.state.money).toBeCloseTo(1e9 - q.cost);
+    g.buy('irgat', 100);
+    expect(g.state.units.irgat).toBe(100);
+  });
+
+  it('Maks: paranın yettiği en fazla adedi alır', () => {
+    const g = rich(1000);
+    const r = g.buy('irgat', 'max');
+    expect(r.ok).toBe(true);
+    expect(g.state.money).toBeGreaterThanOrEqual(0);
+    expect(g.quote('irgat', 1).cost).toBeGreaterThan(g.state.money);
+  });
+
+  it('para yetmiyorsa hiçbir şey değişmez', () => {
+    const g = rich(50);
+    expect(g.buy('irgat', 10).ok).toBe(false);
+    expect(g.buy('ciftci', 1).ok).toBe(false);
+    expect(g.state.money).toBe(50);
+    expect(g.state.units).toMatchObject({ irgat: 0, ciftci: 0 });
+  });
+
+  it('Maks modunda para hiçbir şeye yetmiyorsa 1 adetin fiyatını gösterir, alım yapmaz', () => {
+    const q = quoteBuy(withUnits({}, { money: 5 }), 'irgat', 'max');
+    expect(q).toMatchObject({ count: 1, cost: 10, affordable: false });
+  });
+
+  it('kilitli birim satın alınamaz', () => {
+    const g = createGame({ state: withUnits({}, { money: 1e9, totalEarned: 0 }) });
+    const r = g.buy('aga', 1);
+    expect(r).toMatchObject({ ok: false, locked: true });
+    expect(g.state.money).toBe(1e9);
+  });
+
+  it('bakiye hiçbir alım dizisinde negatife düşmez', () => {
+    const g = rich(123456.789);
+    for (let i = 0; i < 500; i++) {
+      const id = ['irgat', 'ciftci', 'esek', 'at'][i % 4];
+      g.buy(id, ['max', 1, 10, 100][i % 4]);
+      expect(g.state.money).toBeGreaterThanOrEqual(0);
+    }
+  });
+
+  it('istatistikleri günceller ve olay gönderir', () => {
+    const g = rich(100);
+    const events = [];
+    g.subscribe((type, p) => events.push([type, p]));
+    g.buy('irgat', 1);
+    expect(g.state.stats).toMatchObject({ unitsBought: 1, spent: 10 });
+    expect(events).toContainEqual(['buy', { unitId: 'irgat', count: 1, cost: 10 }]);
+  });
+
+  it('satın alma modu değiştirilir, geçersiz mod reddedilir', () => {
+    const g = rich(0);
+    expect(g.setBuyMode(10)).toBe(true);
+    expect(g.buyMode).toBe(10);
+    expect(g.setBuyMode(7)).toBe(false);
+    expect(g.buyMode).toBe(10);
+    expect(() => g.quote('irgat', 7)).toThrow();
+  });
+
+  it('satın alma sonrası saniyelik gelir artar ve tick ile para birikir', () => {
+    const g = rich(10);
+    g.buy('irgat', 1);
+    expect(g.incomePerSecond()).toBeCloseTo(0.5);
+    g.tick(10);
+    expect(g.state.money).toBeCloseTo(5);
+  });
+});

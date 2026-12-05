@@ -1,16 +1,27 @@
+import { STAGES } from '../data/stages/index.js';
+
 // Oyunun kaydedilebilir durumu. Yalnızca düz veri içerir (fonksiyon yok),
 // böylece 4. adımda doğrudan JSON olarak kaydedilebilir.
 export const STATE_VERSION = 1;
 
 export function createInitialState(now = Date.now()) {
+  const units = {};
+  for (const stage of STAGES) for (const unit of stage.units) units[unit.id] = 0;
+
   return {
     version: STATE_VERSION,
     money: 0,
     totalEarned: 0,
+    units, // birim kimliği → seviye
     stats: {
       clicks: 0,
       clickEarned: 0,
       autoEarned: 0,
+      unitsBought: 0,
+      spent: 0,
+    },
+    settings: {
+      buyMode: 1, // 1 | 10 | 100 | 'max'
     },
     createdAt: now,
   };

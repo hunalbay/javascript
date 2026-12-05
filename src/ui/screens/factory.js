@@ -1,17 +1,46 @@
-import { tr } from '../../i18n/tr.js';
+import { h } from '../dom.js';
+import { getStage } from '../../data/stages/index.js';
+import { getUnitViews } from '../../core/selectors.js';
 import { createProduceButton } from '../components/produceButton.js';
-import { createEmptyState } from '../components/emptyState.js';
+import { createBuyModeToggle } from '../components/buyModeToggle.js';
+import { createUnitRow } from '../components/unitRow.js';
 import { screenHeader } from './index.js';
 
-export function createFactoryScreen({ onProduce }) {
-  const t = tr.screens.factory;
+// Fabrika ekranı: aşama başlığı, Üretim Yap, satın alma miktarı ve birim listesi.
+export function createFactoryScreen({ game, stageId, onProduce, onBuy }) {
+  const stage = getStage(stageId);
   const produce = createProduceButton({ onProduce });
 
-  const nodes = [
-    screenHeader(t.title, t.subtitle),
-    produce.el,
-    createEmptyState({ icon: 'factory', text: t.unitsSoon }),
-  ];
+  const toggle = createBuyModeToggle({
+    modes: game.config.buyModes,
+    current: game.buyMode,
+    onChange: (mode) => {
+      game.setBuyMode(mode);
+      toggle.sync(game.buyMode);
+      update();
+    },
+  });
 
-  return { nodes, produce };
+  const rows = new Map();
+  for (const view of getUnitViews(game, stageId)) {
+    rows.set(
+      view.id,
+      createUnitRow(view, {
+        onBuy: (unitId) => {
+          const result = onBuy(unitId);
+          if (result?.ok) rows.get(unitId).pulse();
+        },
+      }),
+    );
+  }
+
+  const list = h('div', { class: 'unit-list' }, [...rows.values()].map((r) => r.el));
+
+  const nodes = [screenHeader(stage.name, stage.subtitle), produce.el, toggle.el, list];
+
+  function update() {
+    for (const view of getUnitViews(game, stageId)) rows.get(view.id).update(view);
+  }
+
+  return { nodes, produce, toggle, rows, update };
 }
