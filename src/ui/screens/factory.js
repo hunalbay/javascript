@@ -46,7 +46,9 @@ export function createFactoryScreen({ game, onProduce, onBuy, onClaimQuest, onOp
       const row = createUnitRow(view, {
         onBuy: (unitId) => {
           const result = onBuy(unitId);
-          if (result?.ok) rows.get(unitId).pulse();
+          if (!result?.ok) return;
+          rows.get(unitId).pulse();
+          if (result.newStars > 0) rows.get(unitId).starBurst();
         },
         onIncident: () => onIncident?.(),
       });

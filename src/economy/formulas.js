@@ -33,11 +33,16 @@ export function maxAffordable(baseCost, growth, level, money) {
   return k;
 }
 
-// Ulaşılan dönüm noktası sayısına göre gelir çarpanı (ör. 25 ve 50 → ×4).
-export function milestoneMultiplier(level, milestones) {
+// Ulaşılan dönüm noktası sayısı (birimin yıldızları).
+export function milestonesReached(level, milestones) {
   let reached = 0;
   for (const m of milestones.levels) if (level >= m) reached += 1;
-  return milestones.multiplier ** reached;
+  return reached;
+}
+
+// Ulaşılan dönüm noktası sayısına göre gelir çarpanı (ör. 25 ve 50 → ×4).
+export function milestoneMultiplier(level, milestones) {
+  return milestones.multiplier ** milestonesReached(level, milestones);
 }
 
 // Bir sonraki dönüm noktası ve ona doğru ilerleme (0–1). Hepsi aşıldıysa null.
