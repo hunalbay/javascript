@@ -9,7 +9,7 @@ export const ROADMAP = [
     unlock: {
       type: 'all',
       of: [
-        { type: 'totalEarned', value: 1.6e27 },
+        { type: 'totalEarned', value: 6.5e26 },
         { type: 'unitLevel', unit: 'ajans', value: 1 },
       ],
     },

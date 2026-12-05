@@ -1,5 +1,5 @@
 import { getStage, findUnit } from '../data/stages/index.js';
-import { computeModifiers, unitIncome } from '../economy/income.js';
+import { computeModifiers, isClickCapped, unitIncome } from '../economy/income.js';
 import { nextMilestone } from '../economy/formulas.js';
 import { isUnlocked, unlockProgress } from '../economy/unlocks.js';
 import { UPGRADES } from '../data/upgrades/index.js';
@@ -13,6 +13,7 @@ export function getUnitViews(game, stageId) {
   const { state, config } = game;
   const stage = getStage(stageId);
   const mods = computeModifiers(state);
+  const clickCapped = isClickCapped(state, config, game.baseIncomePerSecond());
 
   return stage.units.map((unit) => {
     const level = state.units[unit.id] ?? 0;
@@ -23,6 +24,7 @@ export function getUnitViews(game, stageId) {
       value: e.perLevel * level,
       perLevel: e.perLevel,
       targetName: e.target ? findUnit(e.target)?.unit.name : stage.name,
+      capped: e.type === 'clickBoost' && clickCapped,
     }));
     const active = state.incidents?.active;
     return {

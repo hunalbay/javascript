@@ -13,5 +13,5 @@ export const ilQuests = [
   { id: 'il-10kn', title: 'On kentilyon', goal: { type: 'totalEarned', value: 1e19 }, reward: { money: 1e18, gems: 5 } },
   { id: 'il-santral', title: 'Işıklar yandı', goal: { type: 'unitLevel', unit: 'santral', value: 1 }, reward: { money: 2e18, gems: 5 } },
   { id: 'il-sp', title: 'Yüz kentilyon', goal: { type: 'totalEarned', value: 1e20 }, reward: { money: 1e19, gems: 5 } },
-  { id: 'il-vali', title: 'Vali bey', goal: { type: 'unitLevel', unit: 'vali', value: 1 }, reward: { money: 5e20, gems: 10 } },
+  { id: 'il-vali', title: 'Vali bey', goal: { type: 'unitLevel', unit: 'vali', value: 1 }, reward: { money: 3e19, gems: 10 } },
 ];

@@ -198,3 +198,54 @@ describe('satın alma', () => {
     expect(g.state.money).toBeCloseTo(5);
   });
 });
+
+describe('tıklama üst sınırı', () => {
+  it('bir tıklama en fazla taban × çarpan + 1 saniyelik gelir kazandırır', async () => {
+    const { createInitialState } = await import('../src/core/state.js');
+    const { clickValue, isClickCapped, incomePerSecond, computeModifiers } = await import('../src/economy/income.js');
+    const { CONFIG } = await import('../src/data/config.js');
+    const s = createInitialState(0);
+    s.totalEarned = 1e30;
+    Object.assign(s.units, { aga: 1, kaymakam: 1, irgat: 600, cirak: 600, ciftci: 50 });
+    const ips = incomePerSecond(s);
+    const mult = computeModifiers(s).clickMultiplier;
+    expect((CONFIG.click.base + CONFIG.click.incomeShare * ips) * mult).toBeGreaterThan(ips); // sınırsız olsa aşardı
+    expect(clickValue(s)).toBeCloseTo(CONFIG.click.base * mult + CONFIG.click.maxIncomeSeconds * ips, 6);
+    expect(isClickCapped(s)).toBe(true);
+  });
+
+  it('yeni oyunda (gelir yokken) tıklama sınırda sayılmaz ve taban değeri verir', async () => {
+    const { createInitialState } = await import('../src/core/state.js');
+    const { clickValue, isClickCapped } = await import('../src/economy/income.js');
+    const s = createInitialState(0);
+    expect(isClickCapped(s)).toBe(false);
+    expect(clickValue(s)).toBe(1);
+  });
+
+  it('sınır kapatılırsa (maxIncomeSeconds yok) eski formül geçerlidir', async () => {
+    const { createInitialState } = await import('../src/core/state.js');
+    const { clickValue, incomePerSecond, computeModifiers } = await import('../src/economy/income.js');
+    const { CONFIG } = await import('../src/data/config.js');
+    const s = createInitialState(0);
+    Object.assign(s.units, { irgat: 300 });
+    const config = { ...CONFIG, click: { base: 1, incomeShare: 0.05 } };
+    const ips = incomePerSecond(s);
+    expect(clickValue(s, config, ips)).toBeCloseTo((1 + 0.05 * ips) * computeModifiers(s).clickMultiplier, 6);
+  });
+});
+
+describe('tıklama sınırı arayüzde', () => {
+  it('sınıra ulaşınca tıklama bonusunda "sınırda" yazar', async () => {
+    const { createInitialState } = await import('../src/core/state.js');
+    const { createGame } = await import('../src/core/game.js');
+    const { createApp } = await import('../src/ui/app.js');
+    const s = createInitialState(0);
+    s.totalEarned = 1e30;
+    Object.assign(s.units, { aga: 1, kaymakam: 1, irgat: 600, cirak: 600, ciftci: 50 });
+    document.body.innerHTML = '<div id="app"></div>';
+    createApp(document.getElementById('app'), { game: createGame({ state: s }), autoStart: false });
+    const fx = document.querySelector('[data-unit="irgat"] .unit__effect');
+    expect(fx.textContent).toContain('sınırda');
+    expect(fx.classList.contains('is-capped')).toBe(true);
+  });
+});

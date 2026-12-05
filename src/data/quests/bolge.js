@@ -12,6 +12,6 @@ export const bolgeQuests = [
   { id: 'b-muhendis50', title: 'Baş mühendis', goal: { type: 'unitLevel', unit: 'muhendis', value: 50 }, reward: { money: 1e24, gems: 3 } },
   { id: 'b-10sp', title: 'On septilyon', goal: { type: 'totalEarned', value: 1e25 }, reward: { money: 1e24, gems: 5 } },
   { id: 'b-konteyner', title: 'Gemi yanaştı', goal: { type: 'unitLevel', unit: 'konteyner', value: 1 }, reward: { money: 2e24, gems: 5 } },
-  { id: 'b-ok', title: 'İlk oktilyon', goal: { type: 'totalEarned', value: 1e27 }, reward: { money: 1e26, gems: 5 } },
-  { id: 'b-ajans', title: 'Kalkınma hamlesi', goal: { type: 'unitLevel', unit: 'ajans', value: 1 }, reward: { money: 1e27, gems: 10 } },
+  { id: 'b-100sp', title: 'Yüz septilyon', goal: { type: 'totalEarned', value: 1e26 }, reward: { money: 5e24, gems: 5 } },
+  { id: 'b-ajans', title: 'Kalkınma hamlesi', goal: { type: 'unitLevel', unit: 'ajans', value: 1 }, reward: { money: 1e25, gems: 10 } },
 ];

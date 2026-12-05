@@ -8,7 +8,7 @@ export const bolge = {
   unlock: {
     type: 'all',
     of: [
-      { type: 'totalEarned', value: 2e21 },
+      { type: 'totalEarned', value: 1.2e21 },
       { type: 'unitLevel', unit: 'vali', value: 1 },
     ],
   },
@@ -46,7 +46,7 @@ export const bolge = {
       icon: 'otomobil',
       baseCost: 8e20,
       baseIncome: 3.8e17,
-      unlock: { type: 'totalEarned', value: 1e24 },
+      unlock: { type: 'totalEarned', value: 2e23 },
       incident: { title: 'Robot kol arızalandı!', action: 'Onar', effect: 'robot' },
     },
     {
@@ -56,7 +56,7 @@ export const bolge = {
       icon: 'tren',
       baseCost: 1.3e22,
       baseIncome: 3e18,
-      unlock: { type: 'totalEarned', value: 2e25 },
+      unlock: { type: 'totalEarned', value: 3e24 },
       incident: { title: 'Raylar kaydı!', action: 'Düzelt', effect: 'rail' },
     },
     {
@@ -67,7 +67,7 @@ export const bolge = {
       baseCost: 2e23,
       baseIncome: 2.4e19,
       effects: [{ type: 'groupBoost', target: 'kamyon', perLevel: 0.05 }],
-      unlock: { type: 'totalEarned', value: 2.5e26 },
+      unlock: { type: 'totalEarned', value: 4e25 },
       incident: { title: 'Vinç sıkıştı!', action: 'Kurtar', effect: 'crane' },
     },
     {
@@ -75,11 +75,11 @@ export const bolge = {
       name: 'Kalkınma Ajansı',
       desc: 'Doğrudan üretmez; bütün Bölge birimlerini güçlendirir.',
       icon: 'ajans',
-      baseCost: 1e25,
+      baseCost: 2.5e25,
       costGrowth: 1.6,
       baseIncome: 0,
       effects: [{ type: 'stageBoost', perLevel: 0.1 }],
-      unlock: { type: 'totalEarned', value: 8e26 },
+      unlock: { type: 'totalEarned', value: 2.5e26 },
     },
   ],
 };

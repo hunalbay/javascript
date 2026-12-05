@@ -56,7 +56,7 @@ export const il = {
       icon: 'kamyon',
       baseCost: 2e17,
       baseIncome: 5e13,
-      unlock: { type: 'totalEarned', value: 5e19 },
+      unlock: { type: 'totalEarned', value: 1.5e19 },
       incident: { title: 'Lastik patladı!', action: 'Değiştir', effect: 'tire' },
     },
     {
@@ -67,7 +67,7 @@ export const il = {
       baseCost: 3.2e18,
       baseIncome: 4e14,
       effects: [{ type: 'groupBoost', target: 'degirmen', perLevel: 0.05 }],
-      unlock: { type: 'totalEarned', value: 5e20 },
+      unlock: { type: 'totalEarned', value: 1.5e20 },
       incident: { title: 'Elektrik kesildi!', action: 'Şalteri kaldır', effect: 'power' },
     },
     {
@@ -79,7 +79,7 @@ export const il = {
       costGrowth: 1.6,
       baseIncome: 0,
       effects: [{ type: 'stageBoost', perLevel: 0.1 }],
-      unlock: { type: 'totalEarned', value: 1e21 },
+      unlock: { type: 'totalEarned', value: 6e20 },
     },
   ],
 };

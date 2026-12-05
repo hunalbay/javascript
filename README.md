@@ -92,8 +92,8 @@ aşamalar `roadmap.js` içinde tanımlıdır; koşulu sağlanınca "yakında" ol
 |---|---|
 | İlçe | Toplam 50 Mr kazanç + Köy Ağası 1. seviye |
 | İl | Toplam 10 Kt kazanç + Kaymakam 1. seviye |
-| Bölge | Toplam 2 Sk kazanç + Vali 1. seviye |
-| Ülke | Toplam 1,6 Ok kazanç + Kalkınma Ajansı 1. seviye |
+| Bölge | Toplam 1,2 Sk kazanç + Vali 1. seviye |
+| Ülke | Toplam 650 Sp kazanç + Kalkınma Ajansı 1. seviye |
 | Dünya | Toplam 1 Ds kazanç (taslak) |
 
 ## Denge ve tempo
@@ -135,7 +135,7 @@ Traktörler Köy'deki Çiftçileri, "Köy Yolu" yükseltmesi bütün Köy'ü gü
 |---|---|---|---|
 | Örnek oyuncu (3 tık/sn) | 9. gün 20:00 | 5 gün | 260 dk |
 | Örnek oyuncu, hızlı (5 tık/sn) | 8. gün 20:00 | ~4,3 gün | 230 dk |
-| Örnek oyuncu, yavaş (2 tık/sn) | 10. gün 20:00 | ~5,5 gün | 290 dk |
+| Örnek oyuncu, yavaş (2 tık/sn) | 10. gün 08:00 | ~5 gün | 270 dk |
 
 İl'de her gün yeni bir birim gelir: 5. gün Tekstil, 6. gün Konserve, 7. gün Kamyonlar, 8. gün Santral,
 9. gün akşam Vali ve Bölge. Ana ayarlar: birimlerin açılma eşikleri ve Vali'nin fiyatı (`il.js`),
@@ -148,17 +148,22 @@ Bölge için ölçülen (`npm run balance -- ref ulke`):
 | Oyuncu | Ülke açılışı | Bölge süresi | Toplam aktif oyun |
 |---|---|---|---|
 | Örnek oyuncu (3 tık/sn) | 16. gün 20:06 | 7 gün | 476 dk |
-| Örnek oyuncu, hızlı (5 tık/sn) | 13. gün 13:00 | ~4,7 gün | 370 dk |
-| Örnek oyuncu, yavaş (2 tık/sn) | 19. gün 08:00 | ~8,5 gün | 540 dk |
+| Örnek oyuncu, hızlı (5 tık/sn) | 14. gün 20:00 | 6 gün | 410 dk |
+| Örnek oyuncu, yavaş (2 tık/sn) | 17. gün 20:00 | ~7,5 gün | 500 dk |
 
-Bölge'de birimler: 10. gün Çelik, 11. gün Otomobil, 12. gün Trenler, 14. gün Liman, 16. gün akşam
-Kalkınma Ajansı ve Ülke. Konteyner Limanı İl'deki Kamyonları, "Sanayi Sitesi" yükseltmesi bütün İl'i
+Bölge'de birimler: 10. gün Çelik, 11. gün Otomobil, 12. gün Trenler, 14. gün Liman, 15. gün akşam
+Kalkınma Ajansı, 16. gün akşam Ülke. Konteyner Limanı İl'deki Kamyonları, "Sanayi Sitesi" yükseltmesi bütün İl'i
 güçlendirir.
 
-**Bilinen denge konusu — tıklama payı:** Her aşamanın ilk birimi (Irgat, Çırak, İşçi, Mühendis) tıklama
-gelirini artırır ve bu bonuslar birikir. Bölge'ye gelindiğinde bir tıklama ~4 saniyelik gelire eşittir ve
-kazancın yaklaşık yarısı tıklamadan gelir. Bu yüzden hızlı tıklayan oyuncu ileri aşamalarda belirgin
-şekilde öne geçer (Bölge'de ~2 gün). Ülke aşamasından önce ele alınacak.
+**Tıklama üst sınırı:** Her aşamanın ilk birimi (Irgat, Çırak, İşçi, Mühendis) tıklama gelirini artırır ve
+bu bonuslar birikir. Sınır olmasa Bölge'de bir tıklama ~4, Ülke'de ~12 saniyelik gelire eşit olurdu ve hızlı
+(veya otomatik) tıklayan oyuncu günler önce biterdi. Bu yüzden bir tıklama en fazla
+`taban × tıklama çarpanı + 1 saniyelik gelir` kazandırır (`config.js` → `click.maxIncomeSeconds`).
+Köy ve İlçe sınırın altında kalır; İl'den itibaren tıklama sınırdadır ve birim satırında "sınırda" yazar.
+Bu nedenle İl ve Bölge'deki tıklama yükseltmeleri (Sendika, Ar-Ge) aşama çarpanı verir.
+Ölçülen kazanç dağılımı (Ülke açılırken): çevrimdışı %62, tıklama %21, otomatik %7, görev %8, haşere %2.
+Görev ödülleri, sıradaki aşamanın eşiğinin %5'ini geçemez (`tests/stages.test.js`): büyük bir ödül aşamayı
+tek başına açmasın.
 
 Ana ayarlar: Köy fiyat artışı %20 (`koy.js` → `economy.costGrowth`), İlçe eşiği 50 Mr + Köy Ağası
 (`roadmap.js`). `tests/balance.test.js` (Köy), `tests/ilce.test.js` (İlçe) ve `tests/il.test.js` (İl) ve `tests/bolge.test.js` (Bölge) bu tempoyu korur: değerler değişip tempo bozulursa test kırılır.

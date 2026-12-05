@@ -6,6 +6,10 @@ export const CONFIG = Object.freeze({
     base: 1,
     // Tıklama, saniyelik otomatik gelirin bu oranı kadar ek kazanç verir (0.05 = %5)
     incomeShare: 0.05,
+    // Üst sınır: bir tıklama, taban kazanç × tıklama çarpanı + en fazla bu kadar saniyelik gelir kazandırır.
+    // Tıklama bonusları aşamalar boyunca birikir; sınır olmasa hızlı tıklayan (veya otomatik tıklayan)
+    // oyuncu ileri aşamalarda örnek oyuncudan günler önce biterdi.
+    maxIncomeSeconds: 1,
   }),
   // Dönüm noktaları: bir birim bu seviyelere ulaştığında geliri çarpanla katlanır.
   milestones: Object.freeze({
