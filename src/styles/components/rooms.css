@@ -1,0 +1,231 @@
+/* ——— Atölye paneli: sahnesi olan birimler (şimdilik Köy) ———
+   Düzen: üstte hareketli sahne (ad etiketi sol üstte biner), altında gelir şeridi;
+   satın al düğmesi sahnenin sağ alt köşesine biner. */
+.unit.unit--room {
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'room room'
+    'stats buy';
+  row-gap: 0;
+  column-gap: var(--space-2);
+  padding: 0 var(--space-2) calc(var(--space-2) + 6px);
+}
+
+.unit__room {
+  grid-area: room;
+  position: relative;
+  height: 96px;
+  margin: 0 calc(-1 * var(--space-2));
+  overflow: hidden;
+  border-bottom: 2px solid var(--c-outline);
+}
+
+.unit__room > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* Ad etiketi: yeşil kurdele, içinde yıldız, ad ve seviye */
+.unit__tag {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: calc(100% - 12px);
+  padding: 3px 10px 3px 4px;
+  background: linear-gradient(180deg, #5fd16a, var(--c-green-deep, #2f9a43));
+  border: 2px solid var(--c-outline);
+  border-radius: var(--radius-md);
+  box-shadow: 0 2px 0 var(--c-outline);
+}
+
+.unit--room .unit__name {
+  margin: 0;
+  font-size: var(--fs-md);
+  line-height: 1.1;
+  color: #fff;
+  text-shadow: 0 1px 0 var(--c-outline);
+  -webkit-line-clamp: 1;
+}
+
+.unit--room .unit__tag .unit__level {
+  flex: 0 0 auto;
+  padding: 1px 6px;
+  font-size: var(--fs-xs);
+  font-weight: 800;
+  color: var(--c-text);
+  background: rgb(0 0 0 / 0.35);
+  border-radius: var(--radius-pill);
+}
+
+.unit--room .unit__stars {
+  position: static;
+  flex: 0 0 auto;
+}
+
+/* Kilit koşulu: sahnenin altında koyu şerit */
+.unit--room .unit__desc {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  margin: 0;
+  padding: 4px 8px;
+  font-size: var(--fs-xs);
+  color: var(--c-text);
+  background: rgb(14 20 38 / 0.78);
+  -webkit-line-clamp: 2;
+}
+
+.unit--room:not(.is-locked) .unit__desc {
+  display: none;
+}
+
+.unit--room .unit__stats {
+  padding-top: 6px;
+  align-self: center;
+}
+
+.unit--room .unit__buy,
+.unit--room .unit__lock {
+  margin-top: -30px;
+  position: relative;
+  z-index: 1;
+}
+
+.unit--room .unit__lock {
+  padding: 6px 4px;
+  background: rgb(14 20 38 / 0.85);
+  border: 2px solid var(--c-outline);
+  border-radius: var(--radius-md);
+}
+
+.unit--room.is-locked .unit__room > svg {
+  filter: grayscale(1) brightness(0.55);
+}
+
+.unit--room.is-locked .unit__tag {
+  background: linear-gradient(180deg, #6b7488, #4a5266);
+}
+
+/* Olay: sahne kırmızıya boyanır (dokunma düğmesi satırın üstünde ayrıca durur) */
+.unit--room.is-incident .unit__room > svg {
+  filter: sepia(0.6) saturate(2.4) hue-rotate(-30deg) brightness(0.8);
+}
+
+/* ——— Panel animasyonları ——— */
+.room-swing {
+  animation: room-swing 1.1s ease-in-out infinite;
+}
+
+.room-walk {
+  animation: room-walk 8s linear infinite;
+}
+
+.room-sway {
+  animation: room-sway 2.6s ease-in-out infinite;
+  transform-origin: 0 0;
+}
+
+.room-trot {
+  animation: room-trot 0.5s ease-in-out infinite;
+}
+
+.room-graze {
+  animation: room-graze 3.2s ease-in-out infinite;
+}
+
+.room-glint {
+  animation: room-glint 1.8s ease-in-out infinite;
+}
+
+@keyframes room-swing {
+  0%,
+  100% {
+    transform: rotate(-24deg);
+  }
+  50% {
+    transform: rotate(14deg);
+  }
+}
+
+/* Git, dön, geri gel: grubun transform-origin'i ortasında olmalı */
+@keyframes room-walk {
+  0% {
+    transform: translateX(0) scaleX(1);
+  }
+  46% {
+    transform: translateX(var(--walk, 40px)) scaleX(1);
+  }
+  50% {
+    transform: translateX(var(--walk, 40px)) scaleX(-1);
+  }
+  96% {
+    transform: translateX(0) scaleX(-1);
+  }
+  100% {
+    transform: translateX(0) scaleX(1);
+  }
+}
+
+@keyframes room-sway {
+  0%,
+  100% {
+    transform: rotate(-5deg);
+  }
+  50% {
+    transform: rotate(6deg);
+  }
+}
+
+@keyframes room-trot {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-1.6px);
+  }
+}
+
+@keyframes room-graze {
+  0%,
+  60%,
+  100% {
+    transform: rotate(0);
+  }
+  75% {
+    transform: rotate(-8deg);
+  }
+}
+
+@keyframes room-glint {
+  0%,
+  100% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.unit--room.is-locked .unit__tag .unit__level {
+  display: none;
+}
+
+/* Sıradaki eşik etiketi panelde sağ üstte (sağ alt köşeyi satın al düğmesi kapatır) */
+.unit__room .unit__milestone-label {
+  top: 8px;
+  right: 8px;
+  bottom: auto;
+}
+
+.unit--room.is-locked .unit__milestone-label {
+  display: none;
+}

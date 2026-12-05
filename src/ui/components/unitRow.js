@@ -5,6 +5,7 @@ import { fill } from '../../i18n/format.js';
 import { formatMoney, formatRate, formatNumber } from '../../economy/numbers.js';
 import { conditionText } from '../conditionText.js';
 import { incidentArt } from '../../assets/incidents/index.js';
+import { roomArt } from '../../assets/rooms/index.js';
 
 const STAR_SVG =
   '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 6 6.5.8-4.8 4.5 1.2 6.5L12 17.3l-5.8 3.1 1.2-6.5L2.6 9.4l6.5-.8z" fill="#ffd13d" stroke="#1b2440" stroke-width="1.8" stroke-linejoin="round"/></svg>';
@@ -54,7 +55,7 @@ export function createUnitRow(view, { onBuy, onIncident = () => null }) {
   ]);
 
   const milestoneFill = h('span', { class: 'unit__milestone-fill' });
-  const milestone = h('div', { class: 'unit__milestone' }, [milestoneFill, nextLabel]);
+  const milestone = h('div', { class: 'unit__milestone' }, [milestoneFill]);
 
   // Olay katmanı: satırın tamamını kaplayan büyük dokunma düğmesi
   const incTitle = h('strong', { class: 'incident__title' });
@@ -79,15 +80,27 @@ export function createUnitRow(view, { onBuy, onIncident = () => null }) {
     }
   });
 
-  const el = h('article', { class: 'unit', dataset: { unit: unit.id } }, [
-    h('div', { class: 'unit__portrait', html: icons[unit.icon] ?? icons.factory }, [stars]),
-    h('div', { class: 'unit__info' }, [name, desc]),
-    h('div', { class: 'unit__stats' }, [level, income, effect]),
-    buyBtn,
-    lockBox,
-    milestone,
-    incident,
-  ]);
+  // Atölye paneli varsa: üstte hareketli sahne + ad etiketi; yoksa portreli satır
+  const room = roomArt[unit.id];
+  if (!room) milestone.append(nextLabel);
+  const el = room
+    ? h('article', { class: 'unit unit--room', dataset: { unit: unit.id } }, [
+        h('div', { class: 'unit__room', html: room }, [h('div', { class: 'unit__tag' }, [stars, name, level]), nextLabel, desc]),
+        h('div', { class: 'unit__stats' }, [income, effect]),
+        buyBtn,
+        lockBox,
+        milestone,
+        incident,
+      ])
+    : h('article', { class: 'unit', dataset: { unit: unit.id } }, [
+        h('div', { class: 'unit__portrait', html: icons[unit.icon] ?? icons.factory }, [stars]),
+        h('div', { class: 'unit__info' }, [name, desc]),
+        h('div', { class: 'unit__stats' }, [level, income, effect]),
+        buyBtn,
+        lockBox,
+        milestone,
+        incident,
+      ]);
   let incidentEffect = null;
 
   function updateIncident(inc) {
