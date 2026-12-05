@@ -99,7 +99,7 @@ describe('Daha Fazla ekranı', () => {
     expect(code.startsWith('FT1:')).toBe(true);
 
     page.app.game.state.units.irgat = 0;
-    more().querySelector('textarea:not([readonly])').value = code;
+    more().querySelector('.card:not(.gift) textarea:not([readonly])').value = code;
     btn('Yükle').click();
     expect(page.app.game.state.units.irgat).toBe(7);
     expect(more().textContent).toContain('Kayıt yüklendi');
@@ -108,7 +108,7 @@ describe('Daha Fazla ekranı', () => {
 
   it('geçersiz kod hata mesajı gösterir, ilerlemeyi bozmaz', () => {
     page.app.game.state.money = 500;
-    more().querySelector('textarea:not([readonly])').value = 'yanlış kod';
+    more().querySelector('.card:not(.gift) textarea:not([readonly])').value = 'yanlış kod';
     btn('Yükle').click();
     expect(more().querySelector('.card__feedback.is-error').textContent).toBe('Kayıt kodu tanınmadı');
     expect(page.app.game.state.money).toBe(500);
@@ -125,14 +125,18 @@ describe('Daha Fazla ekranı', () => {
     btn('Sıfırla').click();
     modal = page.root.querySelector('.modal');
     [...modal.querySelectorAll('button')].find((b) => b.textContent === 'Evet, sıfırla').click();
-    expect(page.app.game.state).toEqual({ ...createInitialState(50_000) });
+    // Sıfırlama yeni bir oyuncu kodu üretir; geri kalan her şey başlangıç durumudur
+    const { player, ...rest } = page.app.game.state;
+    const { player: _p, ...fresh } = createInitialState(50_000);
+    expect(rest).toEqual(fresh);
+    expect(player.id).toMatch(/^[2-9A-HJ-NP-Z]{4}-[2-9A-HJ-NP-Z]{4}$/);
     expect(page.root.querySelector('.hud__pill--money .hud__value').textContent).toBe('0');
   });
 
   it('içe aktarılan kayıttaki satın alma modu seçiciye yansır', () => {
     const s = createInitialState(0);
     s.settings.buyMode = 100;
-    more().querySelector('textarea:not([readonly])').value = exportSave(s);
+    more().querySelector('.card:not(.gift) textarea:not([readonly])').value = exportSave(s);
     btn('Yükle').click();
     expect(page.root.querySelector('.buy-mode__btn[data-mode="100"]').getAttribute('aria-pressed')).toBe('true');
   });

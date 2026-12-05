@@ -54,8 +54,9 @@ tests/                  Vitest testleri
 | 6 | Köy sahnesi, animasyonlar, aşama geçişi | ✅ |
 | 7 | Haşereler ve olaylar | ✅ |
 | 8 | Elmas marketi (Kâhya dahil) | ✅ |
-| 9 | Köy dengesi: örnek oyuncuya göre 1 gün | ⏳ |
-| 10 | Test ve cilalama | ⏳ |
+| 9 | Hediye ve yönetici kodları | ✅ |
+| 10 | Köy dengesi: örnek oyuncuya göre 1 gün | ⏳ |
+| 11 | Test ve cilalama | ⏳ |
 
 ## Yeni aşama eklemek
 
@@ -128,6 +129,29 @@ Market, Daha Fazla sekmesinin en üstündedir; üstteki elmas göstergesine doku
 | Bereket | 30 / 50 / 80 / 130 / 200 | Bütün gelir +%10 her seviye (kalıcı, 5 seviye) |
 
 Fiyatlar ve etkiler `src/data/shop/index.js` içindedir. Süreli etkilerin kalan süresi sahnenin sağ üstünde görünür.
+
+## Hediye ve yönetici kodları
+
+Sunucu olmadığı için elmas uzaktan gönderilemez; bunun yerine **imzalı kodlar** kullanılır.
+
+- Her oyuncunun bir **oyuncu kodu** vardır (ör. `K7Q2-9XMP`), Daha Fazla → Hediye kodu kartında görünür.
+- Yönetici, `admin.html` sayfasında oyuncu kodu ve elmas miktarı girip **hediye kodu** üretir
+  (`FTH1.` ile başlar). Oyuncu kodu Hediye kodu alanına yapıştırır.
+- **Yönetici kodu** kullanılan cihazda elmas sınırsız olur (∞ görünür, harcama azaltmaz).
+- Kodlar ECDSA P-256 ile imzalanır. Oyun yalnızca **açık** anahtarı bilir (`src/data/giftKey.js`);
+  **gizli** anahtar yalnızca yöneticinin tarayıcısında durur ve depoya asla konmaz.
+- Kod yalnızca üretildiği oyuncu kodunda ve bir kez çalışır; miktarı değiştirilmiş kod reddedilir.
+
+### Kurulum (bir kez)
+1. `admin.html` sayfasını aç → **Yeni anahtar oluştur**.
+2. **Gizli anahtarı yedekle** ile dosyayı indir ve güvenli bir yerde sakla.
+3. Görünen **açık anahtarı** `src/data/giftKey.js` içindeki `GIFT_PUBLIC_KEY` değerine yapıştır ve oyunu yeniden yayınla.
+
+### Sınırlar
+- Gizli anahtar kaybolursa yeni anahtar gerekir (oyun güncellenir, eski kodlar geçersiz olur).
+- Gizli anahtar başkasının eline geçerse o kişi de kod üretebilir.
+- Oyuncu kaydını sıfırlarsa oyuncu kodu değişir.
+- Kayıt tarayıcıda olduğu için teknik bilgisi olan biri kendi kaydını yine elle değiştirebilir. Kesin çözüm sunucudur.
 
 ## Reklam düğmesi (TEST SİMÜLASYONU)
 

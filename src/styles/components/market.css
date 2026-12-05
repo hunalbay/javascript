@@ -189,3 +189,30 @@
   width: 20px;
   height: 20px;
 }
+
+/* ——— Hediye kodu ——— */
+.gift__player {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.gift__label {
+  font-size: var(--fs-sm);
+  color: var(--c-text-dim);
+}
+
+.gift__id {
+  padding: 4px 10px;
+  font-family: ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  font-size: var(--fs-md);
+  font-weight: 800;
+  letter-spacing: 1px;
+  color: var(--c-gold);
+  background: var(--c-bg-deep);
+  border: 2px solid var(--c-outline);
+  border-radius: var(--radius-sm);
+  user-select: all;
+}

@@ -1,4 +1,5 @@
 import { STAGES } from '../data/stages/index.js';
+import { createPlayerId } from '../systems/giftCodes.js';
 
 // Oyunun kaydedilebilir durumu. Yalnızca düz veri içerir (fonksiyon yok),
 // böylece 4. adımda doğrudan JSON olarak kaydedilebilir.
@@ -10,6 +11,9 @@ export function createInitialState(now = Date.now()) {
 
   return {
     version: STATE_VERSION,
+    player: { id: createPlayerId() }, // oyuncu kodu (hediye kodları bu koda bağlanır)
+    gifts: { redeemed: [] }, // kullanılmış hediye/yönetici kodlarının tekil kimlikleri
+    admin: { infiniteGems: false }, // yönetici kodu ile açılır: elmas harcanınca azalmaz
     money: 0,
     totalEarned: 0,
     gems: 0, // elmas (oyun içinde kazanılır; gerçek parayla satın alma yok)
@@ -39,6 +43,7 @@ export function createInitialState(now = Date.now()) {
       incidentsAutoResolved: 0,
       gemsSpent: 0,
       shopPurchases: 0,
+      gemsGifted: 0,
     },
     settings: {
       buyMode: 1, // 1 | 10 | 100 | 'max'

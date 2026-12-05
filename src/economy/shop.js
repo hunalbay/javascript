@@ -82,7 +82,7 @@ export const timedKey = (item) => TIMED_KEY[item.effect.type];
  * Satın alınabilir mi?
  * @returns { ok, reason?: 'unknown' | 'max' | 'gems', price }
  */
-export function canBuy(state, id, nowMs) {
+export function canBuy(state, id, nowMs, { infiniteGems = state.admin?.infiniteGems === true } = {}) {
   const item = findShopItem(id);
   if (!item) return { ok: false, reason: 'unknown' };
   const price = shopPrice(state, item);
@@ -90,6 +90,6 @@ export function canBuy(state, id, nowMs) {
   if (item.kind === 'timed' && timedRemaining(state, timedKey(item), nowMs) >= item.effect.maxSeconds) {
     return { ok: false, reason: 'max', price };
   }
-  if (state.gems < price) return { ok: false, reason: 'gems', price };
+  if (!infiniteGems && state.gems < price) return { ok: false, reason: 'gems', price };
   return { ok: true, price };
 }

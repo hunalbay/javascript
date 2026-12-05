@@ -5,6 +5,9 @@ import { formatMoney, formatRate } from '../economy/numbers.js';
 import { startAutosave } from '../systems/autosave.js';
 import { tr } from '../i18n/tr.js';
 import { fill } from '../i18n/format.js';
+import { redeemGiftCode } from './components/giftPanel.js';
+import { verifyGiftCode } from '../systems/giftCodes.js';
+import { GIFT_PUBLIC_KEY } from '../data/giftKey.js';
 import { h } from './dom.js';
 import { createHud } from './components/hud.js';
 import { createBottomNav } from './components/bottomNav.js';
@@ -34,7 +37,17 @@ import { createToaster } from './components/toast.js';
  */
 export function createApp(
   root,
-  { game = createGame(), saveStore = null, offline = null, load = null, autoStart = true, now = () => Date.now(), loopOptions = {} } = {},
+  {
+    game = createGame(),
+    saveStore = null,
+    offline = null,
+    load = null,
+    autoStart = true,
+    now = () => Date.now(),
+    loopOptions = {},
+    giftPublicKey = GIFT_PUBLIC_KEY, // testlerde sahte anahtar verilir
+    verifyGift = verifyGiftCode,
+  } = {},
 ) {
   const navigation = createNavigation();
   const hud = createHud({
@@ -138,6 +151,15 @@ export function createApp(
       loop.renderNow();
       return result;
     },
+    redeemGift: async (code) => {
+      const r = await redeemGiftCode(game, code, { verify: verifyGift, publicKey: giftPublicKey });
+      if (r.ok) {
+        toaster.show({ icon: 'gem', title: tr.gifts.toastTitle, text: r.message, variant: 'gold' });
+        saveNow();
+        loop.renderNow();
+      }
+      return r;
+    },
     replaceState: (state) => {
       game.replaceState(state);
       seen = null; // yeni durumda eski bildirimleri tekrarlama
@@ -185,7 +207,7 @@ export function createApp(
   function render() {
     announce();
     const { state } = game;
-    hud.update({ money: formatMoney(state.money), perSecond: formatRate(game.incomePerSecond()), gems: String(state.gems) });
+    hud.update({ money: formatMoney(state.money), perSecond: formatRate(game.incomePerSecond()), gems: state.admin.infiniteGems ? '∞' : String(state.gems) });
     factory.produce.setValue(formatMoney(game.clickValue()));
     factory.update();
     quests.update();
