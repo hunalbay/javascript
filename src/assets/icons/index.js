@@ -154,6 +154,14 @@ export const icons = {
     </g>
     <path d="M9 22h14" stroke="#e2574c" stroke-width="3" stroke-linecap="round"/>`),
 
+  // Bereket Çarkı (market: Çark Ustası)
+  wheel: svg(`
+    <circle cx="16" cy="17" r="12" fill="#2a3350" stroke="${OUTLINE}" stroke-width="1.6"/>
+    <path d="M16 17V5.4A11.6 11.6 0 0 1 27.6 17z" fill="#ff8a3d"/><path d="M16 17h11.6A11.6 11.6 0 0 1 16 28.6z" fill="#4cc38a"/>
+    <path d="M16 17v11.6A11.6 11.6 0 0 1 4.4 17z" fill="#5b8def"/><path d="M16 17H4.4A11.6 11.6 0 0 1 16 5.4z" fill="#4cc38a"/>
+    <circle cx="16" cy="17" r="3" fill="#ffd13d" stroke="${OUTLINE}" stroke-width="1.2"/>
+    <path d="M16 6.4l-3-5h6z" fill="#e2302d" stroke="${OUTLINE}" stroke-width="1.2" stroke-linejoin="round"/>`),
+
   // Birim portreleri (aşama dosyalarından)
   ...koyIcons,
   ...ilceIcons,

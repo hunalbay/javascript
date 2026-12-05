@@ -1,4 +1,5 @@
 import { CONFIG } from '../data/config.js';
+import { SHOP } from '../data/shop/index.js';
 
 // Reklam ödülü (TEST SİMÜLASYONU): belirli süre boyunca bütün kazanç ×multiplier.
 // Bitiş anı duvar saatiyle (ms) tutulur; böylece sayfa yenilense de süre devam eder.
@@ -47,9 +48,16 @@ export function applyAdBoost(state, nowMs, config = CONFIG, rng = Math.random) {
   return { addedSeconds: next - remaining, remainingSeconds: next, spun: !!spun, ...(spun ?? {}), multiplier: adMultiplier(state, config) };
 }
 
+/** Bir süre içindeki yeniden çevirme hakkı: temel + market (Çark Ustası). */
+export function respinLimit(state, config = CONFIG) {
+  let extra = 0;
+  for (const item of SHOP) if (item.effect.type === 'respins') extra += item.effect.perLevel * (state.shop?.levels?.[item.id] ?? 0);
+  return config.adBoost.respins + extra;
+}
+
 /** Bu süre içinde yeniden çevirme hakkı kaldı mı? */
 export const canRespin = (state, nowMs, config = CONFIG) =>
-  isBoostActive(state, nowMs) && (state.boosts.respinsUsed ?? 0) < config.adBoost.respins;
+  isBoostActive(state, nowMs) && (state.boosts.respinsUsed ?? 0) < respinLimit(state, config);
 
 /** Reklamla yeniden çevirme: süre değişmez, yeni çarpan eskisinin yerine geçer (düşük de çıkabilir). */
 export function respinAdBoost(state, nowMs, config = CONFIG, rng = Math.random) {

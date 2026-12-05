@@ -174,6 +174,20 @@ describe('görev, yükseltme ve reklam arayüzü', () => {
       expect(app.game.respinAd().ok).toBe(false);
     });
 
+    it('Çark Ustası (market) her süre için bir yeniden çevirme hakkı daha verir', () => {
+      app.game.state.gems = 100;
+      expect(app.game.buyShopItem('cark-ustasi').ok).toBe(true);
+      app.game.watchAd();
+      expect(app.game.respinLimit()).toBe(2);
+      expect(app.game.respinAd().ok).toBe(true);
+      expect(app.game.respinAd().ok).toBe(true);
+      expect(app.game.respinAd().ok).toBe(false);
+      // Süre bitip yeni çark dönünce haklar yenilenir
+      t += 3601 * 1000;
+      app.game.watchAd();
+      expect(app.game.canRespin()).toBe(true);
+    });
+
     it('çark sonucu kayda yazılır ve geri yüklenir', async () => {
       const { sanitizeState } = await import('../src/systems/save.js');
       wheelPick = slice(2);

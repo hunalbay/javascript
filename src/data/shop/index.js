@@ -11,6 +11,7 @@
 //   steward      { seconds }                  çıkan olaylar kendiliğinden çözülür
 //   offlineHours { hours }                    çevrimdışı kazanç süresine eklenir (seviye başına)
 //   incomeBonus  { perLevel }                 bütün gelir × (1 + perLevel · seviye)
+//   respins      { perLevel }                 Bereket Çarkı'nda her süre için ek yeniden çevirme hakkı
 export const SHOP = [
   {
     id: 'zaman-1',
@@ -74,6 +75,15 @@ export const SHOP = [
     icon: 'harvest',
     prices: [30, 50, 80, 130, 200],
     effect: { type: 'incomeBonus', perLevel: 0.1 },
+  },
+  {
+    id: 'cark-ustasi',
+    kind: 'permanent',
+    name: 'Çark Ustası',
+    desc: 'Bereket Çarkı\'nı her süre için bir kez daha yeniden çevirebilirsin. Kalıcı.',
+    icon: 'wheel',
+    prices: [60],
+    effect: { type: 'respins', perLevel: 1 },
   },
 ];
 
