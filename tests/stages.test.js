@@ -133,7 +133,7 @@ describe('aşama arayüzü ve bildirimler', () => {
     expect($('.scene__name').textContent).toBe('İlçe');
     expect($('.scene').classList.contains('is-locked')).toBe(true);
     expect($('[data-stage="koy"]').hidden).toBe(true);
-    expect($('.buy-mode').hidden).toBe(true);
+    expect($('.buy-mode').disabled).toBe(true);
     expect($('.stage-info').hidden).toBe(false);
     expect($('.stage-info .card__title').textContent).toBe('İlçe nasıl açılır?');
     const reqs = [...root.querySelectorAll('.requirement__text')].map((n) => n.textContent);

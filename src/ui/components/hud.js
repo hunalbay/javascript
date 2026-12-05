@@ -2,8 +2,9 @@ import { h } from '../dom.js';
 import { icons } from '../../assets/icons/index.js';
 import { tr } from '../../i18n/tr.js';
 
-// Üst bilgi çubuğu: para, saniyelik gelir, elmas, ayarlar ve istatistik düğmeleri.
-export function createHud({ onGems = () => {}, onSettings = () => {}, onStats = () => {} } = {}) {
+// Üst bilgi çubuğu: para, saniyelik gelir, elmas, satın alma miktarı ve istatistik düğmesi.
+// Ayarlar alttaki "Daha Fazla" sekmesinde. `buyMode`: satın alma miktarı düğmesi (buyModeToggle).
+export function createHud({ onGems = () => {}, onStats = () => {}, buyMode = null } = {}) {
   const moneyValue = h('span', { class: 'hud__value', text: '0' });
   const perSecValue = h('span', { class: 'hud__rate', text: `+0 ${tr.hud.perSecond}` });
 
@@ -27,7 +28,7 @@ export function createHud({ onGems = () => {}, onSettings = () => {}, onStats = 
     money,
     gems,
     h('div', { class: 'hud__actions' }, [
-      iconButton('settings', tr.hud.settings, () => onSettings()),
+      ...(buyMode ? [buyMode.el] : []),
       iconButton('stats', tr.hud.stats, () => onStats()),
     ]),
   ]);

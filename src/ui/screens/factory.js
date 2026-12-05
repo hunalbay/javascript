@@ -57,7 +57,7 @@ export function createFactoryScreen({ game, onProduce, onBuy, onClaimQuest, onOp
   }
 
   const topStrip = h('div', { class: 'top-strip' }, [questCard.el, adButton.el]);
-  const nodes = [topStrip, scene.el, produce.el, toggle.el, ...lists.values(), stageInfo.el];
+  const nodes = [topStrip, scene.el, produce.el, ...lists.values(), stageInfo.el];
 
   function update() {
     const statuses = game.stageStatuses();
@@ -69,7 +69,7 @@ export function createFactoryScreen({ game, onProduce, onBuy, onClaimQuest, onOp
     effects.update((key) => game.shopRemaining(key));
 
     const playable = status.playable;
-    toggle.el.hidden = !playable;
+    toggle.setEnabled(playable);
     stageInfo.el.hidden = playable;
     for (const [id, list] of lists) list.hidden = id !== status.stage.id;
 

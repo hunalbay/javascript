@@ -108,21 +108,26 @@ describe('uygulama', () => {
       expect(row('ciftci').querySelector('.unit__desc').textContent).toBe('Tarlalardan düzenli tarımsal üretim.');
     });
 
-    it('satın alma miktarı seçici x10 / Maks fiyatlarını gösterir', () => {
-      const modeBtn = (m) => root.querySelector(`.buy-mode__btn[data-mode="${m}"]`);
-      expect(modeBtn('1').getAttribute('aria-pressed')).toBe('true');
-      modeBtn('10').click();
-      expect(modeBtn('10').getAttribute('aria-pressed')).toBe('true');
-      expect(modeBtn('1').getAttribute('aria-pressed')).toBe('false');
+    it('satın alma miktarı düğmesi dokundukça x1 → x10 → x100 → Maks döner ve fiyatları gösterir', () => {
+      const mode = () => root.querySelector('.hud .buy-mode');
+      expect(mode().dataset.mode).toBe('1');
+      expect(mode().textContent).toContain('x1');
+      mode().click();
+      expect(mode().dataset.mode).toBe('10');
       expect(row('irgat').querySelector('.unit__buy-count').textContent).toBe('x10');
       expect(row('irgat').querySelector('.unit__buy-cost').textContent).toBe('259'); // 10·(1,2¹⁰−1)/0,2 = 259,6
 
       app.game.state.money = 100;
-      modeBtn('max').click();
+      mode().click(); // x100
+      mode().click(); // Maks
+      expect(mode().dataset.mode).toBe('max');
+      expect(mode().textContent).toContain('Maks');
       expect(row('irgat').querySelector('.unit__buy-count').textContent).toBe('x6');
       buyBtn('irgat').click();
       expect(app.game.state.units.irgat).toBe(6);
       expect(app.game.state.money).toBeGreaterThanOrEqual(0);
+      mode().click();
+      expect(mode().dataset.mode).toBe('1');
     });
 
     it('Köy Ağası doğrudan üretmediğini ve bonusunu gösterir', () => {
