@@ -7,6 +7,7 @@ import { incomePerSecond } from '../src/economy/income.js';
 import { sharesFor, earnedForShares, pendingShares, prestigeMultiplier, canPrestige, prestigeReset } from '../src/economy/prestige.js';
 import { sanitizeState } from '../src/systems/save.js';
 import { simulate } from '../tools/balance.js';
+import { QUESTS } from '../src/data/quests/index.js';
 
 const DAY = 86_400_000;
 const { divisor, perShare } = CONFIG.prestige;
@@ -107,6 +108,73 @@ describe('yeniden kuruluş', () => {
   });
 });
 
+describe('tekrar görevleri', () => {
+  const allClaimed = () => {
+    const s = createInitialState(0);
+    s.quests.claimed = QUESTS.map((q) => q.id);
+    s.quests.run = [...s.quests.claimed];
+    return s;
+  };
+
+  it('ilk turda ödülü alınan görev tekrar gelmez', () => {
+    const game = createGame({ state: allClaimed() });
+    expect(game.activeQuests()).toEqual([]);
+  });
+
+  it('yeniden kuruluştan sonra görevler bu turda bir kez, yalnızca para ödülüyle gelir', () => {
+    const s = allClaimed();
+    s.stats.completedAt = 1;
+    s.totalEarned = 4e38;
+    const game = createGame({ state: s });
+    expect(game.prestige().ok).toBe(true);
+    const [first] = game.activeQuests();
+    expect(first.repeat).toBe(true);
+    expect(first.quest.id).toBe(QUESTS[0].id);
+    expect(first.quest.reward).toEqual({ money: QUESTS[0].reward.money });
+    // Görevi tamamla ve al: para gelir, elmas gelmez, ana liste değişmez
+    const target = game.activeQuests()[0];
+    game.state.stats.clicks = 1e9;
+    game.state.totalEarned = 1e9;
+    Object.assign(game.state.units, { irgat: 100 });
+    const gems = game.state.gems;
+    const r = game.claimQuest(target.quest.id);
+    expect(r).toMatchObject({ ok: true, gems: 0, repeat: true });
+    expect(game.state.gems).toBe(gems);
+    expect(game.state.quests.claimed).toHaveLength(QUESTS.length);
+    expect(game.state.quests.run).toEqual([target.quest.id]);
+    expect(game.activeQuests().some((q) => q.quest.id === target.quest.id)).toBe(false);
+  });
+
+  it('elmaslı görevlerin tekrarı da elmas vermez', () => {
+    const s = allClaimed();
+    const gemQuest = QUESTS.find((q) => q.reward.gems > 0);
+    s.prestige.resets = 1;
+    s.quests.run = s.quests.claimed.filter((id) => id !== gemQuest.id);
+    const [entry] = createGame({ state: s }).activeQuests();
+    expect(entry.quest.id).toBe(gemQuest.id);
+    expect(entry.quest.reward).toEqual({ money: gemQuest.reward.money });
+  });
+
+  it('ana ödülü hiç alınmamış görev, sonraki turda elmaslı ana hâliyle gelir', () => {
+    const s = allClaimed();
+    s.quests.claimed = s.quests.claimed.filter((id) => id !== QUESTS[1].id);
+    s.prestige.resets = 1;
+    s.quests.run = [];
+    const active = createGame({ state: s }).activeQuests();
+    expect(active[0]).toMatchObject({ repeat: true });
+    expect(active[1]).toMatchObject({ repeat: false });
+    expect(active[1].quest).toBe(QUESTS[1]);
+  });
+
+  it('eski kayıtta tur listesi yoksa ana listeden kurulur; yeniden kuruluş listeyi boşaltır', () => {
+    const raw = { quests: { claimed: [QUESTS[0].id, 'bilinmeyen'] } };
+    expect(sanitizeState(raw).quests).toEqual({ claimed: [QUESTS[0].id], run: [QUESTS[0].id] });
+    const s = finished();
+    s.quests.run = [...s.quests.claimed];
+    expect(prestigeReset(s, 0).state.quests).toEqual({ claimed: s.quests.claimed, run: [] });
+  });
+});
+
 describe('prestij ekranı', () => {
   let root;
   let app;
@@ -144,12 +212,27 @@ describe('prestij ekranı', () => {
     expect(button.disabled).toBe(true);
     expect(button.textContent).toBe('Henüz hisse yok');
   });
+
+  it('tekrar görevleri listede ve kartta işaretlenir', () => {
+    const s = createInitialState(0);
+    s.quests.claimed = QUESTS.map((q) => q.id);
+    s.prestige.resets = 1;
+    mount(s);
+    const row = root.querySelector('.quest');
+    expect(row.classList.contains('quest--repeat')).toBe(true);
+    expect(row.querySelector('.quest__repeat').textContent).toBe('Tekrar');
+    expect(row.querySelector('.quest__reward--gem')).toBeNull();
+    expect($('.quest-card__label').textContent).toBe('Tekrar görevi');
+    expect($('.quests__repeat-hint').hidden).toBe(false);
+  });
 });
 
 describe('ikinci tur temposu', () => {
-  it('ilk turun hisseleriyle (~19) oyun yaklaşık 20–25 günde biter', () => {
-    const r = simulate({ profile: 'ref', untilStage: 'son', days: 45, prestigeShares: 19 });
-    expect(r.opened.son / DAY).toBeGreaterThan(19);
-    expect(r.opened.son / DAY).toBeLessThan(26);
-  }, 60_000);
+  it('ilk turun sonundan yeniden kurulunca (market ve hisseler taşınır) oyun yaklaşık 20–25 günde biter', () => {
+    const first = simulate({ profile: 'ref', untilStage: 'son', days: 45 });
+    const second = simulate({ profile: 'ref', untilStage: 'son', days: 45, from: JSON.parse(JSON.stringify(first.state)) });
+    expect(second.state.prestige.shares).toBeGreaterThanOrEqual(18);
+    expect(second.opened.son / DAY).toBeGreaterThan(20);
+    expect(second.opened.son / DAY).toBeLessThan(25);
+  }, 90_000);
 });

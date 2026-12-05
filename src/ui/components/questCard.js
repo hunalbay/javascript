@@ -15,6 +15,7 @@ export function createQuestCard({ onClaim, onOpen }) {
   const progress = h('span', { class: 'quest-card__progress' });
   const claimBtn = h('button', { class: 'btn btn--primary quest-card__claim', type: 'button', text: t.claim, hidden: true });
   let currentId = null;
+  let label;
   claimBtn.addEventListener('click', (e) => {
     e.stopPropagation();
     if (currentId) onClaim(currentId);
@@ -25,7 +26,7 @@ export function createQuestCard({ onClaim, onOpen }) {
     { class: 'quest-card', role: 'button', tabindex: '0', 'aria-label': tr.nav.quests },
     [
       h('div', { class: 'quest-card__head' }, [
-        h('span', { class: 'quest-card__label', text: t.cardLabel }),
+        (label = h('span', { class: 'quest-card__label', text: t.cardLabel })),
         h('span', { class: 'quest-card__gift', html: icons.gift }),
       ]),
       goal,
@@ -46,6 +47,7 @@ export function createQuestCard({ onClaim, onOpen }) {
     el.hidden = !q;
     if (!q) return;
     currentId = q.quest.id;
+    setText(label, q.repeat ? t.repeatLabel : t.cardLabel);
     setText(goal, conditionText(q.quest.goal));
     fillBar.style.width = `${Math.round((q.current / q.target) * 100)}%`;
     el.classList.toggle('is-complete', q.complete);

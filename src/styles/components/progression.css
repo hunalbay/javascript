@@ -362,3 +362,16 @@
 }
 
 /* Yükseltme adları dar ekranda kesilmez, iki satıra iner */
+
+/* Tekrar görevi (prestij sonrası): küçük etiket ve hafif mor kenar */
+.quest__repeat {
+  margin-left: var(--space-2);
+  vertical-align: middle;
+  font-size: var(--fs-xs);
+  background: var(--c-purple);
+  color: #fff;
+}
+
+.quest--repeat {
+  border-color: var(--c-purple);
+}

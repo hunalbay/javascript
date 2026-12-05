@@ -14,6 +14,8 @@ import { createInitialState } from '../src/core/state.js';
 import { CONFIG } from '../src/data/config.js';
 import { STAGES } from '../src/data/stages/index.js';
 import { UPGRADES } from '../src/data/upgrades/index.js';
+import { QUESTS } from '../src/data/quests/index.js';
+import { prestigeReset } from '../src/economy/prestige.js';
 import { computeOffline } from '../src/economy/offline.js';
 import { effectiveSecondsBetween, offlineMaxSeconds } from '../src/economy/shop.js';
 import { stageStatuses } from '../src/economy/stages.js';
@@ -26,13 +28,22 @@ export const PROFILES = {
 
 const DAY = 86_400_000;
 
-export function simulate({ profile = 'ref', days = 10, clicksPerSecond, seed = 12345, untilStage = 'ilce', prestigeShares = 0 } = {}) {
+export function simulate({ profile = 'ref', days = 10, clicksPerSecond, seed = 12345, untilStage = 'ilce', prestigeShares = 0, from = null } = {}) {
   const p = { ...PROFILES[profile], ...(clicksPerSecond ? { clicksPerSecond } : {}) };
   let s = seed;
   const rng = () => (s = (s * 1103515245 + 12345) % 2147483648) / 2147483648;
   let now = 0;
-  const state = createInitialState(0);
-  state.prestige.shares = prestigeShares; // yeniden kuruluş sonrası turu ölçmek için
+  // from: önceki turun son durumu → yeniden kurulup oradan devam edilir (market, elmas, hisseler taşınır)
+  const state = from ? prestigeReset(from, 0).state : createInitialState(0);
+  if (from) {
+    state.boosts = { adEndsAt: 0 }; // önceki turun duvar saatine bağlı süreler sıfırlanır
+    for (const k of Object.keys(state.shop.ends)) state.shop.ends[k] = 0;
+    state.stats = { ...state.stats, completedAt: 1 };
+  } else if (prestigeShares > 0) {
+    // Yeniden kuruluş sonrası tur: hisseler, ana görevler alınmış (tekrar görevleri yalnızca para verir)
+    state.prestige = { shares: prestigeShares, resets: 1 };
+    state.quests.claimed = QUESTS.map((q) => q.id);
+  }
   // Çark: dilimleri sırayla dolaşır (şans payı yok, ortalama çarpan tam config ortalaması)
   let spin = 0;
   const wheelRng = () => ((spin++ % CONFIG.adBoost.wheel.length) + 0.5) / CONFIG.adBoost.wheel.length;

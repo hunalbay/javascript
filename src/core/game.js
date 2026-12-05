@@ -257,11 +257,13 @@ export function createGame({
       const gems = Math.max(0, Math.floor(entry.quest.reward.gems ?? 0));
       state.gems += gems;
       state.stats.gemsEarned += gems;
-      state.quests.claimed.push(id);
+      // Ana ödül bir kez alınır; her alış bu turun listesine de yazılır (aynı turda tekrarı gelmesin)
+      if (!entry.repeat) state.quests.claimed.push(id);
+      state.quests.run.push(id);
       state.stats.questsClaimed += 1;
       state.stats.questEarned += amount;
-      emit('quest', { id, amount, gems });
-      return { ok: true, amount, gems };
+      emit('quest', { id, amount, gems, repeat: entry.repeat });
+      return { ok: true, amount, gems, repeat: entry.repeat };
     },
 
     // ——— Aşamalar ———

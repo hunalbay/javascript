@@ -11,6 +11,7 @@ const setText = (n, t) => n.textContent !== t && (n.textContent = t);
 
 function createQuestRow(entry, onClaim) {
   const { quest } = entry;
+  const t = tr.screens.quests;
   const fillBar = h('span', { class: 'progress__fill' });
   const progress = h('span', { class: 'quest__progress' });
   const claim = h('button', {
@@ -19,10 +20,10 @@ function createQuestRow(entry, onClaim) {
     text: tr.screens.quests.claim,
     onClick: () => onClaim(quest.id),
   });
-  const el = h('article', { class: 'quest', dataset: { quest: quest.id } }, [
+  const el = h('article', { class: `quest${entry.repeat ? ' quest--repeat' : ''}`, dataset: { quest: quest.id } }, [
     h('span', { class: 'quest__icon', html: icons.gift }),
     h('div', { class: 'quest__body' }, [
-      h('h3', { class: 'quest__title', text: quest.title }),
+      h('h3', { class: 'quest__title' }, [quest.title, entry.repeat ? h('span', { class: 'chip quest__repeat', text: t.repeat }) : null]),
       h('p', { class: 'quest__goal', text: conditionText(quest.goal) }),
       h('div', { class: 'progress' }, [fillBar]),
       h('div', { class: 'quest__foot' }, [
@@ -56,16 +57,18 @@ export function createQuestsScreen({ game, onClaim }) {
   const t = tr.screens.quests;
   const summary = h('p', { class: 'screen__subtitle quests__summary' });
   const list = h('div', { class: 'quest-list' });
+  let allDoneText;
   const allDone = h('div', { class: 'empty-state', hidden: true }, [
     h('span', { class: 'empty-state__icon', html: icons.check }),
-    h('p', { class: 'empty-state__text', text: t.allDone }),
+    (allDoneText = h('p', { class: 'empty-state__text', text: t.allDone })),
   ]);
+  const repeatHint = h('p', { class: 'screen__subtitle quests__repeat-hint', text: t.repeatHint, hidden: true });
   let rows = new Map();
   let key = '';
 
   function update() {
     const active = game.activeQuests();
-    const nextKey = active.map((e) => e.quest.id).join('|');
+    const nextKey = active.map((e) => `${e.quest.id}${e.repeat ? '*' : ''}`).join('|');
     if (nextKey !== key) {
       // Aktif görev kümesi değişti (ödül alındı): listeyi yeniden kur
       key = nextKey;
@@ -75,10 +78,13 @@ export function createQuestsScreen({ game, onClaim }) {
       for (const e of active) rows.get(e.quest.id).update(e);
     }
     allDone.hidden = active.length > 0;
+    const repeats = game.state.prestige.resets > 0;
+    setText(allDoneText, repeats ? t.allDoneRun : t.allDone);
+    repeatHint.hidden = !repeats;
     const { claimed, total } = questTotals(game.state);
     setText(summary, fill(t.progress, { done: claimed, total }));
   }
 
   update();
-  return { nodes: [screenHeader(t.title, t.subtitle), summary, list, allDone], update };
+  return { nodes: [screenHeader(t.title, t.subtitle), summary, repeatHint, list, allDone], update };
 }
