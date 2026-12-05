@@ -7,72 +7,7 @@
 // Animasyon sınıfları (room-swing, room-walk, room-sway, scene-bob, scene-spin…) yalnızca
 // transform özniteliği OLMAYAN gruplara verilir; konumlu parça iç içe grupla canlandırılır.
 
-const O = '#2a3350';
-const SKIN = '#f3c48e';
-
-const svg = (id, body) =>
-  `<svg viewBox="0 0 360 96" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false" data-room="${id}">${body}</svg>`;
-
-// Ortak gökyüzü + uzak tepe + zemin
-const outdoor = (id, ground = '#7cc05e', far = '#a9d68a') => `
-  <defs><linearGradient id="room-sky-${id}" x1="0" y1="0" x2="0" y2="1">
-    <stop offset="0" stop-color="#8fd0f5"/><stop offset="1" stop-color="#e3f5ff"/>
-  </linearGradient></defs>
-  <rect width="360" height="96" fill="url(#room-sky-${id})"/>
-  <path d="M0 52c40-12 80-14 120-6s90 8 130-4 80-8 110 0v54H0z" fill="${far}"/>
-  <path d="M0 64c60-6 140-8 220-4s100 2 140-2v38H0z" fill="${ground}"/>`;
-
-const cloud = (x, y, s, delay) => `
-  <g class="scene-cloud" style="animation-delay:${delay}s;animation-duration:45s">
-    <g transform="translate(${x} ${y}) scale(${s})" fill="#fff" opacity=".9">
-      <ellipse cx="0" cy="0" rx="14" ry="6"/><ellipse cx="9" cy="-4" rx="8" ry="7"/><ellipse cx="18" cy="1" rx="8" ry="5"/>
-    </g>
-  </g>`;
-
-const tree = (x, y, s = 1, c = '#4f9a45') => `
-  <g transform="translate(${x} ${y}) scale(${s})">
-    <rect x="-2" y="-2" width="4" height="12" rx="1.4" fill="#7a5134"/>
-    <circle cx="0" cy="-9" r="9" fill="${c}" stroke="${O}" stroke-width="1"/>
-    <circle cx="-4.5" cy="-5" r="5.5" fill="${c}"/><circle cx="5" cy="-6" r="5" fill="${c}"/>
-    <circle cx="-3" cy="-13" r="3.4" fill="#fff" opacity=".2"/>
-  </g>`;
-
-// Köylü: ayakları (x, y) noktasında; ~34 birim boyunda. Kol + alet ayrı grupta sallanır.
-function villager(x, y, { s: k = 1.2, shirt = '#d9534f', pants = '#4a3a2a', hat = 'kasket', hatColor = '#6b4a2e', tool = '', flip = false, mustache = false, swing = 'room-swing', delay = 0 } = {}) {
-  const hats = {
-    kasket: `<path d="M-6 -27.4c0-4 2.6-6 6-6s6 2 6 6z" fill="${hatColor}" stroke="${O}" stroke-width="1"/><path d="M2 -27.6h7" stroke="${O}" stroke-width="2" stroke-linecap="round"/>`,
-    hasir: `<ellipse cx="0" cy="-27.6" rx="10" ry="2.4" fill="#e8c25a" stroke="${O}" stroke-width="1"/><path d="M-5 -28c0-3.4 2-5 5-5s5 1.6 5 5z" fill="#f2d377" stroke="${O}" stroke-width="1"/>`,
-    yazma: `<path d="M-6.4 -25c-.6-5 2.6-8.4 6.4-8.4s7 3.4 6.4 8.4c-1.8-1.8-4-2.6-6.4-2.6s-4.6.8-6.4 2.6z" fill="${hatColor}" stroke="${O}" stroke-width="1"/>`,
-    fes: `<path d="M-4.4 -27.6l.8-6h7.2l.8 6z" fill="#c0392b" stroke="${O}" stroke-width="1"/><path d="M3.6 -33.4l3 4" stroke="#1b2440" stroke-width="1.2"/>`,
-  };
-  const tools = {
-    capa: `<path d="M3 -16l14 -12" stroke="#7a5134" stroke-width="2.2" stroke-linecap="round"/><path d="M15 -30l5 4-2 2-5-3z" fill="#9aa3b5" stroke="${O}" stroke-width=".8"/>`,
-    tirpan: `<path d="M3 -16l12 -14" stroke="#7a5134" stroke-width="2" stroke-linecap="round"/><path d="M15 -30c6 0 10 3 12 8-4-3-8-4-12-4z" fill="#c9ced8" stroke="${O}" stroke-width=".8"/>`,
-    cuval: `<path d="M2 -26c4-2 10-2 12 2l-1 9c-3 2-8 2-11 0z" fill="#d9b779" stroke="${O}" stroke-width="1"/><path d="M4 -24h8" stroke="#a5824a" stroke-width="1"/>`,
-    sopa: `<path d="M4 -16l10 -6" stroke="#7a5134" stroke-width="1.8" stroke-linecap="round"/>`,
-    tespih: `<path d="M4 -15c1 4 3 6 2 9" fill="none" stroke="#c0392b" stroke-width="1.2" stroke-dasharray="1.2 1"/>`,
-    '': '',
-  };
-  const s = flip ? -k : k;
-  return `
-  <g transform="translate(${x} ${y}) scale(${s} ${k})">
-    <ellipse cx="0" cy="1" rx="8" ry="1.8" fill="#000" opacity=".15"/>
-    <g class="scene-bob" style="animation-delay:${delay}s">
-      <rect x="-4.6" y="-9" width="3.6" height="9" rx="1.2" fill="${pants}" stroke="${O}" stroke-width=".8"/>
-      <rect x="1" y="-9" width="3.6" height="9" rx="1.2" fill="${pants}" stroke="${O}" stroke-width=".8"/>
-      <path d="M-6 -9.4c-.4-6 1-10.6 6-10.6s6.4 4.6 6 10.6z" fill="${shirt}" stroke="${O}" stroke-width="1"/>
-      <circle cx="0" cy="-24" r="4.6" fill="${SKIN}" stroke="${O}" stroke-width="1"/>
-      <circle cx="1.8" cy="-24.4" r=".7" fill="${O}"/>
-      ${mustache ? `<path d="M-.6 -21.6q2.4-1.2 4.8 0q-2.4 1.6-4.8 0z" fill="#3b2a20"/>` : ''}
-      ${hats[hat] ?? ''}
-      <g class="${tool ? swing : ''}" style="transform-origin:2px -17px;animation-delay:${delay}s">
-        <path d="M2 -18l4 3" stroke="${shirt}" stroke-width="3" stroke-linecap="round"/>
-        ${tools[tool] ?? ''}
-        <circle cx="5" cy="-15.6" r="1.6" fill="${SKIN}" stroke="${O}" stroke-width=".6"/>
-      </g>
-    </g>
-  </g>`;
-}
+import { O, svg, outdoor, cloud, tree, villager } from './common.js';
 
 // Eşek, at, öküz: yan görünüş; (x, y) ayak hizası, sağa bakar.
 function donkey(x, y, { bags = true } = {}) {
