@@ -52,21 +52,26 @@
 }
 
 .incident--fight .incident__fx,
-.incident--jam .incident__fx {
+.incident--jam .incident__fx,
+.incident--belt .incident__fx {
   animation: incident-shake 320ms linear infinite;
 }
 
 .incident--stubborn .incident__fx,
 .incident--hunger .incident__fx,
 .incident--strike .incident__fx,
-.incident--fire .incident__fx {
+.incident--fire .incident__fx,
+.incident--shift .incident__fx,
+.incident--power .incident__fx {
   animation: incident-bob 900ms ease-in-out infinite;
 }
 
 .incident--water .incident__fx,
 .incident--broken .incident__fx,
 .incident--saw .incident__fx,
-.incident--fuel .incident__fx {
+.incident--fuel .incident__fx,
+.incident--thread .incident__fx,
+.incident--tire .incident__fx {
   animation: incident-tilt 1.2s ease-in-out infinite;
 }
 

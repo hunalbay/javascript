@@ -82,4 +82,48 @@ export const incidentArt = {
     <circle cx="37" cy="34" r="9" fill="#f4efe6" stroke="${O}" stroke-width="2.2"/>
     <path d="M37 34l-6-3" stroke="#e2574c" stroke-width="2.6" stroke-linecap="round"/>
     <text x="31" y="41" font-size="5" font-family="sans-serif" font-weight="900" fill="${O}">E</text>`),
+  // Vardiya karıştı: saat ve soru işareti
+  shift: svg(`
+    <circle cx="22" cy="26" r="16" fill="#f4efe6" stroke="${O}" stroke-width="2.4"/>
+    <path d="M22 14v2M22 36v2M10 26h2M32 26h2" stroke="${O}" stroke-width="2" stroke-linecap="round"/>
+    <path d="M22 26V18M22 26l6 4" stroke="${O}" stroke-width="2.6" stroke-linecap="round"/>
+    <circle cx="38" cy="11" r="8" fill="#ffd13d" stroke="${O}" stroke-width="2.2"/>
+    <path d="M35.4 9c0-2 1.2-3 2.8-3s2.8 1 2.8 2.6c0 2.4-2.8 2.4-2.8 4.4" stroke="${O}" stroke-width="2" fill="none" stroke-linecap="round"/>
+    <circle cx="38.2" cy="16" r="1.2" fill="${O}"/>`),
+
+  // İplik koptu: makara ve kopuk iplik
+  thread: svg(`
+    <rect x="8" y="8" width="20" height="5" rx="2" fill="#c98a4b" stroke="${O}" stroke-width="2"/>
+    <rect x="8" y="35" width="20" height="5" rx="2" fill="#c98a4b" stroke="${O}" stroke-width="2"/>
+    <rect x="11" y="13" width="14" height="22" fill="#5b8def" stroke="${O}" stroke-width="2"/>
+    <path d="M11 18h14M11 23h14M11 28h14" stroke="#3a6bc8" stroke-width="1.6"/>
+    <path d="M25 24c6 0 8 3 10 6" stroke="#5b8def" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+    <path d="M39 34c2 2 3 5 2 9" stroke="#5b8def" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+    <path d="M35 32l3-1M37 35l3 0" stroke="#e2574c" stroke-width="2.2" stroke-linecap="round"/>`),
+
+  // Bant sıkıştı: üst üste devrilmiş kutular
+  belt: svg(`
+    <path d="M3 36h42" stroke="${O}" stroke-width="6" stroke-linecap="round"/>
+    <path d="M3 36h42" stroke="#5d6577" stroke-width="3.4" stroke-linecap="round" stroke-dasharray="3 3"/>
+    <g stroke="${O}" stroke-width="2"><rect x="10" y="22" width="11" height="12" rx="2" fill="#d9412f"/>
+    <rect x="20" y="16" width="11" height="12" rx="2" fill="#3f9a4a" transform="rotate(24 25 22)"/>
+    <rect x="29" y="22" width="11" height="12" rx="2" fill="#ffc83d" transform="rotate(-14 34 28)"/></g>
+    <path d="M24 4l-2 7M30 5l-4 6M18 6l2 6" stroke="#e2574c" stroke-width="2.4" stroke-linecap="round"/>`),
+
+  // Lastik patladı: yassı lastik ve patlama
+  tire: svg(`
+    <path d="M6 38c0-14 8-24 18-24s18 10 18 24z" fill="#2f3342" stroke="${O}" stroke-width="2.4" stroke-linejoin="round"/>
+    <path d="M13 38c0-9 5-16 11-16s11 7 11 16z" fill="#8a8f9c" stroke="${O}" stroke-width="2"/>
+    <circle cx="24" cy="34" r="3" fill="#c9ced8" stroke="${O}" stroke-width="1.6"/>
+    <path d="M2 40h44" stroke="${O}" stroke-width="2.4" stroke-linecap="round"/>
+    <path d="M36 6l1.6 4 4-1.6-1.6 4 4 1.6-4 1.6 1.6 4-4-1.6-1.6 4-1.6-4-4 1.6 1.6-4-4-1.6 4-1.6-1.6-4 4 1.6z" fill="#ffd13d" stroke="${O}" stroke-width="1.4" stroke-linejoin="round"/>`),
+
+  // Elektrik kesildi: sönük ampul ve kırık yıldırım
+  power: svg(`
+    <path d="M22 4a12 12 0 0 0-7 22c2 2 2 4 2 6h10c0-2 0-4 2-6A12 12 0 0 0 22 4z" fill="#6b7290" stroke="${O}" stroke-width="2.2" stroke-linejoin="round"/>
+    <rect x="16" y="32" width="12" height="4" rx="1" fill="#9aa3b5" stroke="${O}" stroke-width="1.8"/>
+    <rect x="17" y="36" width="10" height="4" rx="1" fill="#9aa3b5" stroke="${O}" stroke-width="1.8"/>
+    <path d="M19 18l3 4 3-4" stroke="#3b3f4d" stroke-width="1.8" fill="none"/>
+    <circle cx="37" cy="34" r="9" fill="#e2574c" stroke="${O}" stroke-width="2.2"/>
+    <path d="M38 27.6l-4 6h3.4l-2 6" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`),
 };

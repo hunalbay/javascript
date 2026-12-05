@@ -58,6 +58,7 @@ tests/                  Vitest testleri
 | 10 | Köy dengesi: örnek oyuncuya göre 1 gün | ✅ |
 | 11 | Test ve cilalama | ✅ |
 | 12 | İlçe aşaması: 6 birim, sahne, 15 yükseltme, 14 görev, haşereler, olaylar; denge 3 gün | ✅ |
+| 13 | İl aşaması: 6 birim, sahne, 15 yükseltme, 14 görev, haşereler, olaylar; denge 5 gün | ✅ |
 
 ## Yeni aşama eklemek
 
@@ -90,8 +91,8 @@ aşamalar `roadmap.js` içinde tanımlıdır; koşulu sağlanınca "yakında" ol
 |---|---|
 | İlçe | Toplam 50 Mr kazanç + Köy Ağası 1. seviye |
 | İl | Toplam 10 Kt kazanç + Kaymakam 1. seviye |
-| Bölge | Toplam 100 Kn kazanç (taslak) |
-| Ülke | Toplam 100 Sp kazanç (taslak) |
+| Bölge | Toplam 2 Sk kazanç + Vali 1. seviye |
+| Ülke | Toplam 1 Ok kazanç (taslak) |
 | Dünya | Toplam 1 Ds kazanç (taslak) |
 
 ## Denge ve tempo
@@ -127,8 +128,22 @@ Değirmen ve Traktörler, 4. gün akşam Kaymakam alınır ve İl açılır. Kay
 İl'in ne zaman açılacağını belirleyen ana ayardır. Köy birimleri İlçe'de de üretmeye devam eder;
 Traktörler Köy'deki Çiftçileri, "Köy Yolu" yükseltmesi bütün Köy'ü güçlendirir.
 
+İl için ölçülen (`npm run balance -- ref bolge`):
+
+| Oyuncu | Bölge açılışı | İl süresi | Toplam aktif oyun |
+|---|---|---|---|
+| Örnek oyuncu (3 tık/sn) | 9. gün 20:00 | 5 gün | 260 dk |
+| Örnek oyuncu, hızlı (5 tık/sn) | 8. gün 20:00 | ~4,3 gün | 230 dk |
+| Örnek oyuncu, yavaş (2 tık/sn) | 10. gün 20:00 | ~5,5 gün | 290 dk |
+
+İl'de her gün yeni bir birim gelir: 5. gün Tekstil, 6. gün Konserve, 7. gün Kamyonlar, 8. gün Santral,
+9. gün akşam Vali ve Bölge. Ana ayarlar: birimlerin açılma eşikleri ve Vali'nin fiyatı (`il.js`),
+Bölge eşiği (`roadmap.js`). Santral İlçe'deki Un Değirmenini, "Çevre Yolu" yükseltmesi bütün İlçe'yi
+güçlendirir. Günde 10 dk oynayan, reklam izlemeyen oyuncu için İl 30 günde bitmez; hedefler örnek
+oyuncuya göredir.
+
 Ana ayarlar: Köy fiyat artışı %20 (`koy.js` → `economy.costGrowth`), İlçe eşiği 50 Mr + Köy Ağası
-(`roadmap.js`). `tests/balance.test.js` (Köy) ve `tests/ilce.test.js` (İlçe) bu tempoyu korur: değerler değişip tempo bozulursa test kırılır.
+(`roadmap.js`). `tests/balance.test.js` (Köy), `tests/ilce.test.js` (İlçe) ve `tests/il.test.js` (İl) bu tempoyu korur: değerler değişip tempo bozulursa test kırılır.
 
 ## Haşereler
 
@@ -143,7 +158,8 @@ Temizlenmeyen haşere bir süre sonra kaçar. Sahnedeki her haşere grubu otomat
 | Altın böcek (nadir) | 1 | 10 sn gelir + 5 tıklama + 1 elmas |
 
 İlçe'de kendi haşereleri çıkar: hamam böceği (1 dokunuş), lağım faresi (4 dokunuş, 60 sn gelir),
-güve sürüsü (Köy'deki çekirge gibi) ve altın böcek.
+güve sürüsü (Köy'deki çekirge gibi) ve altın böcek. İl'de karasinek sürüsü (5 tane), yarasa (2 dokunuş, hızlı),
+iri fare (5 dokunuş, 75 sn gelir) ve altın böcek çıkar.
 
 Haşereler yalnızca Fabrika sekmesinde, oynanabilir bir aşama görüntülenirken çıkar ve kaydedilmez.
 Ayarlar: `src/data/config.js` → `pests`; türler: `src/data/pests/`.
@@ -152,7 +168,8 @@ Ayarlar: `src/data/config.js` → `pests`; türler: `src/data/pests/`.
 
 Ortalama 4 saatte bir (3–5 saat) sahip olunan bir birimde sorun çıkar: Irgatlar kavga eder, sulama arkı
 tıkanır, eşekler inat eder, atların yemi biter, araba tekerleği kırılır; İlçe'de çıraklar işi bırakır,
-demirci ocağı söner, testere körelir, değirmen taşı sıkışır, traktörün yakıtı biter. Sorun çözülene kadar o birim
+demirci ocağı söner, testere körelir, değirmen taşı sıkışır, traktörün yakıtı biter; İl'de vardiya karışır,
+iplik kopar, konserve bandı sıkışır, kamyonun lastiği patlar, elektrik kesilir. Sorun çözülene kadar o birim
 üretmez (çevrimdışında da). Çözmek için satıra 10–15 kez dokunulur. Olay yalnızca oyun açıkken başlar
 ve kayda yazılır; sayfayı yenilemek olayı silmez.
 Ayarlar: `src/data/config.js` → `incidents`; olay metinleri birim verisinde (`incident` alanı).

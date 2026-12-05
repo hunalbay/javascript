@@ -4,6 +4,7 @@
 
 import { koyIcons } from './units/koy.js';
 import { ilceIcons } from './units/ilce.js';
+import { ilIcons } from './units/il.js';
 
 const OUTLINE = '#1b2440';
 
@@ -154,4 +155,5 @@ export const icons = {
   // Birim portreleri (aşama dosyalarından)
   ...koyIcons,
   ...ilceIcons,
+  ...ilIcons,
 };

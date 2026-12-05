@@ -61,7 +61,7 @@ describe('İlçe verisi', () => {
   it('İlçe görevleri Köy görevlerinden sonra gelir ve elmas ödülü verir', () => {
     const firstIlce = QUESTS.findIndex((q) => q.id.startsWith('i-'));
     expect(QUESTS.slice(0, firstIlce).every((q) => q.id.startsWith('k-'))).toBe(true);
-    const ilceQuests = QUESTS.slice(firstIlce);
+    const ilceQuests = QUESTS.filter((q) => q.id.startsWith('i-'));
     expect(ilceQuests.length).toBeGreaterThanOrEqual(12);
     expect(ilceQuests.reduce((n, q) => n + (q.reward.gems ?? 0), 0)).toBeGreaterThanOrEqual(40);
   });

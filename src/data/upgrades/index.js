@@ -1,7 +1,8 @@
 import { koyUpgrades } from './koy.js';
 import { ilceUpgrades } from './ilce.js';
+import { ilUpgrades } from './il.js';
 
-export const UPGRADES = Object.freeze([...koyUpgrades, ...ilceUpgrades]);
+export const UPGRADES = Object.freeze([...koyUpgrades, ...ilceUpgrades, ...ilUpgrades]);
 
 const byId = new Map();
 for (const u of UPGRADES) {

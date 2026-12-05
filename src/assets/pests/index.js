@@ -88,6 +88,38 @@ export const pestArt = {
     <circle cx="13" cy="19" r="2.2" fill="#9a8a68"/><circle cx="35" cy="19" r="2.2" fill="#9a8a68"/>
     <ellipse cx="25" cy="26" rx="3" ry="9" fill="#8a7a5a" stroke="${O}" stroke-width="1.8"/>
     <path d="M24 17c-2-4-4-6-6-7M26 17c2-4 4-6 6-7" stroke="${O}" stroke-width="1.4" stroke-linecap="round" fill="none"/>`),
+  // Karasinek: koyu gövde, şeffaf kanatlar, kırmızı gözler.
+  sinek: svg(`
+    <g stroke="${O}" stroke-width="1.8" stroke-linecap="round" fill="none"><path d="M20 32l-4 7M26 33l0 7M32 32l4 6"/></g>
+    <ellipse cx="18" cy="16" rx="10" ry="6" fill="#d6efff" fill-opacity=".75" stroke="${O}" stroke-width="1.8" transform="rotate(-25 18 16)"/>
+    <ellipse cx="30" cy="15" rx="9" ry="5.4" fill="#d6efff" fill-opacity=".75" stroke="${O}" stroke-width="1.8" transform="rotate(20 30 15)"/>
+    <ellipse cx="22" cy="27" rx="11" ry="7" fill="#2f3342" stroke="${O}" stroke-width="2"/>
+    <path d="M16 23v8M21 22v10M26 22v10" stroke="#4a5068" stroke-width="1.6"/>
+    <circle cx="35" cy="25" r="6" fill="#2f3342" stroke="${O}" stroke-width="2"/>
+    <circle cx="37" cy="22.6" r="2.6" fill="#c0392b"/><circle cx="37.6" cy="27.6" r="2.2" fill="#c0392b"/>`),
+
+  // Yarasa: açık kanatlı, sivri kulaklı.
+  yarasa: svg(`
+    <path d="M24 22c-5-6-12-9-21-6 4 2 5 5 4 9 3-2 6-1 7 2 2-2 5-2 6 0 1-2 2-4 4-5z" fill="#4a4060" stroke="${O}" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M24 22c5-6 12-9 21-6-4 2-5 5-4 9-3-2-6-1-7 2-2-2-5-2-6 0-1-2-2-4-4-5z" fill="#4a4060" stroke="${O}" stroke-width="2" stroke-linejoin="round"/>
+    <ellipse cx="24" cy="25" rx="5.4" ry="7" fill="#5d5378" stroke="${O}" stroke-width="2"/>
+    <path d="M20 19l-1-6 4 4M28 19l1-6-4 4" fill="#5d5378" stroke="${O}" stroke-width="1.6" stroke-linejoin="round"/>
+    <circle cx="22" cy="22" r="1.3" fill="#ffd13d"/><circle cx="26" cy="22" r="1.3" fill="#ffd13d"/>
+    <path d="M22.4 26.4l.8 1.4.8-1.4.8 1.4.8-1.4" stroke="#fff" stroke-width="1" fill="none"/>`),
+
+  // İri fare: kahverengi, kocaman, kalın kuyruklu.
+  'iri-fare': svg(`
+    <path d="M8 32c-6 1-7 6-4 10" stroke="#c97a8a" stroke-width="3.2" stroke-linecap="round" fill="none"/>
+    <path d="M6 32c0-12 10-19 21-19 8 0 13 5 16 9l4 3c1 1 0 3-1 3l-6 2c-2 4-7 6-13 6H11c-3 0-5-2-5-4z"
+      fill="#7a5a44" stroke="${O}" stroke-width="2.4" stroke-linejoin="round"/>
+    <circle cx="28" cy="14" r="5.6" fill="#7a5a44" stroke="${O}" stroke-width="2.2"/>
+    <circle cx="28" cy="14" r="3" fill="#d99aa8"/>
+    <circle cx="37" cy="22" r="2.2" fill="${O}"/><circle cx="37.7" cy="21.3" r=".7" fill="#fff"/>
+    <path d="M33 19.4l5-1.4" stroke="${O}" stroke-width="1.6" stroke-linecap="round"/>
+    <circle cx="46.4" cy="26" r="1.8" fill="#e9748f"/>
+    <path d="M42 28l5 1M42 29l4 3" stroke="${O}" stroke-width="1" stroke-linecap="round"/>
+    <path d="M14 41l-1 3M28 41l1 3" stroke="${O}" stroke-width="2.6" stroke-linecap="round"/>
+    <path d="M12 27c3-5 9-7 14-7" stroke="#9a7a62" stroke-width="2.2" stroke-linecap="round" fill="none"/>`),
 };
 
 /** Temizlenince çıkan leke/yıldız efekti. */
