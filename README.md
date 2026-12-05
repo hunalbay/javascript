@@ -68,6 +68,7 @@ tests/                  Vitest testleri
 | 18 | Bereket Çarkı, acil sipariş (haberci), Çark Ustası | ✅ |
 | 19 | Dünya aşaması (son): 6 birim, sahne, 15 yükseltme, 14 görev, haşereler, olaylar, final penceresi; denge 11 gün | ✅ |
 | 20 | Prestij (Yeniden Kuruluş): miras hisseleri, kalıcı gelir çarpanı | ✅ |
+| 21 | Bütün aşamalar için atölye panelleri (30 yeni panel) | ✅ |
 
 ## Yeni aşama eklemek
 
@@ -324,10 +325,16 @@ aranın ortasında biterse yalnızca kalan kısım çarpılır. Gerçek reklam S
 
 ## Atölye panelleri ve yıldızlar
 
-- Köy birimleri büyük **atölye panelleriyle** görünür: ırgatlar çapa sallar, buğday rüzgârda sallanır, eşek ve kağnı
-  yürür, at otlar. Panelin sol üstünde ad etiketi (yıldız, ad, seviye), sağ altında satın al düğmesi durur.
-  Paneli olmayan aşamalar şimdilik portreli satır düzenindedir; panel eklemek için `src/assets/rooms/` altına
-  360×96 SVG yazılır (dosya başındaki yerleşim kurallarına bakın).
+- Altı aşamanın 36 biriminin hepsi büyük **atölye panelleriyle** görünür (özgün SVG, hareketli): Köy'de ırgatlar
+  çapa sallar ve kağnı yürür; İlçe'de demirci örs döver, su çarkı döner; İl'de bantta kutular ve kumaş ilerler,
+  kamyon yola çıkar; Bölge'de robot kollar kaynak yapar, tren geçer, vinç konteyner indirir; Ülke'de uçak kalkar,
+  baraj türbini döner; Dünya'da uydular yörüngede süzülür, roket rampada titrer, yapay zekâ hologramı parlar.
+  Panelin sol üstünde ad etiketi (yıldız, ad, seviye), sağ altında satın al düğmesi durur.
+- Panel dosyaları `src/assets/rooms/<aşama>.js`; ortak çizimler (kişi, iç mekân, duman, dişli, tekerlek, bayrak)
+  `rooms/common.js` içindedir. Kişi çizimi baret, kep, şapka, kravat, önlük ve alet (çekiç, testere, tablet,
+  dosya…) seçenekleri alır. Animasyonlar `rooms.css`: room-swing, room-walk, room-sway, room-trot, room-graze,
+  room-glint, room-flicker (ateş), room-slide (bant/araç), room-blink (ışık). Paneli olmayan yeni bir birim
+  otomatik olarak portreli satır düzenine düşer.
 - **Yıldızlar:** Birim 25, 50, 100, 150, 200… seviyeye ulaştıkça geliri ×2 olur (`config.milestones`) ve bir yıldız
   kazanır. Yıldız sayısı panelde, sıradaki eşik sağ üstte görünür; eşik geçilince bildirim çıkar.
 - **Satın alma miktarı** üst barda tek düğmedir: dokundukça x1 → x10 → x100 → Maks. Ayarlar Daha Fazla sekmesindedir.

@@ -143,6 +143,58 @@
   animation: room-glint 1.8s ease-in-out infinite;
 }
 
+/* Ateş/ışık titremesi (grubun kendi kutusuna göre ölçeklenir) */
+.room-flicker {
+  animation: room-flicker 0.5s ease-in-out infinite alternate;
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+
+/* Tek yönlü kayma: --slide kadar gider, başa sarar (bant, araç, vagon) */
+.room-slide {
+  animation: room-slide 6s linear infinite;
+}
+
+/* Yanıp sönen ışık */
+.room-blink {
+  animation: room-blink 1.2s steps(2, jump-none) infinite;
+}
+
+@keyframes room-flicker {
+  from {
+    transform: scaleY(0.82);
+    opacity: 0.85;
+  }
+  to {
+    transform: scaleY(1.08);
+    opacity: 1;
+  }
+}
+
+@keyframes room-slide {
+  0% {
+    transform: translateX(0);
+    opacity: 0;
+  }
+  8%,
+  92% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(var(--slide, 60px));
+    opacity: 0;
+  }
+}
+
+@keyframes room-blink {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.25;
+  }
+}
+
 @keyframes room-swing {
   0%,
   100% {
