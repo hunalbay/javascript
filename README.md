@@ -69,6 +69,7 @@ tests/                  Vitest testleri
 | 19 | Dünya aşaması (son): 6 birim, sahne, 15 yükseltme, 14 görev, haşereler, olaylar, final penceresi; denge 11 gün | ✅ |
 | 20 | Prestij (Yeniden Kuruluş): miras hisseleri, kalıcı gelir çarpanı | ✅ |
 | 21 | Bütün aşamalar için atölye panelleri (30 yeni panel) | ✅ |
+| 22 | Prestij sonrası tekrar görevleri; prestij dengesi market taşınarak yeniden ölçüldü | ✅ |
 
 ## Yeni aşama eklemek
 
@@ -213,18 +214,24 @@ Ana ayarlar: Köy fiyat artışı %20 (`koy.js` → `economy.costGrowth`), İlç
 
 Oyun bir kez bitince (Küresel Patron) Prestij sekmesi açılır. Oyuncu fabrikayı yeniden kurabilir:
 para, birimler, yükseltmeler ve aşamalar sıfırlanır, Köy'den başlanır. Karşılığında bu turdaki toplam kazanca
-göre miras hissesi alınır: `hisse = taban(kök(toplam kazanç / 1 Ud))` (oyun bitişinde ~19–20 hisse).
-Her hisse bütün otomatik geliri kalıcı olarak %5 artırır (toplanır). Kalanlar: elmas, market ürünleri,
-reklam çarpanı, alınmış görevler (elmas ödülü tekrar alınamasın), istatistikler ve hisseler.
-Onay penceresi yanlışlıkla sıfırlamayı önler. İlk oyunun temposu değişmez.
+göre miras hissesi alınır: `hisse = taban(kök(toplam kazanç / 1 Ud))` (oyun bitişinde ~19 hisse).
+Her hisse bütün otomatik geliri kalıcı olarak %3 artırır (toplanır). Kalanlar: elmas, market ürünleri,
+reklam çarpanı, istatistikler ve hisseler. Onay penceresi yanlışlıkla sıfırlamayı önler. İlk oyunun temposu değişmez.
 
-| Tur | Hisse | Gelir çarpanı | Bitiş (örnek oyuncu) |
+**Tekrar görevleri:** Yeniden kuruluştan sonra ana ödülü alınmış her görev, o turda bir kez daha gelir
+(listede mor "Tekrar" etiketiyle). Tekrar görevleri yalnızca para ödülü verir; elmas ödülü oyun boyunca bir kez
+alınır. Ana ödülü hiç alınmamış görev elmaslı ana hâliyle gelir. Kayıtta `quests.claimed` (kalıcı) ve
+`quests.run` (bu tur) tutulur.
+
+| Tur | Başlangıç hissesi | Gelir çarpanı | Bitiş (örnek oyuncu) |
 |---|---|---|---|
 | 1. tur | 0 | ×1 | 36. gün |
-| 2. tur | ~19 | ×1,95 | ~22. gün |
-| 3. tur | ~40 | ×3 | ~16. gün |
+| 2. tur | 19 | ×1,57 | ~22,5. gün |
+| 3. tur | 38 | ×2,14 | ~18. gün |
+| 4. tur | 57 | ×2,71 | ~15,5. gün |
 
-Ölçüm: `npm run balance -- ref son 3 <hisse>`. Ayarlar: `src/data/config.js` → `prestige`;
+Ölçüm, bir önceki turun son durumundan (market ve elmas taşınarak) yapılır: `simulate({ from: öncekiDurum })`.
+Hızlı tahmin için: `npm run balance -- ref son 3 <hisse>`. Ayarlar: `src/data/config.js` → `prestige`;
 formüller `src/economy/prestige.js`; testler `tests/prestige.test.js`.
 
 ## Haşereler

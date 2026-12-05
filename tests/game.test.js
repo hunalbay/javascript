@@ -13,7 +13,7 @@ describe('oyun durumu', () => {
     expect(s.incidents).toEqual({ active: null, nextAt: 0 });
     expect(s.gems).toBe(0);
     expect(s.upgrades).toEqual([]);
-    expect(s.quests).toEqual({ claimed: [] });
+    expect(s.quests).toEqual({ claimed: [], run: [] });
     expect(s.boosts).toEqual({ adEndsAt: 0 });
     expect(s.lastSeen).toBe(1000);
     expect(s.units).toEqual(Object.fromEntries(STAGES.flatMap((st) => st.units.map((u) => [u.id, 0]))));

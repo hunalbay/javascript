@@ -77,7 +77,7 @@ export const CONFIG = Object.freeze({
   prestige: Object.freeze({
     divisor: 1e36, // hisse = taban((bu turdaki toplam kazanç / divisor) ^ exponent)
     exponent: 0.5,
-    perShare: 0.05, // her hisse bütün otomatik geliri %5 artırır (toplanır); ilk turdan ~19 hisse → 2. tur ~22 gün
+    perShare: 0.03, // her hisse bütün otomatik geliri %3 artırır (toplanır); ilk turdan ~19 hisse → 2. tur ~22 gün
   }),
   loop: Object.freeze({
     // Arayüz en fazla bu aralıkla yenilenir (ms). Hesaplama her karede yapılır.

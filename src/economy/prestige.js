@@ -33,7 +33,8 @@ export const canPrestige = (state, config = CONFIG) => pendingShares(state, conf
 /**
  * Yeniden kuruluştan sonraki durum. Sıfırlanır: para, toplam kazanç, birimler, yükseltmeler, aşamalar, olaylar.
  * Kalır: oyuncu kodu, hediye kayıtları, yönetici ayarı, elmas, market ürünleri ve süreli etkiler, reklam
- * çarpanı, alınmış görevler (elmas ödülü tekrar alınamasın), istatistikler, ayarlar, ilk açılış anı.
+ * çarpanı, ana ödülü alınmış görevler (tekrar görevi olarak yalnızca para ödülüyle gelir), istatistikler, ayarlar,
+ * ilk açılış anı.
  */
 export function prestigeReset(state, nowMs, config = CONFIG) {
   const gained = pendingShares(state, config);
@@ -44,7 +45,7 @@ export function prestigeReset(state, nowMs, config = CONFIG) {
   next.gems = state.gems;
   next.shop = state.shop;
   next.boosts = state.boosts;
-  next.quests = state.quests;
+  next.quests = { claimed: state.quests.claimed, run: [] }; // tekrar görevleri bu turda yeniden gelir
   next.stats = state.stats;
   next.settings = state.settings;
   next.createdAt = state.createdAt;

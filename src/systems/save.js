@@ -60,6 +60,8 @@ export function sanitizeState(raw, now = Date.now(), config = CONFIG) {
   const knownIds = (list, find) => [...new Set(Array.isArray(list) ? list : [])].filter((id) => find(id));
   s.upgrades = knownIds(raw.upgrades, findUpgrade);
   s.quests.claimed = knownIds(raw.quests?.claimed, findQuest);
+  // Bu turun listesi; eski kayıtta yoksa ilk tur için ana listeyle aynıdır
+  s.quests.run = Array.isArray(raw.quests?.run) ? knownIds(raw.quests.run, findQuest) : [...s.quests.claimed];
 
   if (getStage(raw.stages?.current)) s.stages.current = raw.stages.current;
   s.stages.announced = [...new Set(['koy', ...knownIds(raw.stages?.announced, getStage)])];
