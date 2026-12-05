@@ -8,14 +8,22 @@ import { findQuest } from '../data/quests/index.js';
 import { stageStatuses } from '../economy/stages.js';
 import {
   applyAdBoost,
-  boostMultiplier,
   boostRemainingSeconds,
-  boostedSecondsBetween,
   canExtendBoost,
 } from '../economy/boosts.js';
 import { pestsForStage, findPestType } from '../data/pests/index.js';
 import { findUnit } from '../data/stages/index.js';
 import { incidentCandidates, nextIncidentDelayMs, requiredTaps } from '../economy/incidents.js';
+import { findShopItem } from '../data/shop/index.js';
+import {
+  canBuy,
+  timedKey,
+  timedRemaining,
+  totalBoostMultiplier,
+  extraBoostSeconds,
+  baitFactor,
+  stewardActive,
+} from '../economy/shop.js';
 import { pickPestType, nextSpawnDelay, pestReward, pestGroupCount, pestIncomeMultiplier } from '../economy/pests.js';
 
 const isPositiveNumber = (n) => typeof n === 'number' && Number.isFinite(n) && n > 0;
@@ -55,7 +63,8 @@ export function createGame({
 
   // Taban gelir: birimler + bonuslar + yükseltmeler (reklam çarpanı hariç)
   const baseIps = () => calc.incomePerSecond(state, config);
-  const multiplier = () => boostMultiplier(state, now(), config);
+  // Geçici çarpan: reklam (TEST) × Hız İksiri
+  const multiplier = () => totalBoostMultiplier(state, now(), config);
 
   // Haşereler kaydedilmez: sayfa kapanınca kaybolurlar.
   // { id, type, stage, hp, maxHp, age, lifetime, group, seed }
@@ -111,13 +120,12 @@ export function createGame({
 
     /**
      * dtSeconds: son güncellemeden bu yana geçen gerçek süre (saniye).
-     * 2x süresi bu aralığın ortasında bittiyse yalnızca çarpanlı kısım ikiye katlanır.
+     * Reklam/iksir süresi bu aralığın ortasında bittiyse yalnızca çarpanlı kısım katlanır.
      */
     tick(dtSeconds) {
       if (!isPositiveNumber(dtSeconds)) return 0;
       const t = now();
-      const boosted = boostedSecondsBetween(state, t - dtSeconds * 1000, t);
-      const effective = dtSeconds + boosted * (config.adBoost.multiplier - 1);
+      const effective = dtSeconds + extraBoostSeconds(state, t - dtSeconds * 1000, t, config);
       const amount = earn(baseIps() * effective * pestPenalty());
       state.stats.autoEarned += amount;
       return amount;
@@ -190,11 +198,14 @@ export function createGame({
       if (!entry) return { ok: false, reason: findQuest(id) ? 'inactive' : 'unknown' };
       if (!entry.complete) return { ok: false, reason: 'incomplete' };
       const amount = earn(entry.quest.reward.money);
+      const gems = Math.max(0, Math.floor(entry.quest.reward.gems ?? 0));
+      state.gems += gems;
+      state.stats.gemsEarned += gems;
       state.quests.claimed.push(id);
       state.stats.questsClaimed += 1;
       state.stats.questEarned += amount;
-      emit('quest', { id, amount });
-      return { ok: true, amount };
+      emit('quest', { id, amount, gems });
+      return { ok: true, amount, gems };
     },
 
     // ——— Aşamalar ———
@@ -243,7 +254,7 @@ export function createGame({
         emit('pestEscape', { pests: escaped });
       }
       if (active) {
-        spawnIn -= step;
+        spawnIn -= step / baitFactor(state, now()); // Haşere Yemi beklemeyi kısaltır
         if (spawnIn <= 0) {
           if (pestGroupCount(pests) < config.pests.maxGroups) {
             spawnPests(stageId);
@@ -320,6 +331,13 @@ export function createGame({
         return null;
       }
       const unit = candidates[Math.min(candidates.length - 1, Math.floor(rng() * candidates.length))];
+      if (stewardActive(state, t)) {
+        // Kâhya sorunu üretim durmadan çözer
+        inc.nextAt = t + nextIncidentDelayMs(config, rng);
+        state.stats.incidentsAutoResolved += 1;
+        emit('incidentAutoResolved', { unitId: unit.id });
+        return { unitId: unit.id, unit, autoResolved: true };
+      }
       inc.active = { unitId: unit.id, taps: 0, required: requiredTaps(config, rng), startedAt: t };
       emit('incidentStart', { unitId: unit.id });
       return this.incident;
@@ -345,6 +363,45 @@ export function createGame({
       state.stats.incidentsResolved += 1;
       emit('incidentResolved', { unitId: a.unitId });
       return { ok: true, resolved: true, unitId: a.unitId, taps: a.taps, required: a.required };
+    },
+
+    // ——— Elmas marketi ———
+    canBuyShopItem: (id) => canBuy(state, id, now()),
+    shopRemaining: (key) => timedRemaining(state, key, now()),
+
+    /**
+     * Market ürünü satın alır (elmasla).
+     * @returns { ok, reason?, item, money? (zaman atlama), resolvedIncident? (Kâhya) }
+     */
+    buyShopItem(id) {
+      const t = now();
+      const check = canBuy(state, id, t);
+      if (!check.ok) return check;
+      const item = findShopItem(id);
+      state.gems -= check.price;
+      state.stats.gemsSpent += check.price;
+      state.stats.shopPurchases += 1;
+      const result = { ok: true, item, price: check.price };
+      const e = item.effect;
+
+      if (item.kind === 'permanent') {
+        state.shop.levels[id] = (state.shop.levels[id] ?? 0) + 1;
+      } else if (item.kind === 'timed') {
+        const key = timedKey(item);
+        const remaining = timedRemaining(state, key, t);
+        state.shop.ends[key] = t + Math.min(remaining + e.seconds, e.maxSeconds) * 1000;
+        if (e.type === 'steward' && state.incidents.active) {
+          result.resolvedIncident = state.incidents.active.unitId;
+          state.incidents.active = null;
+          state.incidents.nextAt = t + nextIncidentDelayMs(config, rng);
+          state.stats.incidentsAutoResolved += 1;
+        }
+      } else if (e.type === 'timeSkip') {
+        // Taban gelir (reklam/iksir hariç) × süre
+        result.money = earn(baseIps() * e.seconds);
+      }
+      emit('shop', result);
+      return result;
     },
 
     // ——— Reklam ödülü (TEST SİMÜLASYONU) ———

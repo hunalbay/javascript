@@ -267,6 +267,14 @@
   color: var(--c-gold);
 }
 
+.quest__foot > :first-child {
+  margin-right: auto;
+}
+
+.quest__reward--gem {
+  color: #e7c8ff;
+}
+
 .quest__coin {
   width: 14px;
   height: 14px;

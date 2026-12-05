@@ -53,7 +53,7 @@ tests/                  Vitest testleri
 | 5 | Görevler, yükseltmeler, test amaçlı 2x reklam düğmesi | ✅ |
 | 6 | Köy sahnesi, animasyonlar, aşama geçişi | ✅ |
 | 7 | Haşereler ve olaylar | ✅ |
-| 8 | Elmas marketi (Kâhya dahil) | ⏳ |
+| 8 | Elmas marketi (Kâhya dahil) | ✅ |
 | 9 | Köy dengesi: örnek oyuncuya göre 1 gün | ⏳ |
 | 10 | Test ve cilalama | ⏳ |
 
@@ -110,6 +110,24 @@ tıkanır, eşekler inat eder, atların yemi biter, araba tekerleği kırılır.
 üretmez (çevrimdışında da). Çözmek için satıra 10–15 kez dokunulur. Olay yalnızca oyun açıkken başlar
 ve kayda yazılır; sayfayı yenilemek olayı silmez.
 Ayarlar: `src/data/config.js` → `incidents`; olay metinleri birim verisinde (`incident` alanı).
+
+## Elmas ve market
+
+Elmas yalnızca oyun içinde kazanılır: haşereler (altın böcek, çekirge sürüsü) ve bazı görevler.
+Gerçek parayla satın alma yoktur; markette "Elmas paketleri — yakında" olarak durur.
+Market, Daha Fazla sekmesinin en üstündedir; üstteki elmas göstergesine dokunmak da marketi açar.
+
+| Ürün | Fiyat | Etki |
+|---|---|---|
+| Zaman Atlama | 5 | 1 saatlik taban gelir hemen |
+| Büyük Zaman Atlama | 15 | 4 saatlik taban gelir hemen |
+| Hız İksiri | 8 | 15 dk bütün kazanç ×3 (reklamla çarpılır; en fazla 60 dk birikir) |
+| Haşere Yemi | 4 | 10 dk haşereler ~3 kat sık çıkar |
+| Kâhya | 10 | 8 saat olaylar kendiliğinden çözülür (aktif olay hemen çözülür) |
+| Uzun Mesai | 40 | Çevrimdışı süre +2 saat (kalıcı) |
+| Bereket | 30 / 50 / 80 / 130 / 200 | Bütün gelir +%10 her seviye (kalıcı, 5 seviye) |
+
+Fiyatlar ve etkiler `src/data/shop/index.js` içindedir. Süreli etkilerin kalan süresi sahnenin sağ üstünde görünür.
 
 ## Reklam düğmesi (TEST SİMÜLASYONU)
 

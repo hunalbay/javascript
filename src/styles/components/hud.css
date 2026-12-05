@@ -29,6 +29,18 @@
 
 .hud__pill--gems {
   flex: 0 0 auto;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.hud__pill--gems:active {
+  transform: translateY(1px);
+}
+
+.hud__pill--gems:focus-visible {
+  outline: 3px solid var(--c-gold);
+  outline-offset: 2px;
 }
 
 .hud__icon {

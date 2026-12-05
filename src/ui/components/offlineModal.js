@@ -20,7 +20,7 @@ export function showOfflineModal(host, offline, config) {
       text: fill(t.rule, { pct: formatNumber(config.offline.efficiency * 100, { smallDecimals: 0 }) }),
     }),
     offline.capped
-      ? h('p', { class: 'modal__note', text: fill(t.capped, { max: formatDuration(config.offline.maxSeconds) }) })
+      ? h('p', { class: 'modal__note', text: fill(t.capped, { max: formatDuration(offline.maxSeconds ?? config.offline.maxSeconds) }) })
       : null,
   ];
   return openModal(host, { title: t.title, body, actions: [{ label: t.collect, variant: 'primary' }] });

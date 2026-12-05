@@ -117,7 +117,7 @@ describe('görevler', () => {
 
   it('ödül alınınca para eklenir, sıradaki görev açılır', () => {
     const g = createGame({ state: stateWith({ stats: { clicks: 10 } }) });
-    expect(g.claimQuest('k-ilk-adim')).toEqual({ ok: true, amount: 25 });
+    expect(g.claimQuest('k-ilk-adim')).toEqual({ ok: true, amount: 25, gems: 0 });
     expect(g.state.money).toBe(25);
     expect(g.state.totalEarned).toBe(25);
     expect(g.state.stats).toMatchObject({ questsClaimed: 1, questEarned: 25 });

@@ -31,6 +31,12 @@ function createQuestRow(entry, onClaim) {
           h('span', { class: 'quest__coin', html: icons.coin }),
           `+${formatMoney(quest.reward.money)}`,
         ]),
+        quest.reward.gems
+          ? h('span', { class: 'quest__reward quest__reward--gem' }, [
+              h('span', { class: 'quest__coin', html: icons.gem }),
+              `+${quest.reward.gems}`,
+            ])
+          : null,
       ]),
     ]),
     claim,

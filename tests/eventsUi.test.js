@@ -61,3 +61,36 @@ describe('haşere ve olay arayüzü', () => {
     expect($('[data-tab="factory"] .nav__badge').hidden).toBe(true);
   });
 });
+
+describe('market arayüzü', () => {
+  let root;
+  let app;
+  beforeEach(() => {
+    document.body.innerHTML = '<div id="app"></div>';
+    root = document.getElementById('app');
+    const state = createInitialState(0);
+    state.units.irgat = 10;
+    state.gems = 9;
+    const game = createGame({ state, now: () => 1_000_000 });
+    app = createApp(root, { game, autoStart: false, now: () => 1_000_000 });
+  });
+  const $ = (sel) => root.querySelector(sel);
+  const buy = (id) => $(`.market__item[data-item="${id}"] .market__buy`);
+
+  it('elmas göstergesi marketi açar', () => {
+    $('.hud__pill--gems').click();
+    expect(app.navigation.active).toBe('more');
+    expect($('.market__balance-value').textContent).toBe('9');
+  });
+
+  it('yetmeyen ürün kapalı, yetenler satın alınabilir', () => {
+    expect(buy('zaman-4').disabled).toBe(true);
+    expect(buy('hiz-iksiri').disabled).toBe(false);
+    buy('hiz-iksiri').click();
+    expect(app.game.state.gems).toBe(1);
+    expect($('.market__item[data-item="hiz-iksiri"]').classList.contains('is-active')).toBe(true);
+    expect($('.market__item[data-item="hiz-iksiri"] .market__status').textContent).toContain('15:00');
+    expect($('.effect-chip--potion').hidden).toBe(false);
+    expect(buy('hasere-yemi').disabled).toBe(true);
+  });
+});

@@ -3,7 +3,7 @@ import { icons } from '../../assets/icons/index.js';
 import { tr } from '../../i18n/tr.js';
 
 // Üst bilgi çubuğu: para, saniyelik gelir, elmas, ayarlar ve istatistik düğmeleri.
-export function createHud() {
+export function createHud({ onGems = () => {} } = {}) {
   const moneyValue = h('span', { class: 'hud__value', text: '0' });
   const perSecValue = h('span', { class: 'hud__rate', text: `+0 ${tr.hud.perSecond}` });
 
@@ -13,9 +13,10 @@ export function createHud() {
   ]);
 
   const gemsValue = h('span', { class: 'hud__value', text: '0' });
+  // Elmas göstergesi aynı zamanda markete giden düğmedir
   const gems = h(
-    'div',
-    { class: 'hud__pill hud__pill--gems', role: 'group', 'aria-label': tr.hud.gems, title: tr.hud.gemsPlaceholder },
+    'button',
+    { class: 'hud__pill hud__pill--gems', type: 'button', 'aria-label': tr.hud.gemsOpen, title: tr.hud.gemsPlaceholder, onClick: () => onGems() },
     [h('span', { class: 'hud__icon', html: icons.gem }), gemsValue],
   );
 

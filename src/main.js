@@ -11,6 +11,7 @@ import './styles/components/progression.css';
 import './styles/components/scene.css';
 import './styles/components/pests.css';
 import './styles/components/incidents.css';
+import './styles/components/market.css';
 
 import { bootGame } from './core/boot.js';
 import { createSaveStore } from './systems/save.js';
