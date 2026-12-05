@@ -1,3 +1,4 @@
+import { QUESTS } from '../src/data/quests/index.js';
 import { describe, it, expect, beforeEach } from 'vitest';
 import { createApp } from '../src/ui/app.js';
 import { createGame } from '../src/core/game.js';
@@ -47,14 +48,14 @@ describe('görev, yükseltme ve reklam arayüzü', () => {
     it('Görevler ekranı 3 aktif görevi listeler; ödül alınınca liste ilerler', () => {
       const ids = () => [...root.querySelectorAll('.quest')].map((q) => q.dataset.quest);
       expect(ids()).toEqual(['k-ilk-adim', 'k-ilk-isci', 'k-tarla']);
-      expect($('.quests__summary').textContent).toBe('0 / 13 görev tamamlandı');
+      expect($('.quests__summary').textContent).toBe(`0 / ${QUESTS.length} görev tamamlandı`);
       expect($('[data-quest="k-ilk-adim"] .quest__claim').disabled).toBe(true);
 
       app.game.state.stats.clicks = 10;
       app.render();
       $('[data-quest="k-ilk-adim"] .quest__claim').click();
       expect(ids()).toEqual(['k-ilk-isci', 'k-tarla', 'k-nasir']);
-      expect($('.quests__summary').textContent).toBe('1 / 13 görev tamamlandı');
+      expect($('.quests__summary').textContent).toBe(`1 / ${QUESTS.length} görev tamamlandı`);
     });
   });
 

@@ -98,7 +98,7 @@ describe('uygulama', () => {
       expect(row('irgat').querySelector('.unit__level').textContent).toBe('Sv. 1');
       expect(row('irgat').querySelector('.unit__income').textContent).toBe('+0,5 /sn');
       expect(root.querySelector('.hud__rate').textContent).toBe('+0,5 /sn');
-      expect(row('irgat').querySelector('.unit__buy-cost').textContent).toBe('11,5');
+      expect(row('irgat').querySelector('.unit__buy-cost').textContent).toBe('12'); // 10 × 1,2
     });
 
     it('toplam kazanç eşiğine gelince kilit açılır', () => {
@@ -115,7 +115,7 @@ describe('uygulama', () => {
       expect(modeBtn('10').getAttribute('aria-pressed')).toBe('true');
       expect(modeBtn('1').getAttribute('aria-pressed')).toBe('false');
       expect(row('irgat').querySelector('.unit__buy-count').textContent).toBe('x10');
-      expect(row('irgat').querySelector('.unit__buy-cost').textContent).toBe('203');
+      expect(row('irgat').querySelector('.unit__buy-cost').textContent).toBe('259'); // 10·(1,2¹⁰−1)/0,2 = 259,6
 
       app.game.state.money = 100;
       modeBtn('max').click();

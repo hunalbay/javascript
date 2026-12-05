@@ -17,7 +17,7 @@ export const koy = {
   unlock: { type: 'always' },
   scene: 'koy', // assets/scenes içindeki sahne anahtarı
   economy: {
-    costGrowth: 1.15, // her seviyede fiyat %15 artar
+    costGrowth: 1.2, // her seviyede fiyat %20 artar
     incomeMultiplier: 1, // aşamanın tüm gelirine uygulanan denge çarpanı
   },
   units: [

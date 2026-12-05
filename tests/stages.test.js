@@ -1,3 +1,5 @@
+import { ROADMAP } from '../src/data/stages/roadmap.js';
+const ROADMAP_ILCE_T = () => ROADMAP.find((r) => r.id === 'ilce').unlock.of.find((c) => c.type === 'totalEarned').value;
 import { describe, it, expect, beforeEach } from 'vitest';
 import { createInitialState } from '../src/core/state.js';
 import { createGame } from '../src/core/game.js';
@@ -16,6 +18,9 @@ const state = (patch = {}) => {
   return Object.assign(s, patch);
 };
 
+
+// İlçe'nin toplam kazanç eşiği (veriden okunur; denge değişince testler kırılmasın)
+const ILCE_T = ROADMAP_ILCE_T();
 describe('aşama yol haritası', () => {
   it('6 aşama doğru sırada; yalnızca Köy oynanabilir', () => {
     expect(STAGE_ORDER.map((s) => s.name)).toEqual(['Köy', 'İlçe', 'İl', 'Bölge', 'Ülke', 'Dünya']);
@@ -30,18 +35,18 @@ describe('aşama yol haritası', () => {
     expect(st.slice(2).every((s) => !s.viewable)).toBe(true);
   });
 
-  it('İlçe için iki koşul birden gerekir: 50 Mn toplam kazanç VE Köy Ağası 1. seviye', () => {
-    expect(stageStatuses(state({ totalEarned: 5e7 }))[1].unlocked).toBe(false);
+  it('İlçe için iki koşul birden gerekir: toplam kazanç eşiği VE Köy Ağası 1. seviye', () => {
+    expect(stageStatuses(state({ totalEarned: ILCE_T }))[1].unlocked).toBe(false);
     expect(stageStatuses(state({ units: { aga: 1 } }))[1].unlocked).toBe(false);
-    const st = stageStatuses(state({ totalEarned: 5e7, units: { aga: 1 } }));
+    const st = stageStatuses(state({ totalEarned: ILCE_T, units: { aga: 1 } }));
     expect(st[1]).toMatchObject({ unlocked: true, playable: false });
     expect(st[2]).toMatchObject({ unlocked: false, viewable: true }); // sıradaki: İl
   });
 
   it('"hepsi" koşulunda ilerleme, en geride kalan alt koşuldur', () => {
     const ilce = STAGE_ORDER[1].unlock;
-    expect(unlockProgress(state({ totalEarned: 25e6 }), ilce)).toBe(0); // Ağa yok
-    expect(unlockProgress(state({ totalEarned: 25e6, units: { aga: 1 } }), ilce)).toBe(0.5);
+    expect(unlockProgress(state({ totalEarned: ILCE_T / 2 }), ilce)).toBe(0); // Ağa yok
+    expect(unlockProgress(state({ totalEarned: ILCE_T / 2, units: { aga: 1 } }), ilce)).toBe(0.5);
   });
 
   it('aşamalar sırayla açılır: önceki kilitliyse sonraki açılamaz', () => {
@@ -64,7 +69,7 @@ describe('aşama görüntüleme', () => {
   it('yeni açılan aşama yalnızca bir kez bildirilir', () => {
     const g = createGame({ state: state() });
     expect(g.takeNewlyUnlockedStages()).toEqual([]);
-    Object.assign(g.state, { totalEarned: 6e7 });
+    Object.assign(g.state, { totalEarned: ILCE_T });
     g.state.units.aga = 1;
     expect(g.takeNewlyUnlockedStages().map((s) => s.id)).toEqual(['ilce']);
     expect(g.takeNewlyUnlockedStages()).toEqual([]);
@@ -123,8 +128,8 @@ describe('aşama arayüzü ve bildirimler', () => {
     expect($('.stage-info').hidden).toBe(false);
     expect($('.stage-info .card__title').textContent).toBe('İlçe nasıl açılır?');
     const reqs = [...root.querySelectorAll('.requirement__text')].map((n) => n.textContent);
-    expect(reqs).toEqual(['Toplam 50 Mn para kazan', 'Köy Ağası: 1. seviyeye ulaş']);
-    expect(root.querySelectorAll('.requirement__progress')[0].textContent).toBe('0 / 50 Mn');
+    expect(reqs).toEqual(['Toplam 50 Mr para kazan', 'Köy Ağası: 1. seviyeye ulaş']);
+    expect(root.querySelectorAll('.requirement__progress')[0].textContent).toBe('0 / 50 Mr');
     expect($('.scene__arrow--next').disabled).toBe(true); // İl henüz görünmez
   });
 
@@ -169,7 +174,7 @@ describe('aşama arayüzü ve bildirimler', () => {
   });
 
   it('yeni aşama açılınca bir kez bildirilir; açılmış aşama "yakında" kartı gösterir', () => {
-    app.game.state.totalEarned = 6e7;
+    app.game.state.totalEarned = ILCE_T;
     app.game.state.units.aga = 1;
     app.render();
     app.render();

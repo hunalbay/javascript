@@ -13,5 +13,8 @@ export const koyQuests = [
   { id: 'k-milyon', title: 'İlk milyon', goal: { type: 'totalEarned', value: 1000000 }, reward: { money: 250000, gems: 5 } },
   { id: 'k-kervan', title: 'Kervan', goal: { type: 'unitLevel', unit: 'okuz', value: 5 }, reward: { money: 750000 } },
   { id: 'k-aga', title: 'Ağanın gözü', goal: { type: 'unitLevel', unit: 'aga', value: 1 }, reward: { money: 2000000, gems: 5 } },
-  { id: 'k-zengin', title: 'Köyün zengini', goal: { type: 'totalEarned', value: 50000000 }, reward: { money: 5000000, gems: 10 } },
+  { id: 'k-elli', title: 'Elli milyon', goal: { type: 'totalEarned', value: 50000000 }, reward: { money: 5000000, gems: 3 } },
+  { id: 'k-agalik', title: 'Ağalık', goal: { type: 'unitLevel', unit: 'aga', value: 5 }, reward: { money: 100000000, gems: 5 } },
+  { id: 'k-milyar', title: 'İlk milyar', goal: { type: 'totalEarned', value: 1000000000 }, reward: { money: 200000000, gems: 5 } },
+  { id: 'k-zengin', title: 'Köyün zengini', goal: { type: 'totalEarned', value: 10000000000 }, reward: { money: 1000000000, gems: 10 } },
 ];
