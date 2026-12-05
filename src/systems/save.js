@@ -4,6 +4,8 @@ import { migrate, MIGRATIONS } from './migrations.js';
 import { findUpgrade } from '../data/upgrades/index.js';
 import { findQuest } from '../data/quests/index.js';
 import { getStage, findUnit } from '../data/stages/index.js';
+import { SHOP } from '../data/shop/index.js';
+import { timedKey } from '../economy/shop.js';
 
 // Kayıt biçimi (localStorage'da JSON):
 //   { format: 'fabrika-tycoon', version, savedAt, checksum, state }
@@ -67,6 +69,17 @@ export function sanitizeState(raw, now = Date.now(), config = CONFIG) {
   }
   const maxNext = now + config.incidents.intervalHours[1] * 3_600_000;
   s.incidents.nextAt = Math.min(nonNegative(raw.incidents?.nextAt), maxNext);
+
+  // Market: yalnızca bilinen kalıcı ürünler (seviye sınırlı); süreli etkiler en fazla izin verilen süre kadar ileride
+  for (const item of SHOP) {
+    if (item.kind === 'permanent') {
+      const lvl = Math.min(item.prices.length, Math.floor(nonNegative(raw.shop?.levels?.[item.id])));
+      if (lvl > 0) s.shop.levels[item.id] = lvl;
+    } else if (item.kind === 'timed') {
+      const key = timedKey(item);
+      s.shop.ends[key] = Math.min(nonNegative(raw.shop?.ends?.[key]), now + item.effect.maxSeconds * 1000);
+    }
+  }
 
   // 2x kazanç bitişi: en fazla izin verilen süre kadar ileride olabilir
   const maxEnd = now + config.adBoost.maxSeconds * 1000;

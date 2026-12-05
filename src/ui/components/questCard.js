@@ -52,7 +52,8 @@ export function createQuestCard({ onClaim, onOpen }) {
     claimBtn.hidden = !q.complete;
     progress.hidden = q.complete;
     setText(progress, progressText(q.quest.goal, q.current, q.target));
-    claimBtn.setAttribute('aria-label', `${t.claim}: +${formatMoney(q.quest.reward.money)}`);
+    const gems = q.quest.reward.gems ? `, +${q.quest.reward.gems} ${tr.hud.gems}` : '';
+    claimBtn.setAttribute('aria-label', `${t.claim}: +${formatMoney(q.quest.reward.money)}${gems}`);
   }
 
   return { el, update };

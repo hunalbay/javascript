@@ -104,6 +104,52 @@ export const icons = {
     <circle cx="16" cy="16" r="13" fill="#4cc38a" stroke="${OUTLINE}" stroke-width="1.6"/>
     <path d="m9.5 16.5 4.5 4.5 8.5-9" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>`),
 
+  // ——— Market ürünleri ———
+  clock: svg(`
+    <rect x="13" y="1.8" width="6" height="3.4" rx="1" fill="#8fa3c7" stroke="${OUTLINE}" stroke-width="1.4"/>
+    <circle cx="16" cy="18" r="12" fill="#f4f6fb" stroke="${OUTLINE}" stroke-width="1.8"/>
+    <path d="M16 18V11" stroke="${OUTLINE}" stroke-width="2.4" stroke-linecap="round"/>
+    <path d="M16 18l5 3" stroke="#e2574c" stroke-width="2.4" stroke-linecap="round"/>
+    <path d="M7.5 9.5l-2-2M24.5 9.5l2-2" stroke="${OUTLINE}" stroke-width="2" stroke-linecap="round"/>
+    <path d="M20 8.4a10 10 0 0 1 6 7" stroke="#ffc83d" stroke-width="2.4" stroke-linecap="round" fill="none"/>`),
+
+  potion: svg(`
+    <path d="M12 3h8v3h-1v6l7 11a4 4 0 0 1-3.4 6H9.4A4 4 0 0 1 6 23l7-11V6h-1z" fill="#e9edf4" stroke="${OUTLINE}" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M9.4 18h13.2l3 5a2.6 2.6 0 0 1-2.2 4H8.6a2.6 2.6 0 0 1-2.2-4z" fill="#e2574c"/>
+    <circle cx="13" cy="22" r="1.6" fill="#ffb3a8"/><circle cx="18" cy="24.5" r="1.1" fill="#ffb3a8"/>
+    <path d="M17 13l-3 5h3l-2 4 5-6h-3l2-3z" fill="#ffc83d" stroke="${OUTLINE}" stroke-width=".9" stroke-linejoin="round"/>
+    <rect x="11.5" y="2" width="9" height="3" rx="1" fill="#b0763f" stroke="${OUTLINE}" stroke-width="1.4"/>`),
+
+  bait: svg(`
+    <path d="M4 22h24l-3 7H7z" fill="#b0763f" stroke="${OUTLINE}" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M6 22l4-10 13-3 4 13z" fill="#ffc83d" stroke="${OUTLINE}" stroke-width="1.6" stroke-linejoin="round"/>
+    <circle cx="13" cy="16" r="1.8" fill="#e0a21f"/><circle cx="20" cy="14" r="1.4" fill="#e0a21f"/><circle cx="19" cy="19" r="1.6" fill="#e0a21f"/>
+    <path d="M24 4c2 1 3 3 2 5M27 2c3 2 4 5 3 8" stroke="#aab4cc" stroke-width="1.4" stroke-linecap="round" fill="none"/>`),
+
+  steward: svg(`
+    <path d="M5 30c1-6 5-9 11-9s10 3 11 9z" fill="#3c6e91" stroke="${OUTLINE}" stroke-width="1.6"/>
+    <circle cx="16" cy="13" r="7" fill="#f2b98d" stroke="${OUTLINE}" stroke-width="1.6"/>
+    <path d="M8.5 9.5C9 4 23 4 23.5 9.5z" fill="#2c3e66" stroke="${OUTLINE}" stroke-width="1.4"/>
+    <path d="M11 16c2 1.5 8 1.5 10 0" stroke="${OUTLINE}" stroke-width="1.8" stroke-linecap="round" fill="none"/>
+    <circle cx="13" cy="12.5" r="1" fill="${OUTLINE}"/><circle cx="19" cy="12.5" r="1" fill="${OUTLINE}"/>
+    <path d="M20 22l2 6 3-6" fill="#ffc83d" stroke="${OUTLINE}" stroke-width="1.2" stroke-linejoin="round"/>
+    <circle cx="25.5" cy="24.5" r="4.5" fill="#4cc38a" stroke="${OUTLINE}" stroke-width="1.4"/>
+    <path d="M23.4 24.6l1.5 1.5 2.8-3" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`),
+
+  moon: svg(`
+    <path d="M20 3a12 12 0 1 0 9 19A10 10 0 0 1 20 3z" fill="#ffe08a" stroke="${OUTLINE}" stroke-width="1.6" stroke-linejoin="round"/>
+    <circle cx="12" cy="13" r="1.8" fill="#e8c45a"/><circle cx="15" cy="22" r="2.4" fill="#e8c45a"/>
+    <path d="M25 6l.8 1.8 1.8.8-1.8.8-.8 1.8-.8-1.8-1.8-.8 1.8-.8z" fill="#fff"/>`),
+
+  harvest: svg(`
+    <path d="M16 30V10M16 30l-6-14M16 30l6-14" stroke="#c98a12" stroke-width="2" stroke-linecap="round"/>
+    <g fill="#ffc83d" stroke="${OUTLINE}" stroke-width="1.2">
+      <ellipse cx="16" cy="6" rx="2.6" ry="4"/><ellipse cx="16" cy="13" rx="2.6" ry="3.6"/>
+      <ellipse cx="9" cy="12" rx="2.4" ry="3.6" transform="rotate(-25 9 12)"/>
+      <ellipse cx="23" cy="12" rx="2.4" ry="3.6" transform="rotate(25 23 12)"/>
+    </g>
+    <path d="M9 22h14" stroke="#e2574c" stroke-width="3" stroke-linecap="round"/>`),
+
   // Birim portreleri (aşama dosyalarından)
   ...koyIcons,
 };

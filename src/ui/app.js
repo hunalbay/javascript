@@ -4,6 +4,7 @@ import { createGameLoop } from '../core/gameLoop.js';
 import { formatMoney, formatRate } from '../economy/numbers.js';
 import { startAutosave } from '../systems/autosave.js';
 import { tr } from '../i18n/tr.js';
+import { fill } from '../i18n/format.js';
 import { h } from './dom.js';
 import { createHud } from './components/hud.js';
 import { createBottomNav } from './components/bottomNav.js';
@@ -36,7 +37,12 @@ export function createApp(
   { game = createGame(), saveStore = null, offline = null, load = null, autoStart = true, now = () => Date.now(), loopOptions = {} } = {},
 ) {
   const navigation = createNavigation();
-  const hud = createHud();
+  const hud = createHud({
+    onGems: () => {
+      navigation.go('more');
+      more.market.el.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
+    },
+  });
   let lastSavedAt = load?.state ? load.state.lastSeen : null;
 
   const toaster = createToaster();
@@ -120,6 +126,18 @@ export function createApp(
     saveNow,
     lastSavedAt: () => lastSavedAt,
     modalHost: root,
+    buyShopItem: (id) => {
+      const result = game.buyShopItem(id);
+      if (!result.ok) return result;
+      const text = result.money != null ? fill(tr.market.timeSkipGain, { money: formatMoney(result.money) }) : result.item.name;
+      toaster.show({ icon: result.item.icon, title: tr.market.bought, text, variant: 'gold' });
+      if (result.resolvedIncident) {
+        toaster.show({ icon: 'steward', title: tr.market.stewardFixed, text: findUnit(result.resolvedIncident).unit.incident.title, variant: 'success' });
+      }
+      saveNow();
+      loop.renderNow();
+      return result;
+    },
     replaceState: (state) => {
       game.replaceState(state);
       seen = null; // yeni durumda eski bildirimleri tekrarlama
@@ -189,7 +207,9 @@ export function createApp(
       game.tick(dt);
       game.updatePests(dt, { active: pestsActive() });
       const started = game.updateIncidents();
-      if (started) {
+      if (started?.autoResolved) {
+        toaster.show({ icon: 'steward', title: tr.incidents.autoResolved, text: started.unit.incident.title, variant: 'success' });
+      } else if (started) {
         toaster.show({ icon: started.unit.icon, title: tr.incidents.started, text: started.unit.incident.title, variant: 'danger' });
         saveNow(); // yenileyerek olaydan kaçılamasın
       }
