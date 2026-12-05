@@ -1,0 +1,85 @@
+// 5. aşama: ÜLKE — holding ve mega tesisler.
+// Yalnızca veri (alanların açıklaması için bkz. koy.js). Ülke birimleri Ülke açılmadan satın alınamaz.
+// Tıklama İl'den beri üst sınırda olduğu için ilk birim tıklama bonusu vermez (bkz. config click.maxIncomeSeconds).
+export const ulke = {
+  id: 'ulke',
+  name: 'Ülke',
+  subtitle: 'Holding ve mega tesisler',
+  // Kalkınma Ajansı en az 1. seviye VE toplam kazanç eşiği
+  unlock: {
+    type: 'all',
+    of: [
+      { type: 'totalEarned', value: 6.5e26 },
+      { type: 'unitLevel', unit: 'ajans', value: 1 },
+    ],
+  },
+  scene: 'ulke',
+  economy: {
+    costGrowth: 1.2,
+    incomeMultiplier: 1,
+  },
+  units: [
+    {
+      id: 'plaza',
+      name: 'Plaza Çalışanları',
+      desc: 'Cam kulelerde holdingin işlerini yürütenler.',
+      icon: 'plaza',
+      baseCost: 8e23,
+      baseIncome: 1.5e21,
+      unlock: { type: 'always' },
+      incident: { title: 'Toplantı uzadı!', action: 'Bitir', effect: 'meeting' },
+    },
+    {
+      id: 'havalimani',
+      name: 'Hava Limanı',
+      desc: 'Ürünler artık uçakla dünyaya.',
+      icon: 'havalimani',
+      baseCost: 1.3e25,
+      baseIncome: 1.2e22,
+      unlock: { type: 'totalEarned', value: 3e27 },
+      incident: { title: 'Uçuşlar ertelendi!', action: 'Kalkış izni ver', effect: 'flight' },
+    },
+    {
+      id: 'baraj',
+      name: 'Barajlar',
+      desc: 'Nehirlerden temiz enerji. İl\'deki Elektrik Santralini de güçlendirir.',
+      icon: 'baraj',
+      baseCost: 2e26,
+      baseIncome: 9.6e22,
+      effects: [{ type: 'groupBoost', target: 'santral', perLevel: 0.05 }],
+      unlock: { type: 'totalEarned', value: 1e29 },
+      incident: { title: 'Baraj kapağı tıkandı!', action: 'Aç', effect: 'dam' },
+    },
+    {
+      id: 'tersane',
+      name: 'Tersane',
+      desc: 'Dev yük gemileri burada denize iner.',
+      icon: 'tersane',
+      baseCost: 3.2e27,
+      baseIncome: 7.7e23,
+      unlock: { type: 'totalEarned', value: 2e30 },
+      incident: { title: 'Kızak sıkıştı!', action: 'Kurtar', effect: 'ship' },
+    },
+    {
+      id: 'teknopark',
+      name: 'Teknopark',
+      desc: 'Yazılım, çip ve yapay zekâ üretimi.',
+      icon: 'teknopark',
+      baseCost: 5e28,
+      baseIncome: 6e24,
+      unlock: { type: 'totalEarned', value: 2e31 },
+      incident: { title: 'Sunucular çöktü!', action: 'Yeniden başlat', effect: 'server' },
+    },
+    {
+      id: 'holding',
+      name: 'Holding Başkanı',
+      desc: 'Doğrudan üretmez; bütün Ülke birimlerini güçlendirir.',
+      icon: 'holding',
+      baseCost: 8e30,
+      costGrowth: 1.6,
+      baseIncome: 0,
+      effects: [{ type: 'stageBoost', perLevel: 0.1 }],
+      unlock: { type: 'totalEarned', value: 1.5e32 },
+    },
+  ],
+};

@@ -54,7 +54,8 @@
 .incident--fight .incident__fx,
 .incident--jam .incident__fx,
 .incident--belt .incident__fx,
-.incident--robot .incident__fx {
+.incident--robot .incident__fx,
+.incident--dam .incident__fx {
   animation: incident-shake 320ms linear infinite;
 }
 
@@ -65,7 +66,9 @@
 .incident--shift .incident__fx,
 .incident--power .incident__fx,
 .incident--blueprint .incident__fx,
-.incident--heat .incident__fx {
+.incident--heat .incident__fx,
+.incident--meeting .incident__fx,
+.incident--server .incident__fx {
   animation: incident-bob 900ms ease-in-out infinite;
 }
 
@@ -76,7 +79,9 @@
 .incident--thread .incident__fx,
 .incident--tire .incident__fx,
 .incident--rail .incident__fx,
-.incident--crane .incident__fx {
+.incident--crane .incident__fx,
+.incident--flight .incident__fx,
+.incident--ship .incident__fx {
   animation: incident-tilt 1.2s ease-in-out infinite;
 }
 

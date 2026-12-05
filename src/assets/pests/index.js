@@ -151,6 +151,37 @@ export const pestArt = {
     <ellipse cx="38" cy="25" rx="4.4" ry="4.6" fill="#4d2c17" stroke="${O}" stroke-width="2"/>
     <circle cx="39.6" cy="23.4" r="1.2" fill="#fff"/>
     <ellipse cx="19" cy="18" rx="4" ry="1.6" fill="#e0955f" opacity=".7"/>`),
+  // Güvercin: gri, yeşil-mor boyunlu.
+  guvercin: svg(`
+    <path d="M8 30c0-8 7-12 15-12 4 0 7 1 9 3l6-1c2-4 6-6 9-4-2 1-3 3-3 5l-4 3c-2 6-8 10-16 10-9 0-16-2-16-4z" fill="#9aa3b5" stroke="${O}" stroke-width="2.2" stroke-linejoin="round"/>
+    <path d="M30 21c3 1 5 3 6 6" stroke="#4cc38a" stroke-width="3" fill="none"/>
+    <path d="M28 23c2 1 4 3 5 5" stroke="#a855f7" stroke-width="2" fill="none"/>
+    <path d="M12 26c4-6 10-8 16-6-4 3-6 8-6 12-4 0-8-2-10-6z" fill="#7d8597" stroke="${O}" stroke-width="1.8" stroke-linejoin="round"/>
+    <path d="M14 28l4 2M16 25l4 2" stroke="#5d6577" stroke-width="1.4"/>
+    <circle cx="41" cy="19" r="1.4" fill="#e2574c"/><circle cx="41" cy="19" r=".6" fill="${O}"/>
+    <path d="M46 18l2 1-2 1" fill="#f4c9a0" stroke="${O}" stroke-width="1"/>
+    <path d="M18 38l-1 5M24 38l1 5" stroke="#e2574c" stroke-width="2" stroke-linecap="round"/>
+    <path d="M8 30c-4 0-6 2-6 4 3 0 5-1 7-2" fill="#7d8597" stroke="${O}" stroke-width="1.6" stroke-linejoin="round"/>`),
+
+  // Robot böcek: metal gövde, anten ve kırmızı göz.
+  'robot-bocek': svg(`
+    <g stroke="${O}" stroke-width="2.2" stroke-linecap="round" fill="none"><path d="M17 31l-5 6h-3M24 32v7M31 31l5 6h3M17 19l-5-6h-3M24 18v-7M31 19l5-6h3"/></g>
+    <rect x="11" y="16" width="26" height="18" rx="7" fill="#9aa3b5" stroke="${O}" stroke-width="2.2"/>
+    <path d="M24 16v18" stroke="#5d6577" stroke-width="1.6"/>
+    <circle cx="17" cy="25" r="1.6" fill="#5d6577"/><circle cx="30" cy="25" r="1.6" fill="#5d6577"/>
+    <rect x="36" y="19" width="9" height="12" rx="3" fill="#5d6577" stroke="${O}" stroke-width="2"/>
+    <circle cx="41" cy="25" r="2.4" fill="#e2574c"/><circle cx="41.6" cy="24.4" r=".8" fill="#fff"/>
+    <path d="M44 19l3-6" stroke="${O}" stroke-width="1.4"/><circle cx="47" cy="12" r="1.4" fill="#ffc83d" stroke="${O}" stroke-width=".8"/>
+    <path d="M14 20h6" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" opacity=".7"/>`),
+
+  // Köstebek: kadife gövde, pembe burun, kocaman pençeler, toprak yığını.
+  kostebek: svg(`
+    <path d="M2 42c4-6 10-8 16-6s4 6-2 8H2z" fill="#a0622d" stroke="${O}" stroke-width="1.8" stroke-linejoin="round"/>
+    <path d="M8 34c0-10 8-16 18-16 8 0 14 4 16 10l3 2c1 1 0 3-1 3l-4 1c-2 4-8 7-15 7-10 0-17-2-17-7z" fill="#4a4060" stroke="${O}" stroke-width="2.2" stroke-linejoin="round"/>
+    <circle cx="45" cy="31" r="2.6" fill="#f29bb1" stroke="${O}" stroke-width="1.4"/>
+    <path d="M34 25l2 1" stroke="${O}" stroke-width="2" stroke-linecap="round"/>
+    <path d="M30 38c2 3 6 3 8 1l-2-3M18 38c-2 3-6 3-8 1l2-3" fill="#f29bb1" stroke="${O}" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M14 26c3-4 8-5 12-5" stroke="#6b5d8a" stroke-width="2.2" stroke-linecap="round" fill="none"/>`),
 };
 
 /** Temizlenince çıkan leke/yıldız efekti. */

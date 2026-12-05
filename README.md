@@ -60,6 +60,7 @@ tests/                  Vitest testleri
 | 12 | İlçe aşaması: 6 birim, sahne, 15 yükseltme, 14 görev, haşereler, olaylar; denge 3 gün | ✅ |
 | 13 | İl aşaması: 6 birim, sahne, 15 yükseltme, 14 görev, haşereler, olaylar; denge 5 gün | ✅ |
 | 14 | Bölge aşaması: 6 birim, sahne, 15 yükseltme, 14 görev, haşereler, olaylar; denge 7 gün | ✅ |
+| 15 | Ülke aşaması: 6 birim, sahne, 15 yükseltme, 14 görev, haşereler, olaylar; denge 9 gün | ✅ |
 
 ## Yeni aşama eklemek
 
@@ -94,7 +95,7 @@ aşamalar `roadmap.js` içinde tanımlıdır; koşulu sağlanınca "yakında" ol
 | İl | Toplam 10 Kt kazanç + Kaymakam 1. seviye |
 | Bölge | Toplam 1,2 Sk kazanç + Vali 1. seviye |
 | Ülke | Toplam 650 Sp kazanç + Kalkınma Ajansı 1. seviye |
-| Dünya | Toplam 1 Ds kazanç (taslak) |
+| Dünya | Toplam 450 Nn kazanç + Holding Başkanı 1. seviye |
 
 ## Denge ve tempo
 
@@ -155,6 +156,18 @@ Bölge'de birimler: 10. gün Çelik, 11. gün Otomobil, 12. gün Trenler, 14. g�
 Kalkınma Ajansı, 16. gün akşam Ülke. Konteyner Limanı İl'deki Kamyonları, "Sanayi Sitesi" yükseltmesi bütün İl'i
 güçlendirir.
 
+Ülke için ölçülen (`npm run balance -- ref dunya`):
+
+| Oyuncu | Dünya açılışı | Ülke süresi | Toplam aktif oyun |
+|---|---|---|---|
+| Örnek oyuncu (3 tık/sn) | 25. gün 20:02 | 9 gün | 742 dk |
+| Örnek oyuncu, hızlı (5 tık/sn) | 23. gün 08:00 | ~8,5 gün | 660 dk |
+| Örnek oyuncu, yavaş (2 tık/sn) | 27. gün 08:00 | ~9,5 gün | 780 dk |
+
+Ülke'de birimler: 17. gün Hava Limanı, 19. gün Barajlar, 20. gün Tersane, 22. gün Teknopark, 24. gün akşam
+Holding Başkanı, 25. gün akşam Dünya. Barajlar İl'deki Santralleri güçlendirir. Plaza Çalışanları tıklamayı
+artırmaz (tıklama zaten sınırda).
+
 **Tıklama üst sınırı:** Her aşamanın ilk birimi (Irgat, Çırak, İşçi, Mühendis) tıklama gelirini artırır ve
 bu bonuslar birikir. Sınır olmasa Bölge'de bir tıklama ~4, Ülke'de ~12 saniyelik gelire eşit olurdu ve hızlı
 (veya otomatik) tıklayan oyuncu günler önce biterdi. Bu yüzden bir tıklama en fazla
@@ -166,7 +179,7 @@ Görev ödülleri, sıradaki aşamanın eşiğinin %5'ini geçemez (`tests/stage
 tek başına açmasın.
 
 Ana ayarlar: Köy fiyat artışı %20 (`koy.js` → `economy.costGrowth`), İlçe eşiği 50 Mr + Köy Ağası
-(`roadmap.js`). `tests/balance.test.js` (Köy), `tests/ilce.test.js` (İlçe) ve `tests/il.test.js` (İl) ve `tests/bolge.test.js` (Bölge) bu tempoyu korur: değerler değişip tempo bozulursa test kırılır.
+(`roadmap.js`). `tests/balance.test.js` (Köy), `tests/ilce.test.js` (İlçe) ve `tests/il.test.js` (İl) `tests/bolge.test.js` (Bölge) ve `tests/ulke.test.js` (Ülke) bu tempoyu korur: değerler değişip tempo bozulursa test kırılır.
 
 ## Haşereler
 
@@ -183,7 +196,8 @@ Temizlenmeyen haşere bir süre sonra kaçar. Sahnedeki her haşere grubu otomat
 İlçe'de kendi haşereleri çıkar: hamam böceği (1 dokunuş), lağım faresi (4 dokunuş, 60 sn gelir),
 güve sürüsü (Köy'deki çekirge gibi) ve altın böcek. İl'de karasinek sürüsü (5 tane), yarasa (2 dokunuş, hızlı),
 iri fare (5 dokunuş, 75 sn gelir) ve altın böcek çıkar. Bölge'de sivrisinek sürüsü, martı ve pas böceği
-(6 dokunuş, 90 sn gelir) çıkar.
+(6 dokunuş, 90 sn gelir) çıkar. Ülke'de güvercin sürüsü (5 tane), robot böcek (3 dokunuş) ve köstebek
+(7 dokunuş, 100 sn gelir) çıkar.
 
 Haşereler yalnızca Fabrika sekmesinde, oynanabilir bir aşama görüntülenirken çıkar ve kaydedilmez.
 Ayarlar: `src/data/config.js` → `pests`; türler: `src/data/pests/`.
@@ -194,7 +208,8 @@ Ortalama 4 saatte bir (3–5 saat) sahip olunan bir birimde sorun çıkar: Irgat
 tıkanır, eşekler inat eder, atların yemi biter, araba tekerleği kırılır; İlçe'de çıraklar işi bırakır,
 demirci ocağı söner, testere körelir, değirmen taşı sıkışır, traktörün yakıtı biter; İl'de vardiya karışır,
 iplik kopar, konserve bandı sıkışır, kamyonun lastiği patlar, elektrik kesilir; Bölge'de proje gecikir,
-fırın aşırı ısınır, robot kol arızalanır, raylar kayar, vinç sıkışır. Sorun çözülene kadar o birim
+fırın aşırı ısınır, robot kol arızalanır, raylar kayar, vinç sıkışır; Ülke'de toplantı uzar, uçuşlar ertelenir,
+baraj kapağı tıkanır, tersanede kızak sıkışır, sunucular çöker. Sorun çözülene kadar o birim
 üretmez (çevrimdışında da). Çözmek için satıra 10–15 kez dokunulur. Olay yalnızca oyun açıkken başlar
 ve kayda yazılır; sayfayı yenilemek olayı silmez.
 Ayarlar: `src/data/config.js` → `incidents`; olay metinleri birim verisinde (`incident` alanı).

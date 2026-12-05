@@ -49,7 +49,7 @@ describe('Bölge verisi', () => {
   it('Bölge görevleri İl görevlerinden sonra gelir; elmas ödülü verir', () => {
     const lastIl = QUESTS.findLastIndex((q) => q.id.startsWith('il-'));
     const quests = QUESTS.filter((q) => q.id.startsWith('b-'));
-    expect(QUESTS.slice(lastIl + 1)).toEqual(quests);
+    expect(QUESTS.slice(lastIl + 1, lastIl + 1 + quests.length)).toEqual(quests);
     expect(quests.length).toBeGreaterThanOrEqual(12);
     expect(quests.reduce((n, q) => n + (q.reward.gems ?? 0), 0)).toBeGreaterThanOrEqual(40);
   });

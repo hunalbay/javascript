@@ -167,4 +167,53 @@ export const incidentArt = {
     <rect x="24" y="22" width="20" height="10" fill="#d9412f" stroke="${O}" stroke-width="2" transform="rotate(14 34 27)"/>
     <path d="M38 36l4 4M42 36l-4 4" stroke="#e2574c" stroke-width="2.4" stroke-linecap="round"/>
     <path d="M20 14c2 0 3 1 3 3" stroke="#e2574c" stroke-width="2" fill="none" stroke-linecap="round"/>`),
+  // Toplantı uzadı: masa, konuşma balonları ve saat
+  meeting: svg(`
+    <path d="M4 34h40l-3 6H7z" fill="#c98a4b" stroke="${O}" stroke-width="2.2" stroke-linejoin="round"/>
+    <path d="M10 40v6M38 40v6" stroke="${O}" stroke-width="2.4" stroke-linecap="round"/>
+    <path d="M4 6h20v12H12l-4 4v-4H4z" fill="#ffffff" stroke="${O}" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M8 11h12M8 14h8" stroke="#9aa3b5" stroke-width="1.6"/>
+    <path d="M44 14H26v10h10l4 4v-4h4z" fill="#ffd13d" stroke="${O}" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M30 18h4M36 18h4" stroke="${O}" stroke-width="2" stroke-linecap="round"/>
+    <circle cx="24" cy="30" r="6" fill="#f4efe6" stroke="${O}" stroke-width="2"/>
+    <path d="M24 26.4V30l2.4 1.4" stroke="#e2574c" stroke-width="1.8" stroke-linecap="round" fill="none"/>`),
+
+  // Uçuş ertelendi: uçak ve çarpı
+  flight: svg(`
+    <g transform="rotate(-20 22 24)">
+      <path d="M4 24c0-2 2-3 4-3h24l8 3-8 3H8c-2 0-4-1-4-3z" fill="#ffffff" stroke="${O}" stroke-width="2.2" stroke-linejoin="round"/>
+      <path d="M18 21l-5-11h5l10 11zM18 27l-5 11h5l10-11z" fill="#2f6fbf" stroke="${O}" stroke-width="2" stroke-linejoin="round"/>
+      <path d="M7 21l-3-6h3l5 6z" fill="#e2302d" stroke="${O}" stroke-width="1.6" stroke-linejoin="round"/>
+    </g>
+    <circle cx="38" cy="36" r="9" fill="#e2574c" stroke="${O}" stroke-width="2.2"/>
+    <path d="M34 32l8 8M42 32l-8 8" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/>`),
+
+  // Baraj kapağı tıkandı: dolu su ve kapalı kapak
+  dam: svg(`
+    <path d="M2 10c6 2 10-2 16 0v30H2z" fill="#4f9ad8" stroke="${O}" stroke-width="2"/>
+    <path d="M4 18h10M4 26h12M4 34h10" stroke="#bfe6fb" stroke-width="1.6"/>
+    <path d="M16 6h14l4 38H16z" fill="#c9ced8" stroke="${O}" stroke-width="2.2" stroke-linejoin="round"/>
+    <rect x="19" y="30" width="10" height="10" fill="#5d6577" stroke="${O}" stroke-width="2"/>
+    <path d="M19 30l10 10M29 30 19 40" stroke="#e2574c" stroke-width="2.2"/>
+    <path d="M38 14l-4 4M42 20l-6 2M40 8l-4 6" stroke="#ffd13d" stroke-width="2.4" stroke-linecap="round"/>`),
+
+  // Kızak sıkıştı: eğik gemi ve zincir
+  ship: svg(`
+    <g transform="rotate(10 24 26)">
+      <path d="M4 22h36l-6 12H10z" fill="#2c3550" stroke="${O}" stroke-width="2.2" stroke-linejoin="round"/>
+      <path d="M6 24h32" stroke="#e2302d" stroke-width="2.4"/>
+      <path d="M10 22v-8h10v8z" fill="#f2efe6" stroke="${O}" stroke-width="1.8"/>
+    </g>
+    <path d="M2 40l44 6" stroke="#7a5134" stroke-width="3" stroke-linecap="round"/>
+    <g fill="none" stroke="#9aa3b5" stroke-width="2"><circle cx="40" cy="10" r="2.6"/><circle cx="40" cy="16" r="2.6"/><circle cx="40" cy="22" r="2.6"/></g>
+    <path d="M30 4l2 4M34 2v4" stroke="#e2574c" stroke-width="2.2" stroke-linecap="round"/>`),
+
+  // Sunucular çöktü: kabin, kırmızı ışıklar ve uyarı
+  server: svg(`
+    <rect x="6" y="4" width="24" height="40" rx="2.4" fill="#2f3342" stroke="${O}" stroke-width="2.2"/>
+    <g fill="#4a5068" stroke="${O}" stroke-width="1.2"><rect x="9" y="8" width="18" height="7" rx="1"/><rect x="9" y="18" width="18" height="7" rx="1"/><rect x="9" y="28" width="18" height="7" rx="1"/></g>
+    <g fill="#e2574c"><circle cx="23" cy="11.5" r="1.4"/><circle cx="23" cy="21.5" r="1.4"/><circle cx="23" cy="31.5" r="1.4"/></g>
+    <path d="M12 11.5h6M12 21.5h6M12 31.5h6" stroke="#9aa3b5" stroke-width="1.4"/>
+    <path d="M36 20l9 16H27z" fill="#ffd13d" stroke="${O}" stroke-width="2.2" stroke-linejoin="round"/>
+    <path d="M36 25.6v4.4" stroke="${O}" stroke-width="2.4" stroke-linecap="round"/><circle cx="36" cy="33" r="1.3" fill="${O}"/>`),
 };
