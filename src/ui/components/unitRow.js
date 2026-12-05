@@ -125,7 +125,10 @@ export function createUnitRow(view, { onBuy, onIncident = () => null }) {
         value: pct(owned ? fx.value : fx.perLevel),
         target: fx.targetName,
       });
-      setText(effect, owned ? text : text + tr.units.perLevelSuffix);
+      const suffix = fx.capped ? tr.units.clickCappedSuffix : owned ? '' : tr.units.perLevelSuffix;
+      setText(effect, text + suffix);
+      effect.classList.toggle('is-capped', !!fx.capped);
+      effect.title = fx.capped ? tr.units.clickCappedHint : '';
     }
 
     setText(buyCount, `x${formatNumber(v.quote.count, { smallDecimals: 0 })}`);

@@ -130,6 +130,11 @@
   color: var(--c-gold);
 }
 
+/* Tıklama bonusu üst sınırda: bonus artık işe yaramadığı için soluk gösterilir */
+.unit__effect.is-capped {
+  color: var(--c-text-dim);
+}
+
 /* ——— Satın al düğmesi ——— */
 .unit__buy {
   grid-area: buy;

@@ -219,3 +219,20 @@ describe('aşama arayüzü ve bildirimler', () => {
     expect(texts.filter((t) => t.startsWith('Görev') || t.startsWith('Yeni birim'))).toEqual([]);
   });
 });
+
+describe('görev ödülleri ve aşama eşikleri', () => {
+  it('hiçbir görev ödülü, sıradaki aşamanın kazanç eşiğinin %5\'ini geçmez (ödül aşamayı açmasın)', async () => {
+    const { QUESTS } = await import('../src/data/quests/index.js');
+    const { findUnit } = await import('../src/data/stages/index.js');
+    const stageIndex = (q) => {
+      // Görevin aşaması: hedef birimi varsa o birimin aşaması, yoksa kimlik önekinden
+      if (q.goal.unit) return STAGE_ORDER.findIndex((s) => s.id === findUnit(q.goal.unit).stage.id);
+      return { k: 0, i: 1, il: 2, b: 3 }[q.id.split('-')[0]];
+    };
+    for (const q of QUESTS) {
+      const next = STAGE_ORDER[stageIndex(q) + 1];
+      const t = next.unlock.of?.find((c) => c.type === 'totalEarned')?.value ?? next.unlock.value;
+      expect(q.reward.money, q.id).toBeLessThanOrEqual(0.05 * t);
+    }
+  });
+});

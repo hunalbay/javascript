@@ -84,5 +84,15 @@ export function incomePerSecond(state, config = CONFIG, stages = STAGES) {
  */
 export function clickValue(state, config = CONFIG, ips = incomePerSecond(state, config)) {
   const mult = state.units ? computeModifiers(state).clickMultiplier : 1;
-  return (config.click.base + config.click.incomeShare * ips) * mult;
+  const raw = (config.click.base + config.click.incomeShare * ips) * mult;
+  const max = config.click.maxIncomeSeconds;
+  return max == null ? raw : Math.min(raw, config.click.base * mult + max * ips);
+}
+
+/** Tıklama değeri üst sınıra ulaştı mı (tıklama bonusları artık işe yaramaz). */
+export function isClickCapped(state, config = CONFIG, ips = incomePerSecond(state, config)) {
+  const max = config.click.maxIncomeSeconds;
+  if (max == null || !(ips > 0)) return false;
+  const mult = state.units ? computeModifiers(state).clickMultiplier : 1;
+  return (config.click.base + config.click.incomeShare * ips) * mult > config.click.base * mult + max * ips;
 }

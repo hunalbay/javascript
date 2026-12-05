@@ -21,15 +21,8 @@ const stageUp = (id, name, desc, icon, stage, cost, multiplier, unlock) => ({
 export const ilUpgrades = [
   stageUp('cevre-yolu', 'Çevre Yolu', 'İlçe atölyeleri şehre doğrudan bağlanır.', 'traktor', 'ilce', 5e15, 2, { type: 'unitLevel', unit: 'isci', value: 10 }),
   unitUp('is-eldiveni', 'İş Eldiveni', 'İşçiler güvenle, hızla çalışır.', 'isci', 1e16, 2, 25),
-  {
-    id: 'sendika',
-    name: 'Sendika',
-    desc: 'Mutlu işçi, bereketli tıklama: her "Üretim Yap" daha çok kazandırır.',
-    icon: 'coin',
-    cost: 3e16,
-    effect: { type: 'clickMultiplier', multiplier: 2 },
-    unlock: { type: 'unitLevel', unit: 'isci', value: 40 },
-  },
+  // Tıklama İl'de üst sınıra ulaştığı için tıklama çarpanı yerine aşama çarpanı verir.
+  stageUp('sendika', 'Sendika', 'Mutlu işçi, verimli fabrika.', 'isci', 'il', 3e16, 1.5, { type: 'unitLevel', unit: 'isci', value: 40 }),
   unitUp('otomatik-tezgah', 'Otomatik Tezgâh', 'Dokuma makineleri kendi kendine çalışır.', 'tekstil', 2e17, 2, 25),
   stageUp('organize-sanayi', 'Organize Sanayi', 'Fabrikalar tek bölgede toplanır.', 'coin', 'il', 3e17, 1.5, { type: 'totalEarned', value: 2e17 }),
   unitUp('vardiya-sistemi', 'Üç Vardiya', 'Fabrika gece gündüz durmaz.', 'isci', 1.2e18, 3, 50),
