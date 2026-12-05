@@ -13,6 +13,7 @@ import {
   adMultiplier,
   canRespin,
   respinAdBoost,
+  respinLimit,
 } from '../economy/boosts.js';
 import { pestsForStage, findPestType } from '../data/pests/index.js';
 import { findUnit } from '../data/stages/index.js';
@@ -526,6 +527,7 @@ export function createGame({
     adMultiplier: () => adMultiplier(state, config),
     wheelIndex: () => state.boosts.wheelIndex ?? null,
     canRespin: () => canRespin(state, now(), config),
+    respinLimit: () => respinLimit(state, config),
     respinAd() {
       const r = respinAdBoost(state, now(), config, wheelRng);
       if (r.ok) {

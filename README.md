@@ -33,7 +33,8 @@ src/
   core/boot.js          açılış: kaydı yükle, çevrimdışı kazancı ekle
   economy/offline.js    çevrimdışı kazanç hesabı
   economy/unlocks.js    ortak koşul sistemi (birim/yükseltme kilitleri ve görev hedefleri)
-  economy/boosts.js     reklam ödülü 2x kazanç süresi (TEST SİMÜLASYONU)
+  economy/boosts.js     Bereket Çarkı: reklam ödülü çarpanı ve süresi (TEST SİMÜLASYONU)
+  assets/rooms/         atölye panelleri (birim satırlarındaki hareketli sahneler)
   economy/upgrades.js, quests.js   yükseltme durumu, aktif görevler
   systems/              save (kayıt, doğrulama, yedek, dışa/içe aktarma), migrations (sürüm dönüştürme), autosave
   ui/                   app.js, dom.js, components/ (hud, bottomNav, produceButton, buyModeToggle, unitRow…), screens/
@@ -51,7 +52,7 @@ tests/                  Vitest testleri
 | 2 | Çekirdek: oyun durumu, oyun döngüsü, Üretim Yap, sayı biçimlendirme | ✅ |
 | 3 | Ekonomi: 6 Köy birimi, toplu satın alma, formüller | ✅ |
 | 4 | Kayıt ve çevrimdışı kazanç | ✅ |
-| 5 | Görevler, yükseltmeler, test amaçlı 2x reklam düğmesi | ✅ |
+| 5 | Görevler, yükseltmeler, test amaçlı reklam düğmesi | ✅ |
 | 6 | Köy sahnesi, animasyonlar, aşama geçişi | ✅ |
 | 7 | Haşereler ve olaylar | ✅ |
 | 8 | Elmas marketi (Kâhya dahil) | ✅ |
@@ -62,6 +63,9 @@ tests/                  Vitest testleri
 | 13 | İl aşaması: 6 birim, sahne, 15 yükseltme, 14 görev, haşereler, olaylar; denge 5 gün | ✅ |
 | 14 | Bölge aşaması: 6 birim, sahne, 15 yükseltme, 14 görev, haşereler, olaylar; denge 7 gün | ✅ |
 | 15 | Ülke aşaması: 6 birim, sahne, 15 yükseltme, 14 görev, haşereler, olaylar; denge 9 gün | ✅ |
+| 16 | Üst barda satın alma miktarı düğmesi; dönüm noktası yıldızları | ✅ |
+| 17 | Köy atölye panelleri (hareketli birim sahneleri) | ✅ |
+| 18 | Bereket Çarkı, acil sipariş (haberci), Çark Ustası | ✅ |
 
 ## Yeni aşama eklemek
 
@@ -161,9 +165,12 @@ güçlendirir.
 
 | Oyuncu | Dünya açılışı | Ülke süresi | Toplam aktif oyun |
 |---|---|---|---|
-| Örnek oyuncu (3 tık/sn) | 25. gün 20:02 | 9 gün | 742 dk |
-| Örnek oyuncu, hızlı (5 tık/sn) | 23. gün 08:00 | ~8,5 gün | 660 dk |
-| Örnek oyuncu, yavaş (2 tık/sn) | 27. gün 08:00 | ~9,5 gün | 780 dk |
+| Örnek oyuncu (3 tık/sn) | 25. gün 13:00 | 9 gün | 730 dk |
+| Örnek oyuncu, hızlı (5 tık/sn) | 22. gün 08:00 | ~8 gün | 640 dk |
+| Örnek oyuncu, yavaş (2 tık/sn) | 26. gün 08:00 | ~9 gün | 760 dk |
+
+Bu ölçüm Bereket Çarkı (dilimleri sırayla dolaşan adil dizi) ve acil siparişlerle yapılır; hızlı oyuncunun
+bitiş günü haşere/haberci zamanlamasına göre (tohum) 21,3–22,3 gün arasında oynar.
 
 Ülke'de birimler: 17. gün Hava Limanı, 19. gün Barajlar, 20. gün Tersane, 22. gün Teknopark, 24. gün akşam
 Holding Başkanı, 25. gün akşam Dünya. Barajlar İl'deki Santralleri güçlendirir. Plaza Çalışanları tıklamayı
@@ -230,6 +237,9 @@ Market, Daha Fazla sekmesinin en üstündedir; üstteki elmas göstergesine doku
 | Kâhya | 10 | 8 saat olaylar kendiliğinden çözülür (aktif olay hemen çözülür) |
 | Uzun Mesai | 40 | Çevrimdışı süre +2 saat (kalıcı) |
 | Bereket | 30 / 50 / 80 / 130 / 200 | Bütün gelir +%10 her seviye (kalıcı, 5 seviye) |
+| Çark Ustası | 60 | Bereket Çarkı'nda her süre için +1 yeniden çevirme (kalıcı) |
+
+"7 gün atla" gibi uzun zaman atlamaları bilerek yoktur: en büyüğü 4 saattir, 36 günlük tempo korunur.
 
 Fiyatlar ve etkiler `src/data/shop/index.js` içindedir. Süreli etkilerin kalan süresi sahnenin sağ üstünde görünür.
 
@@ -256,14 +266,32 @@ Sunucu olmadığı için elmas uzaktan gönderilemez; bunun yerine **imzalı kod
 - Oyuncu kaydını sıfırlarsa oyuncu kodu değişir.
 - Kayıt tarayıcıda olduğu için teknik bilgisi olan biri kendi kaydını yine elle değiştirebilir. Kesin çözüm sunucudur.
 
-## Reklam düğmesi (TEST SİMÜLASYONU)
+## Reklam düğmesi ve Bereket Çarkı (TEST SİMÜLASYONU)
 
 Gerçek reklam entegrasyonu yoktur. "Reklam İzle" düğmesi üzerinde **TEST** etiketi taşır ve basınca bunun bir
-simülasyon olduğunu açıkça söyleyen bir onay penceresi açılır. Onaylanınca 60 dakika boyunca bütün kazanç
-(otomatik gelir ve tıklama) ×2 olur. Tekrar izlemek süreyi uzatır, toplam en fazla 4 saat.
-Ayarlar: `src/data/config.js` → `adBoost`. Süre bir karenin ya da çevrimdışı aranın ortasında biterse
-yalnızca kalan kısım ikiye katlanır. Gerçek reklam SDK'sı eklenecekse yalnızca `src/ui/components/adDialog.js`
-değişir; ödül mantığı (`game.watchAd()`) aynı kalır.
+simülasyon olduğunu açıkça söyleyen bir onay penceresi açılır.
+
+- **Çark:** Süre bitmişken reklam izlenince Bereket Çarkı döner: ×1,5, ×2 veya ×3 (8 eşit dilim, ortalama ×2,06).
+  Çıkan çarpan 60 dakika boyunca bütün kazanca (otomatik gelir ve tıklama) uygulanır.
+- **Aktifken** düğme çarpanı ve kalan süreyi gösterir; basınca çark penceresi açılır:
+  - **Süreyi uzat** (reklam): +60 dk, çarpan korunur; toplam en fazla 4 saat.
+  - **Yeniden çevir** (reklam): süre başına 1 kez (Çark Ustası ile 2); yeni sonuç eskisinin yerine geçer.
+- **Acil sipariş:** Fabrika ekranındayken 6–10 dakikada bir sahneden bisikletli haberci geçer (24 sn kalır).
+  Dokunup reklam izleyen 3 dakikalık taban üretimini peşin alır.
+
+Ayarlar: `src/data/config.js` → `adBoost` (çark dilimleri `wheel`) ve `offer`. Süre bir karenin ya da çevrimdışı
+aranın ortasında biterse yalnızca kalan kısım çarpılır. Gerçek reklam SDK'sı eklenecekse yalnızca
+`src/ui/components/adDialog.js` değişir; ödül mantığı (`game.watchAd()`, `respinAd()`, `claimOffer()`) aynı kalır.
+
+## Atölye panelleri ve yıldızlar
+
+- Köy birimleri büyük **atölye panelleriyle** görünür: ırgatlar çapa sallar, buğday rüzgârda sallanır, eşek ve kağnı
+  yürür, at otlar. Panelin sol üstünde ad etiketi (yıldız, ad, seviye), sağ altında satın al düğmesi durur.
+  Paneli olmayan aşamalar şimdilik portreli satır düzenindedir; panel eklemek için `src/assets/rooms/` altına
+  360×96 SVG yazılır (dosya başındaki yerleşim kurallarına bakın).
+- **Yıldızlar:** Birim 25, 50, 100, 150, 200… seviyeye ulaştıkça geliri ×2 olur (`config.milestones`) ve bir yıldız
+  kazanır. Yıldız sayısı panelde, sıradaki eşik sağ üstte görünür; eşik geçilince bildirim çıkar.
+- **Satın alma miktarı** üst barda tek düğmedir: dokundukça x1 → x10 → x100 → Maks. Ayarlar Daha Fazla sekmesindedir.
 
 ## Kayıt ve çevrimdışı kazanç
 

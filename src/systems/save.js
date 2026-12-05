@@ -1,3 +1,4 @@
+import { respinLimit } from '../economy/boosts.js';
 import { CONFIG } from '../data/config.js';
 import { createInitialState, STATE_VERSION } from '../core/state.js';
 import { migrate, MIGRATIONS } from './migrations.js';
@@ -95,7 +96,7 @@ export function sanitizeState(raw, now = Date.now(), config = CONFIG) {
   if (Number.isInteger(wi) && wi >= 0 && wi < config.adBoost.wheel.length) {
     s.boosts.wheelIndex = wi;
     s.boosts.adMult = config.adBoost.wheel[wi];
-    s.boosts.respinsUsed = Math.min(config.adBoost.respins, Math.floor(nonNegative(raw.boosts?.respinsUsed)));
+    s.boosts.respinsUsed = Math.min(respinLimit(s, config), Math.floor(nonNegative(raw.boosts?.respinsUsed)));
   }
 
   s.createdAt = nonNegative(raw.createdAt, now);

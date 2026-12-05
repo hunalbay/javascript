@@ -69,7 +69,7 @@ export function showWheelDialog(host, { game, spin = null, onExtend, onRespin, o
     body: [
       wheel,
       result,
-      h('p', { class: 'modal__note', text: fill(tr.wheel.note, { respins: game.config.adBoost.respins }) }),
+      h('p', { class: 'modal__note', text: fill(tr.wheel.note, { respins: game.respinLimit() }) }),
     ],
     actions,
     onClose: () => {
