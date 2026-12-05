@@ -1,8 +1,15 @@
 import { koy } from './koy.js';
+import { ROADMAP } from './roadmap.js';
 
-// Aşama sırası. Yeni aşama eklemek = yeni veri dosyası + bu listeye eklemek.
-// (İlçe, İl, Bölge, Ülke, Dünya ilerleyen adımlarda eklenecek.)
+// Oynanabilir aşamalar (birimleri olanlar). Ekonomi yalnızca bunları hesaplar.
+// Yeni aşama eklemek = yeni veri dosyası + bu listeye eklemek (+ ROADMAP'ten çıkarmak).
 export const STAGES = Object.freeze([koy]);
+
+// Bütün aşamaların sırası: oynanabilirler + yol haritasındakiler. Geçiş ekranı bunu kullanır.
+export const STAGE_ORDER = Object.freeze([
+  ...STAGES.map((s) => ({ ...s, playable: true })),
+  ...ROADMAP.map((s) => ({ ...s, playable: false, units: [] })),
+]);
 
 const unitIndex = new Map();
 for (const stage of STAGES) {
@@ -12,6 +19,6 @@ for (const stage of STAGES) {
   }
 }
 
-export const getStage = (id) => STAGES.find((s) => s.id === id);
+export const getStage = (id) => STAGE_ORDER.find((s) => s.id === id);
 export const findUnit = (unitId) => unitIndex.get(unitId);
 export const allUnits = () => [...unitIndex.values()];

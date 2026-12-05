@@ -102,6 +102,24 @@ export const tr = {
     // Henüz seviye yokken gösterilir: "Tıklama +%2 / seviye"
     perLevelSuffix: ' / seviye',
   },
+  stages: {
+    prev: 'Önceki aşama',
+    next: 'Sonraki aşama',
+    position: '{n} / {total}',
+    locked: 'Kilitli',
+    requirementsTitle: '{name} nasıl açılır?',
+    requirementsHint: 'Köy üretmeye devam eder; yeni aşama mevcut ekonomine eklenir.',
+    comingSoonTitle: '{name} açıldı!',
+    comingSoon: 'Bu aşamanın üretim birimleri bir sonraki geliştirme adımında eklenecek. Köy üretmeye devam ediyor.',
+    previousFirst: 'Önce önceki aşamayı aç.',
+    swipeHint: 'Aşamalar arasında geçmek için okları kullan veya sahneyi kaydır.',
+  },
+  toasts: {
+    questComplete: 'Görev tamamlandı',
+    unitUnlocked: 'Yeni birim açıldı',
+    stageUnlocked: 'Yeni aşama açıldı!',
+    upgradeBought: 'Yükseltme alındı',
+  },
   conditions: {
     goal: {
       always: 'Hazır',

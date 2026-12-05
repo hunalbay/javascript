@@ -5,6 +5,7 @@ import { quoteBuy } from '../economy/purchase.js';
 import { findUpgrade, upgradeStatus } from '../economy/upgrades.js';
 import { activeQuests } from '../economy/quests.js';
 import { findQuest } from '../data/quests/index.js';
+import { stageStatuses } from '../economy/stages.js';
 import {
   applyAdBoost,
   boostMultiplier,
@@ -154,6 +155,29 @@ export function createGame({ state = createInitialState(), config = CONFIG, rule
       state.stats.questEarned += amount;
       emit('quest', { id, amount });
       return { ok: true, amount };
+    },
+
+    // ——— Aşamalar ———
+    stageStatuses: () => stageStatuses(state),
+
+    get currentStage() {
+      return state.stages.current;
+    },
+
+    /** Görüntülenen aşamayı değiştirir (yalnızca açık aşamalar ve sıradaki kilitli aşama). */
+    viewStage(id) {
+      const st = stageStatuses(state).find((s) => s.stage.id === id);
+      if (!st?.viewable || id === state.stages.current) return false;
+      state.stages.current = id;
+      emit('stage', { id });
+      return true;
+    },
+
+    /** Yeni açılmış ama henüz bildirilmemiş aşamaları döner ve bildirildi olarak işaretler. */
+    takeNewlyUnlockedStages() {
+      const fresh = stageStatuses(state).filter((s) => s.unlocked && !state.stages.announced.includes(s.stage.id));
+      for (const s of fresh) state.stages.announced.push(s.stage.id);
+      return fresh.map((s) => s.stage);
     },
 
     // ——— Reklam ödülü (TEST SİMÜLASYONU) ———

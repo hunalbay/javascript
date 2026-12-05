@@ -16,6 +16,7 @@ export function createInitialState(now = Date.now()) {
     upgrades: [], // satın alınan yükseltme kimlikleri
     quests: { claimed: [] }, // ödülü alınmış görev kimlikleri
     boosts: { adEndsAt: 0 }, // 2x kazancın bittiği an (duvar saati, ms); 0 = yok
+    stages: { current: 'koy', announced: ['koy'] }, // görüntülenen aşama; açıldığı bildirilmiş aşamalar
     stats: {
       clicks: 0,
       clickEarned: 0,

@@ -1,20 +1,25 @@
 import { h } from '../dom.js';
-import { getStage } from '../../data/stages/index.js';
+import { STAGES } from '../../data/stages/index.js';
 import { getUnitViews } from '../../core/selectors.js';
 import { createProduceButton } from '../components/produceButton.js';
 import { createBuyModeToggle } from '../components/buyModeToggle.js';
 import { createUnitRow } from '../components/unitRow.js';
 import { createQuestCard } from '../components/questCard.js';
 import { createAdButton } from '../components/adButton.js';
-import { screenHeader } from './index.js';
+import { createStageScene } from '../components/stageScene.js';
+import { createStageInfo } from '../components/stageInfo.js';
 
-// Fabrika ekranı: aşama başlığı, Üretim Yap, satın alma miktarı ve birim listesi.
-export function createFactoryScreen({ game, stageId, onProduce, onBuy, onClaimQuest, onOpenQuests, onAd }) {
-  const stage = getStage(stageId);
+/**
+ * Fabrika ekranı: görev kartı + reklam düğmesi, aşama sahnesi, Üretim Yap,
+ * ve görüntülenen aşamaya göre birim listesi (veya kilit/yakında kartı).
+ * "Üretim Yap" hangi aşama görüntülenirse görüntülensin çalışır.
+ */
+export function createFactoryScreen({ game, onProduce, onBuy, onClaimQuest, onOpenQuests, onAd, onStage }) {
   const produce = createProduceButton({ onProduce });
   const questCard = createQuestCard({ onClaim: onClaimQuest, onOpen: onOpenQuests });
   const adButton = createAdButton({ minutes: game.config.adBoost.durationSeconds / 60, onPress: onAd });
-  const topStrip = h('div', { class: 'top-strip' }, [questCard.el, adButton.el]);
+  const scene = createStageScene({ onNavigate: onStage });
+  const stageInfo = createStageInfo();
 
   const toggle = createBuyModeToggle({
     modes: game.config.buyModes,
@@ -26,28 +31,47 @@ export function createFactoryScreen({ game, stageId, onProduce, onBuy, onClaimQu
     },
   });
 
+  // Her oynanabilir aşamanın kendi birim listesi (bir kez kurulur)
   const rows = new Map();
-  for (const view of getUnitViews(game, stageId)) {
-    rows.set(
-      view.id,
-      createUnitRow(view, {
+  const lists = new Map();
+  for (const stage of STAGES) {
+    const stageRows = getUnitViews(game, stage.id).map((view) => {
+      const row = createUnitRow(view, {
         onBuy: (unitId) => {
           const result = onBuy(unitId);
           if (result?.ok) rows.get(unitId).pulse();
         },
-      }),
-    );
+      });
+      rows.set(view.id, row);
+      return row;
+    });
+    lists.set(stage.id, h('div', { class: 'unit-list', dataset: { stage: stage.id } }, stageRows.map((r) => r.el)));
   }
 
-  const list = h('div', { class: 'unit-list' }, [...rows.values()].map((r) => r.el));
-
-  const nodes = [topStrip, screenHeader(stage.name, stage.subtitle), produce.el, toggle.el, list];
+  const topStrip = h('div', { class: 'top-strip' }, [questCard.el, adButton.el]);
+  const nodes = [topStrip, scene.el, produce.el, toggle.el, ...lists.values(), stageInfo.el];
 
   function update() {
-    for (const view of getUnitViews(game, stageId)) rows.get(view.id).update(view);
+    const statuses = game.stageStatuses();
+    const currentId = game.currentStage;
+    const status = statuses.find((s) => s.stage.id === currentId) ?? statuses[0];
+
+    scene.update(statuses, status.stage.id, game.state.units);
+
+    const playable = status.playable;
+    toggle.el.hidden = !playable;
+    stageInfo.el.hidden = playable;
+    for (const [id, list] of lists) list.hidden = id !== status.stage.id;
+
+    if (playable) {
+      for (const view of getUnitViews(game, status.stage.id)) rows.get(view.id).update(view);
+    } else {
+      stageInfo.update(status, game.state);
+    }
+
     questCard.update(game.activeQuests());
     adButton.update({ remaining: game.boostRemainingSeconds(), canExtend: game.canWatchAd() });
   }
 
-  return { nodes, produce, toggle, rows, questCard, adButton, update };
+  return { nodes, produce, toggle, rows, questCard, adButton, scene, stageInfo, update };
 }

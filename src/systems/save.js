@@ -3,6 +3,7 @@ import { createInitialState, STATE_VERSION } from '../core/state.js';
 import { migrate, MIGRATIONS } from './migrations.js';
 import { findUpgrade } from '../data/upgrades/index.js';
 import { findQuest } from '../data/quests/index.js';
+import { getStage } from '../data/stages/index.js';
 
 // Kayıt biçimi (localStorage'da JSON):
 //   { format: 'fabrika-tycoon', version, savedAt, checksum, state }
@@ -47,6 +48,9 @@ export function sanitizeState(raw, now = Date.now(), config = CONFIG) {
   const knownIds = (list, find) => [...new Set(Array.isArray(list) ? list : [])].filter((id) => find(id));
   s.upgrades = knownIds(raw.upgrades, findUpgrade);
   s.quests.claimed = knownIds(raw.quests?.claimed, findQuest);
+
+  if (getStage(raw.stages?.current)) s.stages.current = raw.stages.current;
+  s.stages.announced = [...new Set(['koy', ...knownIds(raw.stages?.announced, getStage)])];
 
   // 2x kazanç bitişi: en fazla izin verilen süre kadar ileride olabilir
   const maxEnd = now + config.adBoost.maxSeconds * 1000;
