@@ -3,7 +3,7 @@ import { createInitialState, STATE_VERSION } from '../core/state.js';
 import { migrate, MIGRATIONS } from './migrations.js';
 import { findUpgrade } from '../data/upgrades/index.js';
 import { findQuest } from '../data/quests/index.js';
-import { getStage } from '../data/stages/index.js';
+import { getStage, findUnit } from '../data/stages/index.js';
 
 // Kayıt biçimi (localStorage'da JSON):
 //   { format: 'fabrika-tycoon', version, savedAt, checksum, state }
@@ -35,6 +35,7 @@ export function sanitizeState(raw, now = Date.now(), config = CONFIG) {
 
   s.money = nonNegative(raw.money);
   s.totalEarned = Math.max(nonNegative(raw.totalEarned), s.money);
+  s.gems = Math.floor(nonNegative(raw.gems));
 
   for (const id of Object.keys(s.units)) {
     s.units[id] = Math.floor(nonNegative(raw.units?.[id]));
@@ -51,6 +52,21 @@ export function sanitizeState(raw, now = Date.now(), config = CONFIG) {
 
   if (getStage(raw.stages?.current)) s.stages.current = raw.stages.current;
   s.stages.announced = [...new Set(['koy', ...knownIds(raw.stages?.announced, getStage)])];
+
+  // Olay: yalnızca bilinen ve olay tanımı olan birim; dokunuş sayıları makul aralıkta
+  const a = raw.incidents?.active;
+  if (a && findUnit(a.unitId)?.unit.incident) {
+    const [, maxTaps] = config.incidents.taps;
+    const required = Math.min(maxTaps, Math.max(1, Math.floor(nonNegative(a.required, maxTaps))));
+    s.incidents.active = {
+      unitId: a.unitId,
+      required,
+      taps: Math.min(required - 1, Math.floor(nonNegative(a.taps))),
+      startedAt: nonNegative(a.startedAt, now),
+    };
+  }
+  const maxNext = now + config.incidents.intervalHours[1] * 3_600_000;
+  s.incidents.nextAt = Math.min(nonNegative(raw.incidents?.nextAt), maxNext);
 
   // 2x kazanç bitişi: en fazla izin verilen süre kadar ileride olabilir
   const maxEnd = now + config.adBoost.maxSeconds * 1000;

@@ -1,0 +1,63 @@
+import { describe, it, expect, beforeEach } from 'vitest';
+import { createApp } from '../src/ui/app.js';
+import { createGame } from '../src/core/game.js';
+import { createInitialState } from '../src/core/state.js';
+
+describe('haşere ve olay arayüzü', () => {
+  let root;
+  let app;
+  beforeEach(() => {
+    document.body.innerHTML = '<div id="app"></div>';
+    root = document.getElementById('app');
+    const state = createInitialState(0);
+    state.units.irgat = 10;
+    const game = createGame({ state, now: () => 1_000_000, rng: () => 0.5 });
+    app = createApp(root, { game, autoStart: false, now: () => 1_000_000 });
+  });
+  const $ = (sel) => root.querySelector(sel);
+
+  it('haşere sahnede düğme olarak görünür, dokununca temizlenir', () => {
+    const [b] = app.game.spawnPest('altin-bocek');
+    app.render();
+    const btn = $(`[data-pest="${b.id}"]`);
+    expect(btn).not.toBeNull();
+    expect(btn.getAttribute('aria-label')).toContain('Altın Böcek');
+    expect($('.pests__penalty').hidden).toBe(false);
+    expect($('.pests__penalty').textContent).toContain('−%4');
+
+    btn.click();
+    expect(app.game.pests).toHaveLength(0);
+    expect($(`[data-pest="${b.id}"]`)).toBeNull();
+    expect($('.hud__pill--gems .hud__value').textContent).toBe('1');
+    expect($('.pests__penalty').hidden).toBe(true);
+  });
+
+  it('çok dokunuşlu haşerede can noktaları azalır', () => {
+    const [f] = app.game.spawnPest('fare');
+    app.render();
+    const full = () => root.querySelectorAll(`[data-pest="${f.id}"] .pest__hp i.is-full`).length;
+    expect(full()).toBe(3);
+    $(`[data-pest="${f.id}"]`).click();
+    expect(full()).toBe(2);
+  });
+
+  it('olay satırı kaplar, dokunuşlarla çözülür', () => {
+    app.game.startIncident('irgat');
+    app.render();
+    const row = $('[data-screen="factory"] .unit[data-unit="irgat"]');
+    const btn = row.querySelector('.incident');
+    expect(row.classList.contains('is-incident')).toBe(true);
+    expect(btn.hidden).toBe(false);
+    expect(btn.textContent).toContain('Irgatlar kavga ediyor!');
+    expect($('[data-tab="factory"] .nav__badge').hidden).toBe(false);
+
+    const need = app.game.state.incidents.active.required;
+    btn.click();
+    expect(btn.textContent).toContain(`Ayır! 1/${need}`);
+    for (let i = 1; i < need; i++) btn.click();
+    expect(app.game.state.incidents.active).toBeNull();
+    expect(row.classList.contains('is-incident')).toBe(false);
+    expect(btn.hidden).toBe(true);
+    expect($('[data-tab="factory"] .nav__badge').hidden).toBe(true);
+  });
+});

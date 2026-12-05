@@ -17,7 +17,7 @@ import { createUpgradesScreen } from './screens/upgrades.js';
 import { showAdDialog } from './components/adDialog.js';
 import { affordableUpgradeCount } from '../economy/upgrades.js';
 import { isUnlocked } from '../economy/unlocks.js';
-import { allUnits } from '../data/stages/index.js';
+import { allUnits, findUnit } from '../data/stages/index.js';
 import { findUpgrade } from '../data/upgrades/index.js';
 import { createToaster } from './components/toast.js';
 
@@ -57,6 +57,28 @@ export function createApp(
       return amount > 0 ? formatMoney(amount) : null;
     },
     onClaimQuest: (id) => claimQuest(id),
+    onIncident: () => {
+      const result = game.tapIncident();
+      if (result.resolved) {
+        toaster.show({ icon: 'check', title: tr.incidents.resolved, text: findUnit(result.unitId).unit.name, variant: 'success' });
+        saveNow();
+      }
+      loop.renderNow();
+      return result;
+    },
+    onPest: (id) => {
+      const result = game.hitPest(id);
+      if (!result.ok || !result.killed) return result;
+      if (result.gems > 0) {
+        toaster.show({ icon: 'gem', title: tr.toasts.gemsFound, text: `+${result.gems}`, variant: 'gold' });
+      }
+      loop.renderNow();
+      return {
+        ...result,
+        text: result.money > 0 ? `+${formatMoney(result.money)}` : null,
+        gemsText: result.gems > 0 ? `+${result.gems}` : null,
+      };
+    },
     onOpenQuests: () => navigation.go('quests'),
     onAd: () =>
       showAdDialog(root, game.config, () => {
@@ -145,7 +167,7 @@ export function createApp(
   function render() {
     announce();
     const { state } = game;
-    hud.update({ money: formatMoney(state.money), perSecond: formatRate(game.incomePerSecond()) });
+    hud.update({ money: formatMoney(state.money), perSecond: formatRate(game.incomePerSecond()), gems: String(state.gems) });
     factory.produce.setValue(formatMoney(game.clickValue()));
     factory.update();
     quests.update();
@@ -153,10 +175,25 @@ export function createApp(
     more.update();
     nav.setBadge('quests', game.activeQuests().filter((q) => q.complete).length);
     nav.setBadge('upgrades', affordableUpgradeCount(state));
+    nav.setBadge('factory', state.incidents.active ? '!' : 0);
   }
 
+  // Haşereler yalnızca sahne görünürken çıkar (Fabrika sekmesi, oynanabilir aşama, sekme açık)
+  const pestsActive = () =>
+    navigation.active === 'factory' &&
+    game.stageStatuses().find((s) => s.stage.id === game.currentStage)?.playable === true &&
+    (typeof document === 'undefined' || document.visibilityState !== 'hidden');
+
   const loop = createGameLoop({
-    update: (dt) => game.tick(dt),
+    update: (dt) => {
+      game.tick(dt);
+      game.updatePests(dt, { active: pestsActive() });
+      const started = game.updateIncidents();
+      if (started) {
+        toaster.show({ icon: started.unit.icon, title: tr.incidents.started, text: started.unit.incident.title, variant: 'danger' });
+        saveNow(); // yenileyerek olaydan kaçılamasın
+      }
+    },
     render,
     renderIntervalMs: game.config.loop.renderIntervalMs,
     ...loopOptions,

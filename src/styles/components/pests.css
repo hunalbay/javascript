@@ -1,0 +1,236 @@
+/* ——— Haşereler (sahne üstü katman) ——— */
+.pest-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.pests,
+.pests__fx {
+  position: absolute;
+  inset: 0;
+}
+
+/* Dokunma alanı 44px; çizim içinde daha küçük durur */
+.pest {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 44px;
+  height: 44px;
+  margin: -22px 0 0 -22px;
+  padding: 0;
+  border: 0;
+  background: none;
+  pointer-events: auto;
+  cursor: pointer;
+  touch-action: manipulation;
+  will-change: transform;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.pest:focus-visible {
+  outline: 3px solid var(--c-gold);
+  outline-offset: -4px;
+  border-radius: 50%;
+}
+
+.pest__body {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform: scaleX(var(--dir, 1)) rotate(var(--tilt, 0deg));
+}
+
+.pest__art {
+  display: block;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 3px 0 rgb(0 0 0 / 0.25));
+  animation: pest-wiggle 260ms ease-in-out infinite alternate;
+}
+
+.pest--cekirge {
+  width: 40px;
+  height: 40px;
+  margin: -20px 0 0 -20px;
+}
+
+.pest--fare .pest__art {
+  animation-duration: 340ms;
+}
+
+.pest--altin-bocek .pest__art {
+  animation:
+    pest-wiggle 200ms ease-in-out infinite alternate,
+    pest-glow 900ms ease-in-out infinite alternate;
+}
+
+.pest.is-hit .pest__art {
+  animation: pest-hit 220ms ease-out;
+}
+
+.pest.is-escaping {
+  opacity: 0.75;
+}
+
+/* Fare gibi çok dokunuşlu haşerelerde can noktaları */
+.pest__hp {
+  position: absolute;
+  left: 50%;
+  top: -4px;
+  display: flex;
+  gap: 2px;
+  transform: translateX(-50%);
+}
+
+.pest__hp i {
+  width: 7px;
+  height: 7px;
+  border: 1.5px solid var(--c-outline);
+  border-radius: 50%;
+  background: #4a5272;
+}
+
+.pest__hp i.is-full {
+  background: var(--c-red);
+}
+
+.pest-splat {
+  position: absolute;
+  width: 44px;
+  height: 44px;
+  margin: -22px 0 0 -22px;
+  transform: translate(0, 0);
+  animation: pest-splat 380ms ease-out forwards;
+}
+
+.pest-splat,
+.pest-floater {
+  /* left/top JS ile verilir (haşerenin son konumu) */
+  pointer-events: none;
+}
+
+.pest-floater {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 15px;
+  font-weight: 900;
+  color: var(--c-gold);
+  white-space: nowrap;
+  text-shadow:
+    0 2px 0 var(--c-outline),
+    0 0 4px rgb(0 0 0 / 0.45);
+  transform: translate(-50%, -50%);
+  animation: pest-float 1100ms ease-out forwards;
+}
+
+.pest-floater--gem {
+  color: #e7c8ff;
+}
+
+.pest-floater__icon {
+  width: 18px;
+  height: 18px;
+}
+
+.pests__penalty {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px 2px 4px;
+  font-size: var(--fs-xs);
+  font-weight: 900;
+  color: #fff;
+  background: var(--c-red);
+  border: 2px solid var(--c-outline);
+  border-radius: var(--radius-pill);
+  box-shadow: 0 2px 0 var(--c-outline);
+  animation: pest-pulse 1.2s ease-in-out infinite;
+}
+
+.pests__penalty[hidden] {
+  display: none;
+}
+
+.pests__penalty-icon {
+  width: 20px;
+  height: 20px;
+}
+
+@keyframes pest-wiggle {
+  from {
+    transform: translateY(0) rotate(-4deg);
+  }
+  to {
+    transform: translateY(-1.5px) rotate(4deg);
+  }
+}
+
+@keyframes pest-glow {
+  from {
+    filter: drop-shadow(0 0 2px #ffe27a);
+  }
+  to {
+    filter: drop-shadow(0 0 8px #ffd13d);
+  }
+}
+
+@keyframes pest-hit {
+  0% {
+    transform: scale(1);
+    filter: brightness(2.2);
+  }
+  50% {
+    transform: scale(0.75, 1.15);
+  }
+  100% {
+    transform: scale(1);
+    filter: none;
+  }
+}
+
+@keyframes pest-splat {
+  0% {
+    opacity: 1;
+    transform: scale(0.4) rotate(0deg);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.4) rotate(30deg);
+  }
+}
+
+@keyframes pest-float {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.8);
+  }
+  15% {
+    opacity: 1;
+    transform: translate(-50%, -80%) scale(1.1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -260%) scale(1);
+  }
+}
+
+@keyframes pest-pulse {
+  50% {
+    transform: scale(1.06);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pest__art,
+  .pests__penalty {
+    animation: none;
+  }
+}

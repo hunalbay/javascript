@@ -24,8 +24,10 @@ export function getUnitViews(game, stageId) {
       perLevel: e.perLevel,
       targetName: e.target ? findUnit(e.target)?.unit.name : stage.name,
     }));
+    const active = state.incidents?.active;
     return {
       id: unit.id,
+      incident: active?.unitId === unit.id && unit.incident ? { ...unit.incident, taps: active.taps, required: active.required } : null,
       unit,
       level,
       locked: progress < 1,

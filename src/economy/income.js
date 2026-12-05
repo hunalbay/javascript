@@ -2,6 +2,7 @@ import { CONFIG } from '../data/config.js';
 import { STAGES } from '../data/stages/index.js';
 import { findUpgrade } from '../data/upgrades/index.js';
 import { milestoneMultiplier } from './formulas.js';
+import { isUnitStopped } from './incidents.js';
 
 // Etki türleri (aşama verisindeki `effects`):
 //   clickBoost  { perLevel }           tıklama geliri × (1 + perLevel · seviye)
@@ -54,7 +55,7 @@ export function computeModifiers(state, stages = STAGES) {
 /** Bir birimin şu anki toplam saniyelik geliri (bütün çarpanlar dahil). */
 export function unitIncome(state, stage, unit, config = CONFIG, mods = computeModifiers(state)) {
   const level = levelOf(state, unit.id);
-  if (!level || !unit.baseIncome) return 0;
+  if (!level || !unit.baseIncome || isUnitStopped(state, unit.id)) return 0;
   return (
     unit.baseIncome *
     level *

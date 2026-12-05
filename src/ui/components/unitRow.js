@@ -4,6 +4,7 @@ import { tr } from '../../i18n/tr.js';
 import { fill } from '../../i18n/format.js';
 import { formatMoney, formatRate, formatNumber } from '../../economy/numbers.js';
 import { conditionText } from '../conditionText.js';
+import { incidentArt } from '../../assets/incidents/index.js';
 
 const pct = (ratio) => formatNumber(ratio * 100, { smallDecimals: 0 });
 
@@ -21,8 +22,9 @@ const unlockText = (view) => conditionText(view.unlock, 'unlock');
  *   is-affordable  satın alınabilir: turuncu düğme
  *   is-poor        para yetmiyor: düğme soluk, fiyat görünür
  *   is-owned       en az 1 seviye sahip
+ *   is-incident    olay var: satır kırmızı yanıp söner, üstünde dokunma düğmesi çıkar
  */
-export function createUnitRow(view, { onBuy }) {
+export function createUnitRow(view, { onBuy, onIncident = () => null }) {
   const { unit } = view;
 
   const name = h('h3', { class: 'unit__name', text: unit.name });
@@ -47,6 +49,29 @@ export function createUnitRow(view, { onBuy }) {
   const milestoneFill = h('span', { class: 'unit__milestone-fill' });
   const milestone = h('div', { class: 'unit__milestone' }, [milestoneFill]);
 
+  // Olay katmanı: satırın tamamını kaplayan büyük dokunma düğmesi
+  const incTitle = h('strong', { class: 'incident__title' });
+  const incHint = h('span', { class: 'incident__hint' });
+  const incFill = h('span', { class: 'incident__fill' });
+  const incFx = h('span', { class: 'incident__fx' });
+  const incident = h('button', { class: 'incident', type: 'button', hidden: true }, [
+    incFx,
+    h('span', { class: 'incident__text' }, [h('span', { class: 'incident__stopped', text: tr.incidents.stopped }), incTitle, incHint]),
+    h('span', { class: 'incident__bar' }, [incFill]),
+  ]);
+  incident.addEventListener('click', () => {
+    const r = onIncident(unit.id);
+    if (!r?.ok) return;
+    incident.classList.remove('is-tapped');
+    void incident.offsetWidth;
+    incident.classList.add('is-tapped');
+    if (r.resolved) {
+      el.classList.remove('is-fixed');
+      void el.offsetWidth;
+      el.classList.add('is-fixed');
+    }
+  });
+
   const el = h('article', { class: 'unit', dataset: { unit: unit.id } }, [
     h('div', { class: 'unit__portrait', html: icons[unit.icon] ?? icons.factory }),
     h('div', { class: 'unit__info' }, [name, desc]),
@@ -54,9 +79,27 @@ export function createUnitRow(view, { onBuy }) {
     buyBtn,
     lockBox,
     milestone,
+    incident,
   ]);
+  let incidentEffect = null;
+
+  function updateIncident(inc) {
+    el.classList.toggle('is-incident', !!inc);
+    incident.hidden = !inc;
+    if (!inc) return;
+    if (incidentEffect !== inc.effect) {
+      incidentEffect = inc.effect;
+      incident.className = `incident incident--${inc.effect}`;
+      incFx.innerHTML = incidentArt[inc.effect] ?? incidentArt.fight;
+    }
+    setText(incTitle, inc.title);
+    setText(incHint, fill(tr.incidents.progress, { action: inc.action, taps: inc.taps, required: inc.required }));
+    incFill.style.width = `${Math.round((inc.taps / inc.required) * 100)}%`;
+    incident.setAttribute('aria-label', fill(tr.incidents.aria, inc));
+  }
 
   function update(v) {
+    updateIncident(v.locked ? null : v.incident);
     el.classList.toggle('is-locked', v.locked);
     el.classList.toggle('is-owned', v.level > 0);
     el.classList.toggle('is-affordable', !v.locked && v.quote.affordable);

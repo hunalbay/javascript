@@ -8,6 +8,8 @@
 //   baseIncome   seviye başına saniyelik taban gelir (0 = doğrudan üretmez)
 //   effects      ek etkiler: clickBoost | groupBoost | stageBoost (bkz. economy/income.js)
 //   unlock       görünür/satın alınabilir olma koşulu (bkz. economy/unlocks.js)
+//   incident     (isteğe bağlı) bu birimde çıkabilecek olay: çözülene kadar birim üretmez
+//                { title, action (düğme metni), effect (görsel efekt: fight|water|stubborn|hunger|broken) }
 export const koy = {
   id: 'koy',
   name: 'Köy',
@@ -28,6 +30,7 @@ export const koy = {
       baseIncome: 0.5,
       effects: [{ type: 'clickBoost', perLevel: 0.02 }],
       unlock: { type: 'always' },
+      incident: { title: 'Irgatlar kavga ediyor!', action: 'Ayır', effect: 'fight' },
     },
     {
       id: 'ciftci',
@@ -37,6 +40,7 @@ export const koy = {
       baseCost: 120,
       baseIncome: 4,
       unlock: { type: 'totalEarned', value: 60 },
+      incident: { title: 'Sulama arkı tıkandı!', action: 'Temizle', effect: 'water' },
     },
     {
       id: 'esek',
@@ -46,6 +50,7 @@ export const koy = {
       baseCost: 1300,
       baseIncome: 30,
       unlock: { type: 'totalEarned', value: 650 },
+      incident: { title: 'Eşekler inat etti!', action: 'İkna et', effect: 'stubborn' },
     },
     {
       id: 'at',
@@ -55,6 +60,7 @@ export const koy = {
       baseCost: 14000,
       baseIncome: 220,
       unlock: { type: 'totalEarned', value: 7000 },
+      incident: { title: 'Atların yemi bitti!', action: 'Yem ver', effect: 'hunger' },
     },
     {
       id: 'okuz',
@@ -65,6 +71,7 @@ export const koy = {
       baseIncome: 1600,
       effects: [{ type: 'groupBoost', target: 'ciftci', perLevel: 0.02 }],
       unlock: { type: 'totalEarned', value: 75000 },
+      incident: { title: 'Araba tekerleği kırıldı!', action: 'Tamir et', effect: 'broken' },
     },
     {
       id: 'aga',
