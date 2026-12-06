@@ -1,4 +1,10 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
+// Bu dosya döngü hız bonusunu ölçmez (bkz. tests/cycleSpeed.test.js): gelir elle hesaplanabilsin diye kapalı.
+vi.mock('../src/data/config.js', async (importOriginal) => {
+  const m = await importOriginal();
+  return { ...m, CONFIG: Object.freeze({ ...m.CONFIG, cycle: Object.freeze({ ...m.CONFIG.cycle, speedBoostsIncome: false }) }) };
+});
+
 import { createGame } from '../src/core/game.js';
 import { createInitialState } from '../src/core/state.js';
 import { incomePerSecond, clickValue } from '../src/economy/income.js';

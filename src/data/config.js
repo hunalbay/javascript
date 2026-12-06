@@ -142,6 +142,9 @@ export const CONFIG = Object.freeze({
     levelFactor: 0.985,
     starFactor: 0.75,
     minSeconds: 0.5,
+    // Kısalan süre geliri de artırır (taban süre / şu anki süre): tur başına ödeme her seviyede büyür.
+    // Kullanıcı kararı; tempo bu yüzden kısalsa da yeniden dengelenmez.
+    speedBoostsIncome: true,
   }),
   loop: Object.freeze({
     // Arayüz en fazla bu aralıkla yenilenir (ms). Hesaplama her karede yapılır.

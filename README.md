@@ -88,6 +88,7 @@ tests/                  Vitest testleri
 | 38 | Bulut kaydı: claude.ai bağlantısında ilerleme hesaba bağlı saklanır (telefonda sıfırlanma sorunu) | ✅ |
 | 39 | GitHub Pages yayını (`npm run pages` → `docs/`), ana ekrana eklenebilir uygulama simgesi | ✅ |
 | 40 | Çark ×4/×8/×12, reklamla sınırsız yeniden çevirme (Çark Ustası kaldırıldı, elmas iade); birim üretimleri ×2 — tempo bilerek dengelenmedi | ✅ |
+| 41 | Döngü hız bonusu: süre kısaldıkça saniyelik gelir aynı oranda artar, tur başına ödeme her seviyede büyür | ✅ |
 
 ## Yeni aşama eklemek
 
@@ -131,14 +132,14 @@ Tempo, özellikleri ne kadar kullandığına göre üç oyuncu tipiyle ölçül�
 
 | Oyuncu | Nasıl oynar | Oyun sonu |
 |---|---|---|
-| **Sade** (`sade`) | günde 20 dk (2 × 10 dk), reklam izlemez, böceklere dokunmaz, elmas harcamaz, sıfırlamaz | ~23. gün |
-| **Örnek** (`ref`) | günde 30 dk (3 × 10 dk), reklam izler (dönüşte ×3 → ×7 dahil), böcek, elmas, market | ~6. gün |
-| **Tam** (`tam`) | örnek oyuncu + ustaları ~4 katına çıkınca yeni ülkede başlar | ~4,5. gün |
+| **Sade** (`sade`) | günde 20 dk (2 × 10 dk), reklam izlemez, böceklere dokunmaz, elmas harcamaz, sıfırlamaz | ~16. gün |
+| **Örnek** (`ref`) | günde 30 dk (3 × 10 dk), reklam izler (dönüşte ×3 → ×7 dahil), böcek, elmas, market | ~4,5. gün |
+| **Tam** (`tam`) | örnek oyuncu + ustaları ~4 katına çıkınca yeni ülkede başlar | ~3. gün |
 
-**Güncel karar:** çark ×4/×8/×12 ve birim üretimleri ×2 (`incomeScale` 1,3 → 2,6) yapıldı; tempo bilerek yeniden
-dengelenmedi. Öncesinde sade 36, örnek 16, tam 12 gündü. Simülasyon yeniden çevirmeyi kullanmaz; ×12 gelene kadar
+**Güncel karar:** çark ×4/×8/×12, birim üretimleri ×2 (`incomeScale` 1,3 → 2,6) ve döngü hız bonusu yapıldı; tempo
+bilerek yeniden dengelenmedi. Öncesinde sade 36, örnek 16, tam 12 gündü (yalnızca çark ve ×2 ile 23 / 6 / 4,5). Simülasyon yeniden çevirmeyi kullanmaz; ×12 gelene kadar
 çeviren oyuncu daha da hızlı biter.
-Sade oyuncunun aşama zamanları: İlçe 1., İl 3., Bölge 6., Ülke 11. (sabah), Dünya 17. (sabah), son 23. gün akşamı.
+Sade oyuncunun aşama zamanları: İlçe 1. gün (ilk oturum), İl 2. akşam, Bölge 5., Ülke 8. (sabah), Dünya 12. (akşam), son 16. gün akşamı.
 Aşağıdaki ayrıntılı aşama tabloları eski ölçümdür; aşama testleri (`tests/ilce.test.js` …) güncel sade ölçümüyle çalışır.
 
 Köy için ölçülen (simülasyon, `npm run balance`):
@@ -373,8 +374,11 @@ döngünün ilerlemesidir; dolunca para düşer, çubuk kısaca parlar ve başa 
   Geliştirdikçe hem süre kısalır hem gelir artar.
 - **Tam hız:** süre 0,5 sn'ye inince para sürekli akar, çubuk dolu kalır ve üstünde çapraz sarı çizgiler akar
   (ilk birim ~50., ikinci ~100., beşinci birim ~200. seviyede).
-- **Denge değişmez:** ödeme = saniyelik gelir × döngü süresi, yani ortalama gelir aynıdır. Reklam/iksir ve haşere
-  çarpanları parayı etkiler, hızı değil. Olayla duran birimin döngüsü bekler, çubuğu soluklaşır.
+- **Hız bonusu:** süre kısaldıkça saniyelik gelir de aynı oranda artar (`taban süre / şu anki süre`,
+  `cycle.speedBoostsIncome`). Böylece **tur başına ödeme her seviyede büyür**; önceden 70–100. seviyelerde süre
+  gelirden hızlı kısaldığı için ödeme küçülüyordu. Tam hızda bonus sabitlenir (ör. 6 sn'lik birimde ×12),
+  sonrasında artış seviye ve yıldızlardan gelir. Kapatılırsa eski davranışa (ödeme = gelir × süre) döner.
+- Reklam/iksir ve haşere çarpanları parayı etkiler, hızı değil. Olayla duran birimin döngüsü bekler, çubuğu soluklaşır.
 - Döngü ilerlemesi kaydedilmez (yeniden açılışta çubuk baştan başlar; aradaki süre çevrimdışı kazançtır).
 - Gelirsiz birimlerde (Ağa, Kaymakam…) alt çubuk eskisi gibi sonraki yıldıza ilerlemeyi gösterir.
 

@@ -23,6 +23,17 @@ export function unitCycle(unit, stage, level, config = CONFIG) {
 }
 
 /**
+ * Hız bonusu: döngü kısaldıkça saniyelik gelir aynı oranda artar (taban süre / şu anki süre).
+ * Böylece tur başına ödeme (saniyelik gelir × süre) hiçbir seviyede düşmez, her seviyede artar.
+ * Tam hızda (minSeconds) bonus sabitlenir; sonrasında artış yalnızca seviye ve yıldızlardan gelir.
+ * config.cycle.speedBoostsIncome = false ile kapatılır (eski davranış: süre kısalınca ödeme küçülür).
+ */
+export function cycleSpeedMultiplier(unit, stage, level, config = CONFIG) {
+  if (!config.cycle.speedBoostsIncome || !unit.baseIncome) return 1;
+  return baseCycleSeconds(unit, stage, config) / unitCycle(unit, stage, level, config).seconds;
+}
+
+/**
  * Döngüleri dt saniye ilerletir ve ödenecek parayı döner.
  * rates: [{ unit, stage, level, rate }] — rate: o anki saniyelik gelir (0 ise birim durur).
  * factor: geçici çarpanlar (reklam süresi, haşere kaybı) — para çarpılır, hız değişmez.

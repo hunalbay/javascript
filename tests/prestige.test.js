@@ -265,20 +265,20 @@ describe('prestij ekranı', () => {
 });
 
 describe('usta temposu', () => {
-  // Ölçüm (çark ×4/×8/×12 ve iki kat üretimden sonra; tempo bilerek yeniden dengelenmedi):
-  // sade ~23 gün, örnek ~6, tam ~4,5; %25'te aceleci sıfırlayan hiç sıfırlamayandan yavaş.
+  // Ölçüm (çark ×4/×8/×12, iki kat üretim ve döngü hız bonusundan sonra; tempo bilerek yeniden dengelenmedi):
+  // sade ~16 gün, örnek ~3,5, tam ~2,3; %25'te aceleci sıfırlayan hiç sıfırlamayandan yavaş.
   it('sade oyuncu en yavaş, her şeyi kullanan en hızlı; ustaları 4 katına çıkınca sıfırlamak kârlı, %25\'te aceleci sıfırlamak değil', () => {
     const sade = simulate({ profile: 'sade', untilStage: 'son', days: 60 });
     const never = simulate({ profile: 'ref', untilStage: 'son', days: 60 });
     const tam = simulate({ profile: 'tam', untilStage: 'son', days: 60 });
     const hasty = simulate({ profile: 'ref', untilStage: 'son', days: 60, resetRatio: 0.25 });
-    expect(sade.opened.son / DAY).toBeGreaterThan(20);
-    expect(sade.opened.son / DAY).toBeLessThan(26);
+    expect(sade.opened.son / DAY).toBeGreaterThan(13);
+    expect(sade.opened.son / DAY).toBeLessThan(19);
     expect(tam.resets.length).toBeGreaterThan(3);
-    expect(tam.opened.son / DAY).toBeGreaterThan(3.5);
-    expect(tam.opened.son / DAY).toBeLessThan(5.5);
-    expect(tam.opened.son).toBeLessThan(never.opened.son - 1 * DAY);
-    expect(hasty.opened.son ?? Infinity).toBeGreaterThan(never.opened.son + 2 * DAY);
+    expect(tam.opened.son / DAY).toBeGreaterThan(1.5);
+    expect(tam.opened.son / DAY).toBeLessThan(3.2);
+    expect(tam.opened.son).toBeLessThan(never.opened.son - 0.5 * DAY);
+    expect(hasty.opened.son ?? Infinity).toBeGreaterThan(never.opened.son + 1 * DAY);
     // ilk usta erken gelir (2. günden önce)
     expect(tam.resets[0].at / DAY).toBeLessThan(2);
   }, 240_000);

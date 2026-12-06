@@ -2,22 +2,22 @@ import { describe, it, expect } from 'vitest';
 import { simulate } from '../tools/balance.js';
 
 // Denge koruması: ekonomi değerleri değişirse hedef tempo bozulmasın.
-// Ölçüm: sade oyuncu (günde 20 dk, reklamsız, haşeresiz, elmassız) Köy'ü 1. gün akşamı bitirir;
+// Ölçüm: sade oyuncu (günde 20 dk, reklamsız, haşeresiz, elmassız) Köy'ü ilk oturumda bitirir;
 // her şeyi kullanan örnek oyuncu ilk gün bitirir.
 const HOUR = 3_600_000;
 
 describe('Köy temposu', () => {
-  it('sade oyuncu İlçe\'yi 1. günün akşam oturumunda açar (3 tık/sn)', () => {
+  it('sade oyuncu İlçe\'yi ilk oturumun sonlarında açar (3 tık/sn)', () => {
     const r = simulate({ profile: 'sade' });
     expect(r.finishedAt).not.toBeNull();
-    expect(r.finishedAt).toBeGreaterThanOrEqual(20 * HOUR);
-    expect(r.finishedAt).toBeLessThan(20 * HOUR + 10 * 60_000);
-    expect(r.activeMinutes).toBeGreaterThanOrEqual(10);
+    expect(r.finishedAt).toBeGreaterThanOrEqual(8 * HOUR + 5 * 60_000);
+    expect(r.finishedAt).toBeLessThan(8 * HOUR + 10 * 60_000);
+    expect(r.activeMinutes).toBeGreaterThanOrEqual(5);
   });
 
-  it('hızlı tıklayan sade oyuncu da ilk oturumda bitiremez (5 tık/sn)', () => {
+  it('hızlı tıklayan sade oyuncu da ilk 5 dakikada bitiremez (5 tık/sn)', () => {
     const r = simulate({ profile: 'sade', clicksPerSecond: 5 });
-    expect(r.finishedAt).toBeGreaterThanOrEqual(20 * HOUR);
+    expect(r.finishedAt).toBeGreaterThanOrEqual(8 * HOUR + 5 * 60_000);
   });
 
   it('yavaş sade oyuncu en geç 2. gün sabahı bitirir (2 tık/sn)', () => {
@@ -30,10 +30,10 @@ describe('Köy temposu', () => {
     expect(r.finishedAt).toBeLessThan(24 * HOUR);
   });
 
-  it('günde 10 dk oynayan, reklam izlemeyen oyuncu 1,5–7 günde bitirir', () => {
+  it('günde 10 dk oynayan, reklam izlemeyen oyuncu ilk gün akşamı bitirir', () => {
     const r = simulate({ profile: 'casual', days: 10 });
     const days = r.finishedAt / (24 * HOUR);
-    expect(days).toBeGreaterThan(1.5);
+    expect(days).toBeGreaterThan(0.8);
     expect(days).toBeLessThan(7);
   });
 
