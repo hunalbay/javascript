@@ -85,6 +85,7 @@ tests/                  Vitest testleri
 | 35 | Prestij yeniden: **Ustalar** (usta başına +%5, toplanır), ~1. gün açılır, %25 altı uyarı ve kârlılık çubuğu | ✅ |
 | 36 | Dönüşte reklamla ×3, ardından "bir reklam daha" ile ×7 (en fazla 10 dk'lık üretim katlanır) | ✅ |
 | 37 | Tempo üç oyuncu tipine göre: sade 36 gün, her şeyi kullanan (reklam, böcek, elmas, usta) ~12 gün | ✅ |
+| 38 | Bulut kaydı: claude.ai bağlantısında ilerleme hesaba bağlı saklanır (telefonda sıfırlanma sorunu) | ✅ |
 
 ## Yeni aşama eklemek
 
@@ -483,6 +484,14 @@ aranın ortasında biterse yalnızca kalan kısım çarpılır. Gerçek reklam S
 - Gelir ölçeği: bütün birim gelirleri `incomeScale` (1,3) ile çarpılır; sade oyuncu 36. gün bitirir.
   Aşama çarpanları (Köy 1,5 · İlçe 0,6 · İl 0,855 · Bölge 0,9 · Ülke 0,9 · Dünya 0,97) temponun aşama aşama tutması içindir.
 - Sekme açık ama arka plandayken geçen süre normal gelirle (%100) eklenir.
+
+- **Bulut kaydı (yalnızca claude.ai bağlantısında):** telefon uygulamaları ve dosya görüntüleyiciler tarayıcı
+  depolamasını silebildiği için kayıt, Claude'a giriş yapmış oyuncunun hesabına bağlı özel bir belgede de tutulur
+  (`src/systems/cloudSave.js`, belge `data/users/<oyuncu>/save`). Açılışta yerel ve bulut kaydından yeni olan yüklenir;
+  kayıtlar en fazla 8 sn'de bir, sekme gizlenince hemen buluta yazılır. Başka her yerde (`window.claude` yok) etkisizdir.
+  Claude hesabı olmayan ya da düzenleme izni olmayan ziyaretçiler yalnızca yerel kayıt kullanır; onlar için
+  Daha Fazla → Kayıt kodu (dışa/içe aktar) yedektir. Kalıcı çözüm oyunu kendi alan adında yayınlamaktır.
+- Açılışta tarayıcıdan kalıcı depolama istenir (`navigator.storage.persist`).
 
 ### Güvenlik sınırları (bilinçli olarak kabul edilenler)
 
