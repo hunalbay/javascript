@@ -68,16 +68,21 @@ export const CONFIG = Object.freeze({
   offer: Object.freeze({
     firstSeconds: 4 * 60, // oyuna girdikten sonra ilk haberciye kadar
     delaySeconds: Object.freeze([6 * 60, 10 * 60]), // sonraki haberciler arası (en az, en çok)
-    visibleSeconds: 24, // haberci sahnede bu kadar kalır
+    visibleSeconds: 24, // haberci sahnede bu kadar kalır (başka aşamadaysa otherStageVisibleSeconds)
+    otherStageChance: 0.4, // haberci bu olasılıkla bakılmayan başka bir açık aşamada çıkar
+    otherStageVisibleSeconds: 40, // oraya gitmeye vakit olsun
     rewardSeconds: 3 * 60, // ödül: bu kadar saniyelik taban gelir
   }),
   // Haşereler: sahnede gezen, dokunarak temizlenen canlılar (tür verisi: data/pests).
   pests: Object.freeze({
     firstSpawnSeconds: 12, // oyuna girdikten sonra ilk haşereye kadar
     spawnDelaySeconds: Object.freeze([22, 55]), // sonraki haşereler arası rastgele bekleme (en az, en çok)
-    maxGroups: 3, // sahnede aynı anda en fazla bu kadar haşere grubu (sürü = 1 grup)
+    maxGroups: 3, // bir aşamada aynı anda en fazla bu kadar haşere grubu (sürü = 1 grup)
+    // Diğer açık aşamalar: bakılan aşamadan bağımsız ikinci bir sayaçla haşere çıkar
+    // (aşama noktasında kırmızı işaret görünür). Bakılan aşamanın temposu değişmez.
+    otherStagesDelaySeconds: Object.freeze([45, 100]),
     // Ayar düğmeleri (yönetici modunda oyun içinden de değiştirilebilir, bkz. state.admin.tuning):
-    goldMultiplier: 0.6, // her haşerenin altın (para) ödülü × bu
+    goldMultiplier: 0.45, // her haşerenin altın (para) ödülü × bu
     gemChanceScale: 1, // her türün elmas olasılığı × bu (olasılık en fazla %100)
     frequency: 1, // haşere çıkma sıklığı × bu (2 = iki kat sık)
     minGold: 5, // gelir yokken bile her haşere en az bu kadar altın verir

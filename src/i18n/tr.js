@@ -140,6 +140,8 @@ export const tr = {
     clickCappedHint: 'Bir tıklama en fazla 1 saniyelik gelir kazandırabilir; tıklama bonusu şu an sınırda.',
   },
   stages: {
+    alertPests: 'orada haşere var',
+    alertOffer: 'orada postacı bekliyor',
     prev: 'Önceki aşama',
     next: 'Sonraki aşama',
     position: '{n} / {total}',

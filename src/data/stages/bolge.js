@@ -15,7 +15,7 @@ export const bolge = {
   scene: 'bolge',
   economy: {
     costGrowth: 1.2,
-    incomeMultiplier: 0.92,
+    incomeMultiplier: 0.9,
   },
   units: [
     {

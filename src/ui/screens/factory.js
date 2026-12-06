@@ -69,9 +69,12 @@ export function createFactoryScreen({ game, onProduce, onBuy, onClaimQuest, onOp
     const currentId = game.currentStage;
     const status = statuses.find((s) => s.stage.id === currentId) ?? statuses[0];
 
-    scene.update(statuses, status.stage.id, game.state.units);
-    pests.update(game.pests, game.pestIncomeMultiplier(), status.playable);
-    offer.update(game.offer, status.playable);
+    const viewed = status.stage.id;
+    scene.update(statuses, viewed, game.state.units, game.stageAlerts());
+    // Her aşamanın haşeresi ve habercisi yalnızca o aşamanın sahnesinde görünür
+    pests.update(game.pests.filter((p) => (p.stage ?? viewed) === viewed), game.pestIncomeMultiplier(), status.playable);
+    const o = game.offer;
+    offer.update(o && (o.stage ?? viewed) === viewed ? o : null, status.playable);
     effects.update((key) => game.shopRemaining(key));
 
     const playable = status.playable;

@@ -15,7 +15,7 @@ export const il = {
   scene: 'il',
   economy: {
     costGrowth: 1.2,
-    incomeMultiplier: 0.82,
+    incomeMultiplier: 0.855,
   },
   units: [
     {

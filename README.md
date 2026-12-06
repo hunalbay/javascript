@@ -80,6 +80,7 @@ tests/                  Vitest testleri
 | 30 | Döngü süresi her seviyede kısalır; tam hıza 50–200. seviyede ulaşılır | ✅ |
 | 31 | Destek birimleri açılınca +%100, her seviyede +%25 (aşama çarpanlarıyla denge korundu) | ✅ |
 | 32 | Prestij "Yeni Ülkede Başla": tecrübe puanları katlanır, her ülke öncekinden hızlı (36→28→22→19→16 gün…); böcek ödülü büyük ve altın simgeli yazıyla | ✅ |
+| 33 | Haşereler ve postacı diğer açık aşamalarda da çıkar; aşama noktası ve okta uyarı | ✅ |
 
 ## Yeni aşama eklemek
 
@@ -260,7 +261,7 @@ formüller `src/economy/prestige.js`; testler `tests/prestige.test.js`.
 
 Sahnede rastgele aralıklarla (22–55 sn, aynı anda en fazla 3 grup) haşereler çıkar ve gezinir. Dokunarak temizlenir.
 Temizlenmeyen haşere bir süre sonra kaçar. Sahnedeki her haşere grubu otomatik geliri %4 düşürür (en fazla %20).
-**Her haşere altın (para) verir:** aşağıdaki ödül × altın çarpanı (varsayılan 0,6), gelir yokken bile en az 5 altın.
+**Her haşere altın (para) verir:** aşağıdaki ödül × altın çarpanı (varsayılan 0,45), gelir yokken bile en az 5 altın.
 Elmaslar olasılıklıdır.
 
 | Haşere | Dokunuş | Ödül |
@@ -285,7 +286,15 @@ kartı çıkar: altın ödülü (×0–20), elmas şansı (×0–5, olasılık e
 kaydırıcıları; o aşamadaki gerçek olasılıklar altta yazar. Değerler varsayılanların çarpanıdır, yalnızca o oyuncunun
 kaydına yazılır (`admin.tuning`). Sunucu olmadığı için bütün oyuncuların varsayılanı `config.js`'ten değişir.
 
-Denge: daha sık haşere toplam altını artırdığı için altın çarpanı 0,6 seçildi; örnek oyuncu yine 36. gün.
+Denge: daha sık haşere toplam altını artırdığı için altın çarpanı 0,45 seçildi (başka aşamalardaki haşereler dahil); örnek oyuncu yine 36. gün.
+
+**Başka aşamalarda:** Haşereler yalnızca bakılan aşamada değil, açık diğer aşamalarda da aynı anda çıkar
+(ayrı bir sayaçla, `pests.otherStagesDelaySeconds` 45–100 sn; grup sınırı aşama başına 3). Postacı da %40 olasılıkla
+bakılmayan bir aşamada çıkar ve oraya gitmek için 40 sn bekler (`offer.otherStageChance`, `otherStageVisibleSeconds`).
+Her aşamanın haşeresi ve postacısı yalnızca kendi sahnesinde görünür; başka aşamada varsa aşama noktası yanıp söner
+(kırmızı: haşere, sarı: postacı) ve o yöndeki okun köşesinde "!" çıkar. Gelir düşüşü bütün haşerelerden hesaplanır
+(en fazla %20). Çevrimdışı dönüşte biriken haşereler açık aşamalara dağılır. Ek altın temposu bozmasın diye
+`goldMultiplier` 0,45'e indi.
 
 **Postacı ödülü (yönetici):** Aynı yerde "Yönetici ayarları: postacı" kartı: acil sipariş reklamının kaç dakikalık
 üretim vereceği (varsayılan 3 dk; hazır 5 dk / 15 dk / 30 dk / 1 saat / 2 saat; elle 1–240 dakika) ve deneme için
@@ -460,7 +469,7 @@ aranın ortasında biterse yalnızca kalan kısım çarpılır. Gerçek reklam S
   Dönüşte "Tekrar hoş geldin" penceresi süreye göre esprili bir cümle, kazanç, ortalama verim ve nedenleri gösterir.
   Saat geri alınmışsa kazanç verilmez. 60 saniyeden kısa aralarda kazanç sessizce eklenir.
 - Gelir ölçeği: cömert çevrimdışı üretim nedeniyle bütün birim gelirleri `incomeScale` (0,46) ile çarpılır,
-  aşama çarpanları (Köy 1,5 · İlçe 0,6 · İl 0,82 · Bölge 0,92 · Ülke 0,95 · Dünya 1) temponun aşama aşama tutması içindir.
+  aşama çarpanları (Köy 1,5 · İlçe 0,6 · İl 0,855 · Bölge 0,9 · Ülke 0,9 · Dünya 0,97) temponun aşama aşama tutması içindir.
   Örnek oyuncu 36. gün akşamı bitirir (hızlı ~36, yavaş ~37,5).
 - Sekme açık ama arka plandayken geçen süre normal gelirle (%100) eklenir.
 

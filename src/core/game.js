@@ -87,6 +87,15 @@ export function createGame({
   // Üretim döngüsü ilerlemesi (kaydedilmez): unitId → { t, bank }
   const cycles = new Map();
   let spawnIn = config.pests.firstSpawnSeconds;
+  const otherDelay = () => {
+    const [a, b] = config.pests.otherStagesDelaySeconds ?? [Infinity, Infinity];
+    return a + rng() * (b - a);
+  };
+  let otherSpawnIn = otherDelay();
+  // Haşere/haberci çıkabilecek aşamalar: açık ve oynanabilir olanlar
+  const playableStageIds = () => stageStatuses(state).filter((s) => s.playable).map((s) => s.stage.id);
+  const groupsOn = (stageId) => pestGroupCount(pests.filter((p) => p.stage === stageId));
+  const pick = (list) => list[Math.floor(rng() * list.length) % list.length];
 
   // Acil sipariş (haberci): sahnedeki teklif ve dokunulup reklam onayı bekleyen ödül
   let offer = null;
@@ -376,12 +385,19 @@ export function createGame({
       if (active) {
         spawnIn -= (step * pestTuning(state, config).frequency) / baitFactor(state, now()); // Haşere Yemi ve sıklık ayarı
         if (spawnIn <= 0) {
-          if (pestGroupCount(pests) < config.pests.maxGroups) {
+          if (groupsOn(stageId) < config.pests.maxGroups) {
             spawnPests(stageId);
             spawnIn = nextSpawnDelay(config, rng);
           } else {
             spawnIn = 0; // yer açılınca hemen çıkar
           }
+        }
+        // Bakılmayan açık aşamalar (aynı anda oralarda da haşere çıkar)
+        otherSpawnIn -= (step * pestTuning(state, config).frequency) / baitFactor(state, now());
+        if (otherSpawnIn <= 0) {
+          otherSpawnIn = otherDelay();
+          const others = playableStageIds().filter((id) => id !== stageId && groupsOn(id) < config.pests.maxGroups);
+          if (others.length) spawnPests(pick(others));
         }
       }
       return escaped;
@@ -406,7 +422,7 @@ export function createGame({
     },
 
     /** Haberciyi yaşlandırır, süresi dolanı gönderir, gerekirse yenisini çıkarır (active=false: çıkmaz). */
-    updateOffer(dtSeconds, { active = true } = {}) {
+    updateOffer(dtSeconds, { active = true, stageId = state.stages.current } = {}) {
       if (!isPositiveNumber(dtSeconds)) return null;
       const step = Math.min(dtSeconds, config.pests.maxStepSeconds);
       if (offer) {
@@ -422,7 +438,12 @@ export function createGame({
       if (active && !pendingOffer) {
         offerIn -= step;
         if (offerIn <= 0) {
-          offer = { id: ++offerSeq, age: 0, lifetime: config.offer.visibleSeconds };
+          // Bazen bakılmayan başka bir açık aşamada çıkar (oraya gitmek için daha uzun kalır)
+          const others = playableStageIds().filter((id) => id !== stageId);
+          const elsewhere = others.length > 0 && rng() < (config.offer.otherStageChance ?? 0);
+          offer = elsewhere
+            ? { id: ++offerSeq, age: 0, lifetime: config.offer.otherStageVisibleSeconds ?? config.offer.visibleSeconds, stage: pick(others) }
+            : { id: ++offerSeq, age: 0, lifetime: config.offer.visibleSeconds, stage: stageId };
           emit('offer', offer);
         }
       }
@@ -454,17 +475,35 @@ export function createGame({
     },
 
     /** Haberciyi hemen çıkarır (testler ve geliştirme için). */
-    spawnOffer() {
-      offer = { id: ++offerSeq, age: 0, lifetime: config.offer.visibleSeconds };
+    spawnOffer(stageId = state.stages.current) {
+      offer = { id: ++offerSeq, age: 0, lifetime: config.offer.visibleSeconds, stage: stageId };
       return { ...offer };
+    },
+
+    /** Aşama başına uyarılar: { [stageId]: { pests: grup sayısı, offer: bool } } (bakılan aşama dahil). */
+    stageAlerts() {
+      const alerts = {};
+      for (const p of pests) {
+        alerts[p.stage] ??= { pests: 0, offer: false };
+      }
+      for (const id of Object.keys(alerts)) alerts[id].pests = groupsOn(id);
+      if (offer?.stage) {
+        alerts[offer.stage] ??= { pests: 0, offer: false };
+        alerts[offer.stage].offer = true;
+      }
+      return alerts;
     },
 
     /** Belirli türde haşere çıkarır (testler ve geliştirme için). */
     /** Çevrimdışında biriken haşere gruplarını sahneye çıkarır (dönüşte temizlensin diye). */
     spawnReturnPests(groups, stageId = state.stages.current) {
-      const room = Math.max(0, config.pests.maxGroups - pestGroupCount(pests));
+      // ilki bakılan aşamaya, diğerleri açık aşamalara dağılır
+      const ids = playableStageIds();
       const created = [];
-      for (let i = 0; i < Math.min(groups, room); i++) created.push(...spawnPests(stageId));
+      for (let i = 0; i < groups; i++) {
+        const target = i === 0 || ids.length < 2 ? stageId : pick(ids);
+        if (groupsOn(target) < config.pests.maxGroups) created.push(...spawnPests(target));
+      }
       return created;
     },
 
