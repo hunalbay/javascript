@@ -70,6 +70,7 @@ tests/                  Vitest testleri
 | 20 | Prestij (Yeniden Kuruluş): miras hisseleri, kalıcı gelir çarpanı | ✅ |
 | 21 | Bütün aşamalar için atölye panelleri (30 yeni panel) | ✅ |
 | 22 | Prestij sonrası tekrar görevleri; prestij dengesi market taşınarak yeniden ölçüldü | ✅ |
+| 23 | Günlük giriş ödülü (7 günlük seri) ve 32 başarım; denge yeniden ölçüldü (36 gün korunur) | ✅ |
 
 ## Yeni aşama eklemek
 
@@ -186,8 +187,8 @@ Dünya için ölçülen (`npm run balance -- ref son`; "son" hedefi Küresel Pat
 | Oyuncu | Oyunun bitişi | Dünya süresi | Toplam aktif oyun |
 |---|---|---|---|
 | Örnek oyuncu (3 tık/sn) | 36. gün 20:00 | ~11,3 gün | 1070 dk |
-| Örnek oyuncu, hızlı (5 tık/sn) | 32. gün 13:00 | ~10 gün | 940 dk |
-| Örnek oyuncu, yavaş (2 tık/sn) | 37. gün 13:00 | ~11 gün | 1090 dk |
+| Örnek oyuncu, hızlı (5 tık/sn) | 32. gün 20:00 | ~10 gün | 950 dk |
+| Örnek oyuncu, yavaş (2 tık/sn) | 38. gün 13:00 | ~11,7 gün | 1120 dk |
 
 Dünya'da birimler: 26. gün Uydu Ağı, 27. gün akşam Kargo Uçakları, 29. gün Uzay Üssü, 31. gün akşam
 Yapay Zekâ Merkezi, 36. gün akşam Küresel Patron. Kargo Uçakları Ülke'deki Hava Limanını güçlendirir.
@@ -216,7 +217,7 @@ Oyun bir kez bitince (Küresel Patron) Prestij sekmesi açılır. Oyuncu fabrika
 para, birimler, yükseltmeler ve aşamalar sıfırlanır, Köy'den başlanır. Karşılığında bu turdaki toplam kazanca
 göre miras hissesi alınır: `hisse = taban(kök(toplam kazanç / 1 Ud))` (oyun bitişinde ~19 hisse).
 Her hisse bütün otomatik geliri kalıcı olarak %3 artırır (toplanır). Kalanlar: elmas, market ürünleri,
-reklam çarpanı, istatistikler ve hisseler. Onay penceresi yanlışlıkla sıfırlamayı önler. İlk oyunun temposu değişmez.
+reklam çarpanı, istatistikler, günlük ödül serisi, başarımlar ve hisseler. Onay penceresi yanlışlıkla sıfırlamayı önler. İlk oyunun temposu değişmez.
 
 **Tekrar görevleri:** Yeniden kuruluştan sonra ana ödülü alınmış her görev, o turda bir kez daha gelir
 (listede mor "Tekrar" etiketiyle). Tekrar görevleri yalnızca para ödülü verir; elmas ödülü oyun boyunca bir kez
@@ -226,9 +227,9 @@ alınır. Ana ödülü hiç alınmamış görev elmaslı ana hâliyle gelir. Kay
 | Tur | Başlangıç hissesi | Gelir çarpanı | Bitiş (örnek oyuncu) |
 |---|---|---|---|
 | 1. tur | 0 | ×1 | 36. gün |
-| 2. tur | 19 | ×1,57 | ~22,5. gün |
-| 3. tur | 38 | ×2,14 | ~18. gün |
-| 4. tur | 57 | ×2,71 | ~15,5. gün |
+| 2. tur | 19 | ×1,57 | ~23. gün |
+| 3. tur | 39 | ×2,17 | ~18. gün |
+| 4. tur | 58 | ×2,74 | ~15. gün |
 
 Ölçüm, bir önceki turun son durumundan (market ve elmas taşınarak) yapılır: `simulate({ from: öncekiDurum })`.
 Hızlı tahmin için: `npm run balance -- ref son 3 <hisse>`. Ayarlar: `src/data/config.js` → `prestige`;
@@ -269,9 +270,31 @@ kargo uçaklarını fırtına yakalar, roket fırlatması ertelenir, yapay zekâ
 ve kayda yazılır; sayfayı yenilemek olayı silmez.
 Ayarlar: `src/data/config.js` → `incidents`; olay metinleri birim verisinde (`incident` alanı).
 
+## Günlük ödül ve başarımlar
+
+**Günlük ödül:** Her takvim gününde (cihazın yerel saati, gece yarısı yenilenir) bir kez alınır. Oyun açılınca
+(kayıt ve çevrimdışı pencerelerinden sonra) pencere kendiliğinden gelir; Daha Fazla sekmesindeki kartla da açılır,
+ödül hazırken alt menüde "!" rozeti görünür. 7 günlük seri: elmas ve "N dakikalık taban gelir" sırayla verilir,
+7. gün ikisi birden. Bir gün atlanırsa seri 1. günden başlar (`resetOnMiss`). Ayarlar: `src/data/config.js` → `daily`;
+kurallar `src/economy/daily.js`; kayıtta `daily: { lastDay, streak, claims }`. İleri tarihli kayıt günü dün sayılır.
+
+| Gün | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+|---|---|---|---|---|---|---|---|
+| Ödül | 1 elmas | 5 dk gelir | 2 elmas | 10 dk gelir | 2 elmas | 15 dk gelir | 4 elmas + 30 dk gelir |
+
+**Başarımlar:** 32 başarım, 7 grup (Üretim, Kazanç, Birimler ve yükseltmeler, Yıldızlar, Haşere ve sorunlar,
+Sadakat, Miras). Koşul sağlanınca kendiliğinden kazanılır, bir kez elmas verir (toplam 52 elmas) ve prestijde silinmez.
+Liste Görevler sekmesinin altındadır (açılır gruplar, ilerleme çubuğu). Açılışta birden fazla başarım birikmişse
+tek özet bildirimi gösterilir. Veriler `src/data/achievements.js`; koşullar ortak koşul sistemindedir
+(`stat`, `stars`, `prestiges`, `dailyClaims` türleri eklendi).
+
+**Denge:** Simülasyon her günün ilk oturumunda günlük ödülü alır ve başarımları denetler. Ek elmaslar Bereket'i
+erkene çektiği için Bereket fiyatları 30/50/80/130/200 → 30/70/120/190/300 yapıldı; örnek oyuncu yine 36. günde bitirir
+(hızlı 32,5, yavaş 38. gün).
+
 ## Elmas ve market
 
-Elmas yalnızca oyun içinde kazanılır: haşereler (altın böcek, çekirge sürüsü) ve bazı görevler.
+Elmas yalnızca oyun içinde kazanılır: haşereler (altın böcek, çekirge sürüsü), bazı görevler, günlük ödül ve başarımlar.
 Gerçek parayla satın alma yoktur; markette "Elmas paketleri — yakında" olarak durur.
 Market, Daha Fazla sekmesinin en üstündedir; üstteki elmas göstergesine dokunmak da marketi açar.
 
@@ -283,7 +306,7 @@ Market, Daha Fazla sekmesinin en üstündedir; üstteki elmas göstergesine doku
 | Haşere Yemi | 4 | 10 dk haşereler ~3 kat sık çıkar |
 | Kâhya | 10 | 8 saat olaylar kendiliğinden çözülür (aktif olay hemen çözülür) |
 | Uzun Mesai | 40 | Çevrimdışı süre +2 saat (kalıcı) |
-| Bereket | 30 / 50 / 80 / 130 / 200 | Bütün gelir +%10 her seviye (kalıcı, 5 seviye) |
+| Bereket | 30 / 70 / 120 / 190 / 300 | Bütün gelir +%10 her seviye (kalıcı, 5 seviye) |
 | Çark Ustası | 60 | Bereket Çarkı'nda her süre için +1 yeniden çevirme (kalıcı) |
 
 "7 gün atla" gibi uzun zaman atlamaları bilerek yoktur: en büyüğü 4 saattir, 36 günlük tempo korunur.

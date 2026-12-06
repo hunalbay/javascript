@@ -8,6 +8,8 @@ import { getStage, findUnit } from '../data/stages/index.js';
 import { SHOP } from '../data/shop/index.js';
 import { timedKey } from '../economy/shop.js';
 import { isPlayerId } from './giftCodes.js';
+import { dayIndex } from '../economy/daily.js';
+import { findAchievement } from '../data/achievements.js';
 
 // Kayıt biçimi (localStorage'da JSON):
 //   { format: 'fabrika-tycoon', version, savedAt, checksum, state }
@@ -52,6 +54,12 @@ export function sanitizeState(raw, now = Date.now(), config = CONFIG) {
   for (const key of Object.keys(s.stats)) {
     s.stats[key] = nonNegative(raw.stats?.[key]);
   }
+  // Günlük ödül: ileri tarihli gün dünü sayılır (bugünün ödülü kilitlenmesin, seri korunsun)
+  const lastDay = raw.daily?.lastDay;
+  const today = dayIndex(now);
+  s.daily.lastDay = Number.isInteger(lastDay) && lastDay >= -1 ? (lastDay > today ? today - 1 : lastDay) : -1;
+  s.daily.streak = Math.floor(nonNegative(raw.daily?.streak));
+  s.daily.claims = Math.floor(nonNegative(raw.daily?.claims));
   s.prestige.shares = Math.floor(nonNegative(raw.prestige?.shares));
   s.prestige.resets = Math.floor(nonNegative(raw.prestige?.resets));
   if (config.buyModes.includes(raw.settings?.buyMode)) s.settings.buyMode = raw.settings.buyMode;
@@ -60,6 +68,7 @@ export function sanitizeState(raw, now = Date.now(), config = CONFIG) {
   const knownIds = (list, find) => [...new Set(Array.isArray(list) ? list : [])].filter((id) => find(id));
   s.upgrades = knownIds(raw.upgrades, findUpgrade);
   s.quests.claimed = knownIds(raw.quests?.claimed, findQuest);
+  s.achievements = knownIds(raw.achievements, findAchievement);
   // Bu turun listesi; eski kayıtta yoksa ilk tur için ana listeyle aynıdır
   s.quests.run = Array.isArray(raw.quests?.run) ? knownIds(raw.quests.run, findQuest) : [...s.quests.claimed];
 

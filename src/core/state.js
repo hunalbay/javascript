@@ -46,6 +46,10 @@ export function createInitialState(now = Date.now()) {
       gemsGifted: 0,
       completedAt: 0, // oyunun tamamlandığı an (Küresel Patron ilk kez alındı); 0 = henüz değil
     },
+    // Günlük ödül: son alındığı yerel gün (-1 = hiç), art arda gün sayısı, toplam alış
+    daily: { lastDay: -1, streak: 0, claims: 0 },
+    // Başarımlar: kazanılmış başarım kimlikleri (kalıcı; prestijde silinmez)
+    achievements: [],
     // Prestij: miras hisseleri (kalıcı gelir çarpanı) ve kaç kez yeniden kurulduğu
     prestige: { shares: 0, resets: 0 },
     settings: {

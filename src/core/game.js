@@ -4,6 +4,9 @@ import { incomePerSecond, clickValue } from '../economy/income.js';
 import { quoteBuy } from '../economy/purchase.js';
 import { findUpgrade, upgradeStatus } from '../economy/upgrades.js';
 import { activeQuests } from '../economy/quests.js';
+import { dailyStatus, claimDaily } from '../economy/daily.js';
+import { ACHIEVEMENTS } from '../data/achievements.js';
+import { isMet } from '../economy/unlocks.js';
 import { findQuest } from '../data/quests/index.js';
 import { stageStatuses } from '../economy/stages.js';
 import {
@@ -264,6 +267,39 @@ export function createGame({
       state.stats.questEarned += amount;
       emit('quest', { id, amount, gems, repeat: entry.repeat });
       return { ok: true, amount, gems, repeat: entry.repeat };
+    },
+
+    // ——— Günlük ödül ———
+    dailyStatus() {
+      return dailyStatus(state, now(), config);
+    },
+
+    claimDaily() {
+      const r = claimDaily(state, now(), baseIps(), config);
+      if (!r.ok) return r;
+      const money = earn(r.money);
+      state.gems += r.gems;
+      state.stats.gemsEarned += r.gems;
+      emit('daily', { money, gems: r.gems, day: r.day });
+      return { ...r, money };
+    },
+
+    // ——— Başarımlar ———
+    /** Koşulu yeni sağlanan başarımları kazandırır (elmas verir) ve listesini döner. */
+    checkAchievements() {
+      const owned = new Set(state.achievements);
+      const ctx = { incomePerSecond: baseIps() };
+      const earned = [];
+      for (const ach of ACHIEVEMENTS) {
+        if (owned.has(ach.id) || !isMet(state, ach.goal, ctx)) continue;
+        state.achievements.push(ach.id);
+        const gems = Math.max(0, Math.floor(ach.reward.gems ?? 0));
+        state.gems += gems;
+        state.stats.gemsEarned += gems;
+        earned.push(ach);
+      }
+      if (earned.length) emit('achievements', { ids: earned.map((x) => x.id) });
+      return earned;
     },
 
     // ——— Aşamalar ———
