@@ -151,10 +151,11 @@ export function createUnitRow(view, { onBuy, onIncident = () => null }) {
     if (fx) {
       const owned = v.level > 0;
       const text = fill(tr.units.effects[fx.type], {
-        value: pct(owned ? fx.value : fx.perLevel),
+        value: pct(owned ? fx.value : (fx.base ?? fx.perLevel)),
         target: fx.targetName,
       });
-      const suffix = fx.capped ? tr.units.clickCappedSuffix : owned ? '' : tr.units.perLevelSuffix;
+      let suffix = owned ? '' : fx.base != null ? fill(tr.units.thenPerLevelSuffix, { value: pct(fx.perLevel) }) : tr.units.perLevelSuffix;
+      if (fx.capped) suffix = tr.units.clickCappedSuffix;
       setText(effect, text + suffix);
       effect.classList.toggle('is-capped', !!fx.capped);
       effect.title = fx.capped ? tr.units.clickCappedHint : '';

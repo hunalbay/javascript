@@ -1,7 +1,7 @@
 import { CONFIG } from '../data/config.js';
 import { STAGES } from '../data/stages/index.js';
 import { findUpgrade } from '../data/upgrades/index.js';
-import { milestoneMultiplier, supportMultiplier } from './formulas.js';
+import { milestoneMultiplier, supportMultiplier, effectAmount } from './formulas.js';
 import { isUnitStopped } from './incidents.js';
 import { permanentIncomeMultiplier } from './shop.js';
 import { prestigeMultiplier } from './prestige.js';
@@ -9,7 +9,8 @@ import { prestigeMultiplier } from './prestige.js';
 // Etki türleri (aşama verisindeki `effects`):
 //   clickBoost  { perLevel }           tıklama geliri × (1 + perLevel · seviye)
 //   groupBoost  { target, perLevel }   hedef birimin geliri × (1 + perLevel · seviye)
-//   stageBoost  { perLevel }           aynı aşamadaki tüm birimler × (1 + perLevel · seviye)
+//   stageBoost  { base?, perLevel }    aynı aşamadaki tüm birimler × (1 + base + perLevel · (seviye − 1))
+//               (base yoksa perLevel; destek birimlerinde hepsi ayrıca her 25 seviyede katlanır)
 // Aynı hedefe gelen birim bonusları toplanır, farklı kaynak türleri çarpılır.
 // Yükseltmeler (data/upgrades) ayrıca çarpan olarak uygulanır.
 
@@ -40,7 +41,7 @@ export function computeModifiers(state, stages = STAGES) {
       // Destek birimi (gelirsiz): bonus her 25 seviyede büyür
       const boost = unit.baseIncome > 0 ? 1 : supportMultiplier(level, CONFIG.support);
       for (const e of unit.effects) {
-        const amount = e.perLevel * level * boost;
+        const amount = effectAmount(e, level, boost);
         if (e.type === 'clickBoost') click += amount;
         else if (e.type === 'groupBoost') group.set(e.target, (group.get(e.target) ?? 0) + amount);
         else if (e.type === 'stageBoost') stageBonus.set(stage.id, (stageBonus.get(stage.id) ?? 0) + amount);

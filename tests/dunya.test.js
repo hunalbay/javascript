@@ -41,7 +41,7 @@ describe('Dünya verisi', () => {
 
   it('6 birim; Küresel Patron üretmez ama bütün Dünya\'yı güçlendirir', () => {
     expect(dunya.units.map((u) => u.id)).toEqual(['diplomat', 'uydu', 'kargo', 'uzay', 'yapayzeka', 'patron']);
-    expect(dunya.units.at(-1)).toMatchObject({ baseIncome: 0, effects: [{ type: 'stageBoost', perLevel: 0.1 }] });
+    expect(dunya.units.at(-1)).toMatchObject({ baseIncome: 0, effects: [{ type: 'stageBoost', base: 1, perLevel: 0.25 }] });
   });
 
   it('fiyatlar ve eşikler sırayla artar; ilk birim Ülke\'nin en iyi üreticisinden çok kazandırır', () => {
@@ -98,7 +98,7 @@ describe('Dünya kuralları', () => {
     const before = incomePerSecond(s);
     s.units.kargo = 1;
     const k = dunya.units.find((u) => u.id === 'kargo');
-    expect(incomePerSecond(s) / (before * (1 + k.effects[0].perLevel) + k.baseIncome * S)).toBeCloseTo(1, 9);
+    expect(incomePerSecond(s) / (before * (1 + (k.effects[0].base ?? k.effects[0].perLevel)) + k.baseIncome * S)).toBeCloseTo(1, 9);
   });
 
   it('Küresel Patron yalnızca Dünya birimlerini güçlendirir', () => {
@@ -106,7 +106,7 @@ describe('Dünya kuralları', () => {
     Object.assign(s.units, { diplomat: 1, plaza: 1 });
     const before = incomePerSecond(s);
     s.units.patron = 1;
-    expect((incomePerSecond(s) - before) / (dunya.units[0].baseIncome * S * 0.1)).toBeCloseTo(1, 6);
+    expect((incomePerSecond(s) - before) / (dunya.units[0].baseIncome * S * 1)).toBeCloseTo(1, 6);
   });
 });
 

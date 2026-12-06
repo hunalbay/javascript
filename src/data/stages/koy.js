@@ -81,7 +81,7 @@ export const koy = {
       baseCost: 1000000,
       costGrowth: 1.6,
       baseIncome: 0,
-      effects: [{ type: 'stageBoost', perLevel: 0.1 }],
+      effects: [{ type: 'stageBoost', base: 1, perLevel: 0.25 }],
       unlock: { type: 'totalEarned', value: 500000 },
     },
   ],

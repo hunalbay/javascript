@@ -23,8 +23,8 @@ describe('destek birimleri: her 25 seviyede bonus büyür', () => {
       for (const unit of support) {
         const s = createInitialState(0);
         s.units[unit.id] = 50;
-        const perLevel = unit.effects[0].perLevel;
-        expect(computeModifiers(s).stageMultiplier(stage.id)).toBeCloseTo(1 + perLevel * 50 * 3);
+        const { base, perLevel } = unit.effects[0];
+        expect(computeModifiers(s).stageMultiplier(stage.id)).toBeCloseTo(1 + (base + perLevel * 49) * 3);
       }
     }
     const irgat = findUnit('irgat').unit;
@@ -39,7 +39,7 @@ describe('destek birimleri: her 25 seviyede bonus büyür', () => {
     const v = getUnitViews(game, 'koy').find((x) => x.id === 'aga');
     expect(v.support).toBe(true);
     expect(v.stars).toBe(1);
-    expect(v.effects[0].value).toBeCloseTo(0.1 * 30 * 2);
+    expect(v.effects[0].value).toBeCloseTo((1 + 0.25 * 29) * 2);
     expect(v.milestone).toMatchObject({ level: 50, multiplier: 3 });
   });
 });

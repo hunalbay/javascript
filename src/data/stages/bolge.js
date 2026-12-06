@@ -15,7 +15,7 @@ export const bolge = {
   scene: 'bolge',
   economy: {
     costGrowth: 1.2,
-    incomeMultiplier: 1.1,
+    incomeMultiplier: 0.92,
   },
   units: [
     {
@@ -78,7 +78,7 @@ export const bolge = {
       baseCost: 2.5e25,
       costGrowth: 1.6,
       baseIncome: 0,
-      effects: [{ type: 'stageBoost', perLevel: 0.1 }],
+      effects: [{ type: 'stageBoost', base: 1, perLevel: 0.25 }],
       unlock: { type: 'totalEarned', value: 2.5e26 },
     },
   ],
