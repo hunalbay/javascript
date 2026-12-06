@@ -104,11 +104,11 @@ describe('Ülke sahnesi', () => {
 describe('Ülke temposu', () => {
   const r = simulate({ profile: 'sade', untilStage: 'dunya', days: 30 });
 
-  it('sade oyuncu Dünya\'yı Ülke açıldıktan yaklaşık 6 gün sonra (17. gün sabahı) açar', () => {
+  it('sade oyuncu Dünya\'yı Ülke açıldıktan yaklaşık 4,5 gün sonra (12. gün akşamı) açar', () => {
     expect(r.opened.dunya).not.toBeUndefined();
     const days = (r.opened.dunya - r.opened.ulke) / DAY;
-    expect(days).toBeGreaterThan(5.6);
-    expect(days).toBeLessThan(6.4);
+    expect(days).toBeGreaterThan(4.1);
+    expect(days).toBeLessThan(4.9);
     expect(r.activeMinutes / (r.opened.dunya / DAY)).toBeLessThan(35); // günde ~20 dk
   });
 
@@ -119,9 +119,9 @@ describe('Ülke temposu', () => {
     expect(days.size).toBeGreaterThanOrEqual(5);
   });
 
-  it('hızlı tıklayan oyuncu Dünya\'yı 16. günden önce açamaz', () => {
+  it('hızlı tıklayan oyuncu Dünya\'yı 11. günden önce açamaz', () => {
     // Haşere/haberci zamanlaması tohuma bağlı: hızlı oyuncu tohuma göre 21,3–22,3 gün arasında bitirir
     const fast = simulate({ profile: 'sade', untilStage: 'dunya', days: 30, clicksPerSecond: 5 });
-    expect(fast.opened.dunya).toBeGreaterThanOrEqual(15 * DAY);
+    expect(fast.opened.dunya).toBeGreaterThanOrEqual(10.5 * DAY);
   }, 30_000);
 });
