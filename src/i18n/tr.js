@@ -323,7 +323,7 @@ export const tr = {
     respin: 'Yeniden çevir (reklam)',
     extend: '+{minutes} dk uzat (reklam)',
     ok: 'Tamam',
-    note: 'Süre dolmadan izlenen reklam çarkı çevirmez, yalnızca süre ekler (çarpan aynı kalır). Süre bitince yeni reklam çarkı yeniden çevirir. Her süre için {respins} kez yeniden çevirme hakkın var.',
+    note: 'Süre dolmadan izlenen reklam çarkı çevirmez, yalnızca süre ekler (çarpan aynı kalır). Süre bitince yeni reklam çarkı yeniden çevirir. Beğenmezsen reklam izleyip istediğin kadar yeniden çevirebilirsin.',
     gain: 'Saniyelik gelir: +{from} → +{to}',
   },
   daily: {

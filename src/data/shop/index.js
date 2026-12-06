@@ -76,15 +76,6 @@ export const SHOP = [
     prices: [30, 70, 120, 190, 300],
     effect: { type: 'incomeBonus', perLevel: 0.1 },
   },
-  {
-    id: 'cark-ustasi',
-    kind: 'permanent',
-    name: 'Çark Ustası',
-    desc: 'Bereket Çarkı\'nı her süre için bir kez daha yeniden çevirebilirsin. Kalıcı.',
-    icon: 'wheel',
-    prices: [60],
-    effect: { type: 'respins', perLevel: 1 },
-  },
 ];
 
 export const findShopItem = (id) => SHOP.find((i) => i.id === id);

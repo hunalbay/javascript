@@ -18,6 +18,8 @@ import { findAchievement } from '../data/achievements.js';
 // koruma değildir — sunucu olmadan yerel kayıt her zaman düzenlenebilir.
 
 const FORMAT = 'fabrika-tycoon';
+// Mağazadan kaldırılan ürünlerin iade edilecek elması
+const RETIRED_REFUNDS = Object.freeze({ 'cark-ustasi': 60 });
 
 // FNV-1a 32 bit: küçük ve hızlı bir bütünlük özeti
 export function checksum(text) {
@@ -110,6 +112,9 @@ export function sanitizeState(raw, now = Date.now(), config = CONFIG) {
       s.shop.ends[key] = Math.min(nonNegative(raw.shop?.ends?.[key]), now + item.effect.maxSeconds * 1000);
     }
   }
+  // Kaldırılan ürün: Çark Ustası (yeniden çevirme artık sınırsız). Alanlara elmasları bir kez iade edilir;
+  // ürün kayıttan düştüğü için iade tekrarlanmaz.
+  if (Math.floor(nonNegative(raw.shop?.levels?.['cark-ustasi'])) >= 1) s.gems += RETIRED_REFUNDS['cark-ustasi'];
 
   // 2x kazanç bitişi: en fazla izin verilen süre kadar ileride olabilir
   const maxEnd = now + config.adBoost.maxSeconds * 1000;

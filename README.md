@@ -65,7 +65,7 @@ tests/                  Vitest testleri
 | 15 | Ülke aşaması: 6 birim, sahne, 15 yükseltme, 14 görev, haşereler, olaylar; denge 9 gün | ✅ |
 | 16 | Üst barda satın alma miktarı düğmesi; dönüm noktası yıldızları | ✅ |
 | 17 | Köy atölye panelleri (hareketli birim sahneleri) | ✅ |
-| 18 | Bereket Çarkı, acil sipariş (haberci), Çark Ustası | ✅ |
+| 18 | Bereket Çarkı, acil sipariş (haberci), Çark Ustası (sonradan kaldırıldı) | ✅ |
 | 19 | Dünya aşaması (son): 6 birim, sahne, 15 yükseltme, 14 görev, haşereler, olaylar, final penceresi; denge 11 gün | ✅ |
 | 20 | Prestij (Yeniden Kuruluş): miras hisseleri, kalıcı gelir çarpanı | ✅ |
 | 21 | Bütün aşamalar için atölye panelleri (30 yeni panel) | ✅ |
@@ -87,6 +87,7 @@ tests/                  Vitest testleri
 | 37 | Tempo üç oyuncu tipine göre: sade 36 gün, her şeyi kullanan (reklam, böcek, elmas, usta) ~12 gün | ✅ |
 | 38 | Bulut kaydı: claude.ai bağlantısında ilerleme hesaba bağlı saklanır (telefonda sıfırlanma sorunu) | ✅ |
 | 39 | GitHub Pages yayını (`npm run pages` → `docs/`), ana ekrana eklenebilir uygulama simgesi | ✅ |
+| 40 | Çark ×4/×8/×12, reklamla sınırsız yeniden çevirme (Çark Ustası kaldırıldı, elmas iade); birim üretimleri ×2 — tempo bilerek dengelenmedi | ✅ |
 
 ## Yeni aşama eklemek
 
@@ -130,15 +131,15 @@ Tempo, özellikleri ne kadar kullandığına göre üç oyuncu tipiyle ölçül�
 
 | Oyuncu | Nasıl oynar | Oyun sonu |
 |---|---|---|
-| **Sade** (`sade`) | günde 20 dk (2 × 10 dk), reklam izlemez, böceklere dokunmaz, elmas harcamaz, sıfırlamaz | ~36. gün |
-| **Örnek** (`ref`) | günde 30 dk (3 × 10 dk), reklam izler (dönüşte ×3 → ×7 dahil), böcek, elmas, market | ~16. gün |
-| **Tam** (`tam`) | örnek oyuncu + ustaları ~4 katına çıkınca yeni ülkede başlar | ~12. gün |
+| **Sade** (`sade`) | günde 20 dk (2 × 10 dk), reklam izlemez, böceklere dokunmaz, elmas harcamaz, sıfırlamaz | ~23. gün |
+| **Örnek** (`ref`) | günde 30 dk (3 × 10 dk), reklam izler (dönüşte ×3 → ×7 dahil), böcek, elmas, market | ~6. gün |
+| **Tam** (`tam`) | örnek oyuncu + ustaları ~4 katına çıkınca yeni ülkede başlar | ~4,5. gün |
 
-Ana ayar `incomeScale` (1,3): sade oyuncunun 36 günü bununla tutar. Her şeyi kullanan oyuncunun 12 günün altına
-inmemesi için dönüş reklamı en fazla 10 dk'lık üretimi katlar (`offline.adMaxSeconds`) ve usta eğrisi buna göre seçildi.
-Sade oyuncunun aşama zamanları: İlçe 2., İl 5., Bölge 9,8., Ülke 16,8., Dünya 26,3. gün, son 37. gün.
-Aşağıdaki aşama tabloları önceki "örnek oyuncu" ölçümüdür; sade oyuncunun aşama zamanları bunlarla neredeyse aynıdır
-ve aşama testleri (`tests/ilce.test.js` …) artık sade oyuncuyla çalışır.
+**Güncel karar:** çark ×4/×8/×12 ve birim üretimleri ×2 (`incomeScale` 1,3 → 2,6) yapıldı; tempo bilerek yeniden
+dengelenmedi. Öncesinde sade 36, örnek 16, tam 12 gündü. Simülasyon yeniden çevirmeyi kullanmaz; ×12 gelene kadar
+çeviren oyuncu daha da hızlı biter.
+Sade oyuncunun aşama zamanları: İlçe 1., İl 3., Bölge 6., Ülke 11. (sabah), Dünya 17. (sabah), son 23. gün akşamı.
+Aşağıdaki ayrıntılı aşama tabloları eski ölçümdür; aşama testleri (`tests/ilce.test.js` …) güncel sade ölçümüyle çalışır.
 
 Köy için ölçülen (simülasyon, `npm run balance`):
 
@@ -394,7 +395,6 @@ Market, Daha Fazla sekmesinin en üstündedir; üstteki elmas göstergesine doku
 | Kâhya | 10 | 8 saat olaylar kendiliğinden çözülür (aktif olay hemen çözülür) |
 | Uzun Mesai | 40 | Çevrimdışı süre +2 saat (kalıcı) |
 | Bereket | 30 / 70 / 120 / 190 / 300 | Bütün gelir +%10 her seviye (kalıcı, 5 seviye) |
-| Çark Ustası | 60 | Bereket Çarkı'nda her süre için +1 yeniden çevirme (kalıcı) |
 
 "7 gün atla" gibi uzun zaman atlamaları bilerek yoktur: en büyüğü 4 saattir, 36 günlük tempo korunur.
 
@@ -436,11 +436,12 @@ Sunucu olmadığı için elmas uzaktan gönderilemez; bunun yerine **imzalı kod
 Gerçek reklam entegrasyonu yoktur. "Reklam İzle" düğmesi üzerinde **TEST** etiketi taşır ve basınca bunun bir
 simülasyon olduğunu açıkça söyleyen bir onay penceresi açılır.
 
-- **Çark:** Süre bitmişken reklam izlenince Bereket Çarkı döner: ×1,5, ×2 veya ×3 (8 eşit dilim, ortalama ×2,06).
+- **Çark:** Süre bitmişken reklam izlenince Bereket Çarkı döner: ×4, ×8 veya ×12 (8 eşit dilim, ortalama ×7,5).
   Çıkan çarpan 60 dakika boyunca bütün kazanca (otomatik gelir ve tıklama) uygulanır.
 - **Aktifken** düğme çarpanı ve kalan süreyi gösterir; basınca çark penceresi açılır:
   - **Süreyi uzat** (reklam): +60 dk, çarpan korunur; toplam en fazla 4 saat.
-  - **Yeniden çevir** (reklam): süre başına 1 kez (Çark Ustası ile 2); yeni sonuç eskisinin yerine geçer.
+  - **Yeniden çevir** (reklam): sınırsız: her reklamla yeniden çevrilir; yeni sonuç eskisinin yerine geçer (düşük de çıkabilir).
+    Eskiden marketteki Çark Ustası (60 elmas) bunu artırıyordu; ürün kaldırıldı, alanlara 60 elmas bir kez iade edilir.
 - **Acil sipariş:** Fabrika ekranındayken 6–10 dakikada bir sahneden bisikletli haberci geçer (24 sn kalır).
   Dokunup reklam izleyen 3 dakikalık taban üretimini peşin alır.
 
@@ -482,7 +483,7 @@ aranın ortasında biterse yalnızca kalan kısım çarpılır. Gerçek reklam S
   - **Reklamla katlama (TEST SİMÜLASYONU):** pencerede "Reklam izle: ×3"; reklam bitince "×3 kazandın!" penceresi
     "Bir reklam daha: ×7" önerir (toplam ×7) ya da "Yeter, topla". Katlanan kısım en fazla 10 dk'lık üretimdir
     (`offline.adMultipliers`, `offline.adMaxSeconds`); pencerede bu sınır yazılıdır.
-- Gelir ölçeği: bütün birim gelirleri `incomeScale` (1,3) ile çarpılır; sade oyuncu 36. gün bitirir.
+- Gelir ölçeği: bütün birim gelirleri `incomeScale` (2,6) ile çarpılır; sade oyuncu ~23. gün bitirir (tempo bilerek dengelenmedi).
   Aşama çarpanları (Köy 1,5 · İlçe 0,6 · İl 0,855 · Bölge 0,9 · Ülke 0,9 · Dünya 0,97) temponun aşama aşama tutması içindir.
 - Sekme açık ama arka plandayken geçen süre normal gelirle (%100) eklenir.
 

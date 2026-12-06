@@ -21,7 +21,7 @@ describe('görev, yükseltme ve reklam arayüzü', () => {
     document.body.innerHTML = '<div id="app"></div>';
     root = document.getElementById('app');
     t = 1_000_000;
-    wheelPick = 0; // çark ilk dilimde (×2) durur; testler değiştirebilir
+    wheelPick = 0; // çark ilk dilimde (×8) durur; testler değiştirebilir
     const game = createGame({ state: createInitialState(0), now: () => t, wheelRng: () => wheelPick });
     app = createApp(root, { game, autoStart: false, now: () => t });
   });
@@ -117,25 +117,25 @@ describe('görev, yükseltme ve reklam arayüzü', () => {
       expect(modal.textContent).toContain('Reklam simülasyonu');
       expect(modal.textContent).toContain('TEST SİMÜLASYONUDUR');
       expect(modal.textContent).toContain('Gerçek reklam gösterilmez');
-      expect(modal.textContent).toContain('×1,5–×3) 60 dakika boyunca bütün kazanca');
+      expect(modal.textContent).toContain('×4–×12) 60 dakika boyunca bütün kazanca');
       [...modal.querySelectorAll('button')].find((b) => b.textContent === 'Vazgeç').click();
       expect(app.game.boostRemainingSeconds()).toBe(0);
     });
 
-    it('onaylanınca 2x başlar; HUD ve tıklama iki kat, düğmede geri sayım', () => {
+    it('onaylanınca çark ×8 verir; HUD ve tıklama 8 kat, düğmede geri sayım', () => {
       app.game.state.units.irgat = 10; // 5/sn
       app.render();
       $('.ad-btn').click();
       press('Ödülü al');
       expect($('.modal .modal__title').textContent).toBe('Bereket Çarkı');
-      expect($('.modal .wheel__mult').textContent).toBe('×2');
+      expect($('.modal .wheel__mult').textContent).toBe('×8');
       press('Tamam');
       expect($('.ad-btn').classList.contains('is-active')).toBe(true);
-      expect($('.ad-btn__title').textContent).toBe('×2 AKTİF');
+      expect($('.ad-btn__title').textContent).toBe('×8 AKTİF');
       expect($('.ad-btn__sub').textContent).toBe('1:00:00');
-      expect($('.hud__rate').textContent).toBe(`+${FR_K(10 * K)} /sn`);
+      expect($('.hud__rate').textContent).toBe(`+${FR_K(40 * K)} /sn`);
       const secs = 1.5 * CONFIG_CYCLE.levelFactor ** 9; // 10. seviyede döngü kısalmış
-      expect($('[data-unit="irgat"] .unit__income').textContent).toBe(`+${FM_K(10 * K * secs)} / ${(Math.round(secs * 10) / 10).toLocaleString('tr-TR')} sn`);
+      expect($('[data-unit="irgat"] .unit__income').textContent).toBe(`+${FM_K(40 * K * secs)} / ${(Math.round(secs * 10) / 10).toLocaleString('tr-TR')} sn`);
 
       t += 25 * 60_000 + 7000;
       app.render();
@@ -147,62 +147,63 @@ describe('görev, yükseltme ve reklam arayüzü', () => {
       expect($('.hud__rate').textContent).toBe(`+${FR_K(5 * K)} /sn`);
     });
 
-    it('çark ×3 çıkarsa gelir üç katı; aktifken düğme çarkı açar, uzatma çarpanı korur', () => {
+    it('çark ×12 çıkarsa gelir 12 katı; aktifken düğme çarkı açar, uzatma çarpanı korur', () => {
       app.game.state.units.irgat = 10; // 5/sn
-      wheelPick = slice(2); // ×3
+      wheelPick = slice(2); // ×12
       app.render();
       $('.ad-btn').click();
       press('Ödülü al');
       press('Tamam');
-      expect($('.ad-btn__title').textContent).toBe('×3 AKTİF');
-      expect($('.hud__rate').textContent).toBe(`+${FR_K(15 * K)} /sn`);
+      expect($('.ad-btn__title').textContent).toBe('×12 AKTİF');
+      expect($('.hud__rate').textContent).toBe(`+${FR_K(60 * K)} /sn`);
 
       wheelPick = slice(1); // uzatma çarkı çevirmemeli
       $('.ad-btn').click();
       expect($('.modal .modal__title').textContent).toBe('Bereket Çarkı');
       press('+60 dk uzat (reklam)');
-      expect($('.modal').textContent).toContain('×3 korunur');
+      expect($('.modal').textContent).toContain('×12 korunur');
       press('Ödülü al');
       expect(app.game.boostRemainingSeconds()).toBe(7200);
-      expect(app.game.adMultiplier()).toBe(3);
+      expect(app.game.adMultiplier()).toBe(12);
     });
 
-    it('yeniden çevirme bir kez yapılır ve yeni sonuç eskisinin yerine geçer', () => {
+    it('reklam izledikçe sınırsız yeniden çevrilir; yeni sonuç eskisinin yerine geçer', () => {
       $('.ad-btn').click();
       press('Ödülü al');
-      expect(app.game.adMultiplier()).toBe(2);
-      wheelPick = slice(1); // ×1,5
+      expect(app.game.adMultiplier()).toBe(8);
+      wheelPick = slice(1); // ×4
       press('Yeniden çevir (reklam)');
       expect($('.modal').textContent).toContain('daha düşük de çıkabilir');
       press('Ödülü al');
-      expect(app.game.adMultiplier()).toBe(1.5);
+      expect(app.game.adMultiplier()).toBe(4);
       expect(app.game.boostRemainingSeconds()).toBe(3600);
+      // hak bitmez: düğme yine var, istediği kadar çevirebilir
       const labels = [...$('.modal').querySelectorAll('button')].map((b) => b.textContent);
-      expect(labels).not.toContain('Yeniden çevir (reklam)');
-      expect(app.game.respinAd().ok).toBe(false);
+      expect(labels).toContain('Yeniden çevir (reklam)');
+      wheelPick = slice(2);
+      for (let i = 0; i < 20; i++) expect(app.game.respinAd().ok).toBe(true);
+      expect(app.game.adMultiplier()).toBe(12);
     });
 
-    it('Çark Ustası (market) her süre için bir yeniden çevirme hakkı daha verir', () => {
-      app.game.state.gems = 100;
-      expect(app.game.buyShopItem('cark-ustasi').ok).toBe(true);
-      app.game.watchAd();
-      expect(app.game.respinLimit()).toBe(2);
-      expect(app.game.respinAd().ok).toBe(true);
-      expect(app.game.respinAd().ok).toBe(true);
-      expect(app.game.respinAd().ok).toBe(false);
-      // Süre bitip yeni çark dönünce haklar yenilenir
-      t += 3601 * 1000;
-      app.game.watchAd();
-      expect(app.game.canRespin()).toBe(true);
+    it('Çark Ustası marketten kalktı; alanlara 60 elmas bir kez iade edilir', async () => {
+      const { sanitizeState } = await import('../src/systems/save.js');
+      expect(app.game.buyShopItem('cark-ustasi').ok).toBe(false);
+      const raw = JSON.parse(JSON.stringify(app.game.state));
+      raw.gems = 5;
+      raw.shop.levels['cark-ustasi'] = 1;
+      const s = sanitizeState(raw, t);
+      expect(s.gems).toBe(65);
+      expect(s.shop.levels['cark-ustasi']).toBeUndefined();
+      expect(sanitizeState(JSON.parse(JSON.stringify(s)), t).gems).toBe(65);
     });
 
     it('çark sonucu kayda yazılır ve geri yüklenir', async () => {
       const { sanitizeState } = await import('../src/systems/save.js');
       wheelPick = slice(2);
       app.game.watchAd();
-      expect(app.game.state.boosts).toMatchObject({ adMult: 3, wheelIndex: 2, respinsUsed: 0 });
+      expect(app.game.state.boosts).toMatchObject({ adMult: 12, wheelIndex: 2, respinsUsed: 0 });
       const s = sanitizeState(JSON.parse(JSON.stringify(app.game.state)), t);
-      expect(s.boosts).toMatchObject({ adMult: 3, wheelIndex: 2, respinsUsed: 0 });
+      expect(s.boosts).toMatchObject({ adMult: 12, wheelIndex: 2, respinsUsed: 0 });
       // Çarkta olmayan bir çarpan kabul edilmez
       const bad = sanitizeState({ ...JSON.parse(JSON.stringify(app.game.state)), boosts: { adEndsAt: t + 1000, adMult: 50, wheelIndex: 99 } }, t);
       expect(bad.boosts.adMult).toBeUndefined();
