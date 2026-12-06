@@ -7,10 +7,12 @@ import { tr } from '../../i18n/tr.js';
 export function createHud({ onGems = () => {}, onStats = () => {}, buyMode = null } = {}) {
   const moneyValue = h('span', { class: 'hud__value', text: '0' });
   const perSecValue = h('span', { class: 'hud__rate', text: `+0 ${tr.hud.perSecond}` });
+  // Reklam çarkı / iksir aktifken gelirin yanında çarpan rozeti (etki görünsün)
+  const boostBadge = h('span', { class: 'hud__boost', hidden: true });
 
   const money = h('div', { class: 'hud__pill hud__pill--money', role: 'group', 'aria-label': tr.hud.money }, [
     h('span', { class: 'hud__icon', html: icons.coin }),
-    h('div', { class: 'hud__stack' }, [moneyValue, perSecValue]),
+    h('div', { class: 'hud__stack' }, [moneyValue, h('span', { class: 'hud__rate-row' }, [perSecValue, boostBadge])]),
   ]);
 
   const gemsValue = h('span', { class: 'hud__value', text: '0' });
@@ -35,10 +37,14 @@ export function createHud({ onGems = () => {}, onStats = () => {}, buyMode = nul
 
   return {
     el,
-    update({ money: m, perSecond, gems: g } = {}) {
+    update({ money: m, perSecond, gems: g, boost } = {}) {
       if (m != null && moneyValue.textContent !== m) moneyValue.textContent = m;
       if (g != null && gemsValue.textContent !== g) gemsValue.textContent = g;
       if (perSecond != null) perSecValue.textContent = `+${perSecond} ${tr.hud.perSecond}`;
+      if (boost !== undefined) {
+        boostBadge.hidden = !boost;
+        if (boost && boostBadge.textContent !== boost) boostBadge.textContent = boost;
+      }
     },
   };
 }

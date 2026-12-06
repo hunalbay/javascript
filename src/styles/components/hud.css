@@ -68,6 +68,29 @@
   text-overflow: ellipsis;
 }
 
+.hud__rate-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.hud__boost {
+  flex: none;
+  padding: 0 5px;
+  font-size: 11px;
+  font-weight: 900;
+  line-height: 16px;
+  color: #2b1d0e;
+  background: var(--c-gold);
+  border: 1.5px solid var(--c-outline);
+  border-radius: 999px;
+}
+
+.hud__boost[hidden] {
+  display: none;
+}
+
 .hud__rate {
   font-size: var(--fs-xs);
   font-weight: 700;
