@@ -100,3 +100,63 @@ describe('yönetici ayar paneli', () => {
     expect(game.state.admin.tuning).toEqual({});
   });
 });
+
+describe('postacı ödülü (yönetici)', () => {
+  let root;
+  beforeEach(() => {
+    root = document.createElement('div');
+    document.body.replaceChildren(root);
+  });
+
+  it('varsayılan config; yönetici süreyi değiştirir, ödül buna göre hesaplanır', () => {
+    const s = admin();
+    s.units.irgat = 10;
+    const game = createGame({ state: s, now: () => T });
+    expect(game.offerSeconds()).toBe(CONFIG.offer.rewardSeconds);
+    const base = game.offerReward();
+    expect(game.setOfferSeconds(30 * 60)).toEqual({ ok: true, seconds: 1800 });
+    expect(game.offerReward()).toBeCloseTo((base / CONFIG.offer.rewardSeconds) * 1800);
+    expect(game.setOfferSeconds(10).seconds).toBe(TUNING_LIMITS.offerSeconds.min);
+    expect(game.setOfferSeconds(1e9).seconds).toBe(TUNING_LIMITS.offerSeconds.max);
+    game.resetPestTuning(); // haşere ayarı sıfırlanınca postacı ayarı kalır
+    expect(game.offerSeconds()).toBe(TUNING_LIMITS.offerSeconds.max);
+    game.setOfferSeconds(null);
+    expect(game.offerSeconds()).toBe(CONFIG.offer.rewardSeconds);
+    const plain = createGame({ state: createInitialState(T), now: () => T });
+    expect(plain.setOfferSeconds(600).ok).toBe(false);
+  });
+
+  it('postacıyı şimdi çağır; kayıt temizliği sınırlar', () => {
+    const game = createGame({ state: admin(), now: () => T });
+    expect(game.summonOffer().ok).toBe(true);
+    game.updateOffer(0.1);
+    expect(game.offer).not.toBeNull();
+    expect(game.summonOffer()).toEqual({ ok: false, reason: 'busy' });
+    const s = admin();
+    s.admin.tuning = { offerSeconds: 99999999 };
+    expect(sanitizeState(s, T).admin.tuning.offerSeconds).toBe(TUNING_LIMITS.offerSeconds.max);
+  });
+
+  it('panel: seçenekler, elle dakika ve reklam penceresindeki süre', () => {
+    const s = admin();
+    s.units.irgat = 10;
+    const game = createGame({ state: s, now: () => T });
+    const app = createApp(root, { game, autoStart: false, now: () => T });
+    const panel = root.querySelector('.admin-offer');
+    expect(panel.hidden).toBe(false);
+    expect(panel.textContent).toContain('Varsayılan (3 dk)');
+    panel.querySelector('[data-offer="3600"]').click();
+    expect(game.offerSeconds()).toBe(3600);
+    expect(panel.textContent).toContain('Şu anki ödül: 1 saat üretim peşin');
+    expect(panel.querySelector('[data-offer="3600"]').classList.contains('is-active')).toBe(true);
+    panel.querySelector('.admin-offer__input').value = '45';
+    [...panel.querySelectorAll('button')].find((b) => b.textContent === 'Uygula').click();
+    expect(game.offerSeconds()).toBe(45 * 60);
+    // Postacıya dokunulunca reklam penceresi yeni süreyi yazar
+    game.summonOffer();
+    game.updateOffer(0.1);
+    app.render();
+    root.querySelector('.courier').click();
+    expect(root.textContent).toContain('45 dakikalık üretimin peşin ödenir');
+  });
+});

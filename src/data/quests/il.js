@@ -4,7 +4,7 @@ export const ilQuests = [
   { id: 'il-isci10', title: 'Vardiya başladı', goal: { type: 'unitLevel', unit: 'isci', value: 10 }, reward: { money: 1e14 } },
   { id: 'il-tekstil', title: 'İlk top kumaş', goal: { type: 'unitLevel', unit: 'tekstil', value: 1 }, reward: { money: 5e14, gems: 3 } },
   { id: 'il-50kt', title: 'Elli katrilyon', goal: { type: 'totalEarned', value: 5e16 }, reward: { money: 5e15 } },
-  { id: 'il-tik', title: 'Mesai saati', goal: { type: 'clicks', value: 30000 }, reward: { money: 1e16, gems: 3 } },
+  { id: 'il-tik', title: 'Mesai saati', goal: { type: 'clicks', value: 2500 }, reward: { money: 1e15, gems: 3 } },
   { id: 'il-konserve', title: 'Kutu kutu', goal: { type: 'unitLevel', unit: 'konserve', value: 1 }, reward: { money: 1e16, gems: 3 } },
   { id: 'il-kn', title: 'İlk kentilyon', goal: { type: 'totalEarned', value: 1e18 }, reward: { money: 1e17, gems: 5 } },
   { id: 'il-ips', title: 'Bacalar tütüyor', goal: { type: 'incomePerSecond', value: 1e15 }, reward: { money: 5e17, gems: 3 } },

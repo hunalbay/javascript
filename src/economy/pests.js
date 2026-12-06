@@ -40,7 +40,17 @@ export const TUNING_LIMITS = Object.freeze({
   gold: Object.freeze({ min: 0, max: 20, step: 0.1 }),
   gemChance: Object.freeze({ min: 0, max: 5, step: 0.05 }),
   frequency: Object.freeze({ min: 0.25, max: 4, step: 0.05 }),
+  offerSeconds: Object.freeze({ min: 60, max: 4 * 3600, step: 60 }), // postacı (acil sipariş) ödülü, saniye
 });
+
+// Yönetici panelindeki postacı ödülü seçenekleri (saniye)
+export const OFFER_PRESETS = Object.freeze([5 * 60, 15 * 60, 30 * 60, 60 * 60, 2 * 3600]);
+
+/** Postacı ödülünün süresi (sn): yönetici ayarı varsa o, yoksa config. */
+export function offerSeconds(state, config) {
+  const t = state?.admin?.infiniteGems ? state.admin.tuning?.offerSeconds : undefined;
+  return t ?? config.offer.rewardSeconds;
+}
 
 /**
  * Geçerli haşere ayarları: config varsayılanları × yönetici ayarları (yalnızca yönetici modunda).

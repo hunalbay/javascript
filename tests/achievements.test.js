@@ -94,7 +94,7 @@ describe('başarım arayüzü', () => {
     const game = fresh();
     game.state.stats.clicks = 20000;
     createApp(root, { game, autoStart: false, now: () => 0 });
-    expect(root.textContent).toContain('3 başarım kazanıldı');
-    expect(game.state.achievements).toHaveLength(3);
+    expect(root.textContent).toContain('4 başarım kazanıldı');
+    expect(game.state.achievements).toHaveLength(4);
   });
 });

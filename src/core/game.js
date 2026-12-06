@@ -33,7 +33,7 @@ import {
   baitFactor,
   stewardActive,
 } from '../economy/shop.js';
-import { pickPestType, nextSpawnDelay, pestReward, pestGroupCount, pestIncomeMultiplier, pestTuning, TUNING_LIMITS } from '../economy/pests.js';
+import { pickPestType, nextSpawnDelay, pestReward, pestGroupCount, pestIncomeMultiplier, pestTuning, TUNING_LIMITS, offerSeconds } from '../economy/pests.js';
 
 const isPositiveNumber = (n) => typeof n === 'number' && Number.isFinite(n) && n > 0;
 
@@ -389,8 +389,18 @@ export function createGame({
     get offer() {
       return offer ? { ...offer } : null;
     },
-    /** Teklifin şu anki ödülü: rewardSeconds saniyelik taban gelir. */
-    offerReward: () => baseIps() * config.offer.rewardSeconds,
+    /** Postacı ödülünün süresi (sn); yönetici değiştirebilir. */
+    offerSeconds: () => offerSeconds(state, config),
+    /** Teklifin şu anki ödülü: offerSeconds saniyelik taban gelir. */
+    offerReward: () => baseIps() * offerSeconds(state, config),
+
+    /** Yönetici: postacıyı hemen çağırır (deneme için). */
+    summonOffer() {
+      if (!state.admin.infiniteGems) return { ok: false, reason: 'admin' };
+      if (offer || pendingOffer) return { ok: false, reason: 'busy' };
+      offerIn = 0;
+      return { ok: true };
+    },
 
     /** Haberciyi yaşlandırır, süresi dolanı gönderir, gerekirse yenisini çıkarır (active=false: çıkmaz). */
     updateOffer(dtSeconds, { active = true } = {}) {
@@ -498,8 +508,23 @@ export function createGame({
     },
 
     resetPestTuning() {
-      state.admin.tuning = {};
-      return { ok: true };
+      const { offerSeconds: keep, ...rest } = state.admin.tuning ?? {};
+      state.admin.tuning = keep == null ? {} : { offerSeconds: keep }; // postacı ayarı ayrı sıfırlanır
+      return { ok: true, cleared: Object.keys(rest) };
+    },
+
+    /** Yönetici: postacı ödülünü ayarlar (saniye) veya null ile varsayılana döner. */
+    setOfferSeconds(seconds) {
+      if (!state.admin.infiniteGems) return { ok: false, reason: 'admin' };
+      const tuning = { ...(state.admin.tuning ?? {}) };
+      if (seconds == null) delete tuning.offerSeconds;
+      else {
+        const lim = TUNING_LIMITS.offerSeconds;
+        if (typeof seconds !== 'number' || !Number.isFinite(seconds)) return { ok: false, reason: 'invalid' };
+        tuning.offerSeconds = Math.round(Math.min(lim.max, Math.max(lim.min, seconds)));
+      }
+      state.admin.tuning = tuning;
+      return { ok: true, seconds: offerSeconds(state, config) };
     },
 
     // ——— Olaylar ———
