@@ -358,3 +358,78 @@
   color: var(--c-gold);
   text-align: center;
 }
+
+/* Günlük ödül penceresi: 7 günlük takvim (4 + 3 düzen; 7. gün geniş) */
+.daily__grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin: var(--space-3) 0;
+}
+
+.daily__cell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: var(--space-2) 2px;
+  border: 2px solid var(--c-outline);
+  border-radius: var(--radius-md);
+  background: var(--c-bg-deep);
+  font-size: var(--fs-xs);
+  text-align: center;
+}
+
+.daily__cell:last-child {
+  grid-column: span 2;
+}
+
+.daily__cell.is-today {
+  border-color: var(--c-gold);
+  background: var(--c-panel-2);
+  box-shadow: 0 0 0 2px var(--c-gold) inset;
+}
+
+.daily__cell.is-done {
+  opacity: 0.55;
+}
+
+.daily__day {
+  color: var(--c-text-dim);
+  font-weight: 700;
+}
+
+.daily__gain {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--c-text);
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.daily__icon {
+  display: inline-flex;
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+
+.daily__icon svg,
+.daily__check svg {
+  width: 100%;
+  height: 100%;
+}
+
+.daily__check {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 14px;
+  height: 14px;
+}
+
+.daily__streak {
+  text-align: center;
+}

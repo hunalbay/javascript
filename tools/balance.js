@@ -116,6 +116,8 @@ export function simulate({ profile = 'ref', days = 10, clicksPerSecond, seed = 1
       if (activeSeconds > 0) grantOffline(start);
       now = start;
       for (let a = 0; a < p.ads; a++) game.watchAd();
+      game.claimDaily(); // günün ilk oturumunda alınır, sonrakilerde etkisiz
+      game.checkAchievements();
       spendGems();
       for (let sec = 0; sec < minutes * 60; sec++) {
         now = start + sec * 1000;
@@ -129,6 +131,7 @@ export function simulate({ profile = 'ref', days = 10, clicksPerSecond, seed = 1
         if (inc && !inc.autoResolved) while (state.incidents.active) game.tapIncident();
         for (const q of game.activeQuests()) if (q.complete) game.claimQuest(q.quest.id);
         if (sec % 5 === 0) {
+          game.checkAchievements();
           buyGreedy();
           spendGems();
         }

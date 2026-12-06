@@ -72,6 +72,21 @@ export const CONFIG = Object.freeze({
     taps: Object.freeze([10, 15]), // çözmek için gereken dokunuş (en az, en çok)
     retrySeconds: 60, // uygun birim yoksa tekrar deneme aralığı
   }),
+  // Günlük giriş ödülü: her takvim gününde bir kez alınır. Art arda günlerde sıradaki ödül gelir;
+  // bir gün atlanırsa seri baştan başlar (resetOnMiss). incomeSeconds: o kadar saniyelik taban gelir.
+  daily: Object.freeze({
+    rewards: Object.freeze([
+      Object.freeze({ gems: 1 }),
+      Object.freeze({ incomeSeconds: 5 * 60 }),
+      Object.freeze({ gems: 2 }),
+      Object.freeze({ incomeSeconds: 10 * 60 }),
+      Object.freeze({ gems: 2 }),
+      Object.freeze({ incomeSeconds: 15 * 60 }),
+      Object.freeze({ gems: 4, incomeSeconds: 30 * 60 }),
+    ]),
+    resetOnMiss: true,
+    minMoney: 100, // gelir henüz yokken para ödülünün alt sınırı
+  }),
   // Prestij (Yeniden Kuruluş): oyun bir kez bitince (Küresel Patron) açılır. Fabrika sıfırlanır,
   // karşılığında kalıcı gelir çarpanı veren miras hissesi kazanılır. İlk oyunun temposunu etkilemez.
   prestige: Object.freeze({

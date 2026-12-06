@@ -6,6 +6,7 @@ import { formatMoney } from '../../economy/numbers.js';
 import { questTotals } from '../../economy/quests.js';
 import { conditionText, progressText } from '../conditionText.js';
 import { screenHeader } from './index.js';
+import { createAchievementsPanel } from '../components/achievementsPanel.js';
 
 const setText = (n, t) => n.textContent !== t && (n.textContent = t);
 
@@ -63,6 +64,7 @@ export function createQuestsScreen({ game, onClaim }) {
     (allDoneText = h('p', { class: 'empty-state__text', text: t.allDone })),
   ]);
   const repeatHint = h('p', { class: 'screen__subtitle quests__repeat-hint', text: t.repeatHint, hidden: true });
+  const achievements = createAchievementsPanel({ game });
   let rows = new Map();
   let key = '';
 
@@ -83,8 +85,9 @@ export function createQuestsScreen({ game, onClaim }) {
     repeatHint.hidden = !repeats;
     const { claimed, total } = questTotals(game.state);
     setText(summary, fill(t.progress, { done: claimed, total }));
+    achievements.update();
   }
 
   update();
-  return { nodes: [screenHeader(t.title, t.subtitle), summary, repeatHint, list, allDone], update };
+  return { nodes: [screenHeader(t.title, t.subtitle), summary, repeatHint, list, allDone, achievements.el], update, achievements };
 }

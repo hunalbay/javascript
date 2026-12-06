@@ -73,7 +73,7 @@ export const SHOP = [
     name: 'Bereket',
     desc: 'Bütün gelir kalıcı olarak +%10. Her seviye ayrıca eklenir.',
     icon: 'harvest',
-    prices: [30, 50, 80, 130, 200],
+    prices: [30, 70, 120, 190, 300],
     effect: { type: 'incomeBonus', perLevel: 0.1 },
   },
   {

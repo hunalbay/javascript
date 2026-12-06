@@ -29,6 +29,7 @@ import { findUpgrade } from '../data/upgrades/index.js';
 import { createToaster } from './components/toast.js';
 import { showStatsDialog } from './components/statsDialog.js';
 import { showFinaleDialog } from './components/finaleDialog.js';
+import { showDailyDialog } from './components/dailyDialog.js';
 
 /**
  * Arayüzü kök elemana bağlar, oyun döngüsünü ve otomatik kaydı başlatır.
@@ -207,9 +208,29 @@ export function createApp(
     return result;
   };
 
+  // ——— Günlük giriş ödülü ———
+  function openDaily(onClose) {
+    showDailyDialog(root, {
+      game,
+      onClose,
+      onClaim: () => {
+        const r = game.claimDaily();
+        if (!r.ok) return r;
+        const parts = [];
+        if (r.gems > 0) parts.push(`+${r.gems} ${tr.daily.gemsWord}`);
+        if (r.money > 0) parts.push(`+${formatMoney(r.money)}`);
+        toaster.show({ icon: 'gift', title: tr.daily.toast, text: parts.join(' · '), variant: 'gold' });
+        saveNow();
+        loop.renderNow();
+        return r;
+      },
+    });
+  }
+
   const more = createMoreScreen({
     game,
     now,
+    openDaily: () => openDaily(),
     saveNow,
     lastSavedAt: () => lastSavedAt,
     modalHost: root,
@@ -301,6 +322,17 @@ export function createApp(
     for (const stage of newStages) {
       toaster.show({ icon: 'prestige', title: tr.toasts.stageUnlocked, text: stage.name, variant: 'gold' });
     }
+    // Başarımlar: açılışta birden fazla birikmişse tek özet bildirimi, sonra her biri ayrı
+    const earned = game.checkAchievements();
+    if (earned.length > 1 && !seen) {
+      const gems = earned.reduce((n, a) => n + a.reward.gems, 0);
+      toaster.show({ icon: 'prestige', title: fill(tr.achievements.toastMany, { n: earned.length }), text: fill(tr.achievements.toastManyText, { gems }), variant: 'gold' });
+    } else {
+      for (const a of earned) {
+        toaster.show({ icon: a.icon, title: tr.achievements.toast, text: fill(tr.achievements.toastText, { title: a.title, gems: a.reward.gems }), variant: 'gold' });
+      }
+    }
+    if (earned.length) saveNow();
     seen = { quests: completeQuests, units: unlockedUnits };
   }
 
@@ -318,6 +350,7 @@ export function createApp(
     nav.setBadge('quests', game.activeQuests().filter((q) => q.complete).length);
     nav.setBadge('upgrades', affordableUpgradeCount(state));
     nav.setBadge('factory', state.incidents.active ? '!' : 0);
+    nav.setBadge('more', game.dailyStatus().available ? '!' : 0);
   }
 
   // Haşereler yalnızca sahne görünürken çıkar (Fabrika sekmesi, oynanabilir aşama, sekme açık)
@@ -363,18 +396,18 @@ export function createApp(
     }
   }
 
-  // Açılış bildirimleri: kayıt sorunu, ardından çevrimdışı kazanç
+  // Açılış bildirimleri sırayla: kayıt sorunu → çevrimdışı kazanç → günlük ödül
+  const steps = [];
   if (load?.error) {
     const text = load.source === 'backup' ? tr.load.recoveredFromBackup : tr.load.failed;
-    openModal(root, {
-      title: tr.screens.more.saveSection,
-      body: [h('p', { class: 'modal__text', text })],
-      actions: [{ label: tr.dialog.close }],
-      onClose: () => offline?.notify && showOfflineModal(root, offline, game.config),
-    });
-  } else if (offline?.notify) {
-    showOfflineModal(root, offline, game.config);
+    steps.push((next) =>
+      openModal(root, { title: tr.screens.more.saveSection, body: [h('p', { class: 'modal__text', text })], actions: [{ label: tr.dialog.close }], onClose: next }),
+    );
   }
+  if (offline?.notify) steps.push((next) => showOfflineModal(root, offline, game.config, next));
+  if (autoStart && game.dailyStatus().available) steps.push((next) => openDaily(next));
+  const runSteps = (i = 0) => steps[i]?.(() => runSteps(i + 1));
+  runSteps();
 
   return { navigation, game, loop, hud, host, nav, factory, quests, upgrades, more, toaster, render, saveNow, autosave };
 }
