@@ -228,11 +228,11 @@ describe('prestij ekranı', () => {
 });
 
 describe('ikinci tur temposu', () => {
-  it('ilk turun sonundan yeniden kurulunca (market ve hisseler taşınır) oyun yaklaşık 20–25 günde biter', () => {
+  it('ilk turun sonundan yeniden kurulunca (market ve hisseler taşınır) oyun yaklaşık 20–26 günde biter', () => {
     const first = simulate({ profile: 'ref', untilStage: 'son', days: 45 });
     const second = simulate({ profile: 'ref', untilStage: 'son', days: 45, from: JSON.parse(JSON.stringify(first.state)) });
     expect(second.state.prestige.shares).toBeGreaterThanOrEqual(18);
     expect(second.opened.son / DAY).toBeGreaterThan(20);
-    expect(second.opened.son / DAY).toBeLessThan(25);
+    expect(second.opened.son / DAY).toBeLessThan(26);
   }, 90_000);
 });

@@ -13,10 +13,12 @@ export function baseCycleSeconds(unit, stage, config = CONFIG) {
   return list[Math.min(Math.max(index, 0), list.length - 1)];
 }
 
-/** Seviyeye göre döngü: { seconds, fast }. fast: tam hız (para sürekli akar). */
+/** Seviyeye göre döngü: her seviye biraz, her yıldız çok kısaltır. { seconds, fast } — fast: tam hız. */
 export function unitCycle(unit, stage, level, config = CONFIG) {
-  const { starFactor, minSeconds } = config.cycle;
-  const raw = baseCycleSeconds(unit, stage, config) * starFactor ** milestonesReached(level, config.milestones);
+  const { starFactor, levelFactor = 1, minSeconds } = config.cycle;
+  const steps = Math.max(0, (level ?? 1) - 1);
+  const raw =
+    baseCycleSeconds(unit, stage, config) * levelFactor ** steps * starFactor ** milestonesReached(level, config.milestones);
   return raw <= minSeconds ? { seconds: minSeconds, fast: true } : { seconds: raw, fast: false };
 }
 

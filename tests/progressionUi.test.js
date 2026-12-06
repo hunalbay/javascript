@@ -1,3 +1,5 @@
+import { CONFIG as CONFIG_CYCLE_ROOT } from '../src/data/config.js';
+const CONFIG_CYCLE = CONFIG_CYCLE_ROOT.cycle;
 import { QUESTS } from '../src/data/quests/index.js';
 import { describe, it, expect, beforeEach } from 'vitest';
 import { createApp } from '../src/ui/app.js';
@@ -132,7 +134,8 @@ describe('görev, yükseltme ve reklam arayüzü', () => {
       expect($('.ad-btn__title').textContent).toBe('×2 AKTİF');
       expect($('.ad-btn__sub').textContent).toBe('1:00:00');
       expect($('.hud__rate').textContent).toBe(`+${FR_K(10 * K)} /sn`);
-      expect($('[data-unit="irgat"] .unit__income').textContent).toBe(`+${FM_K(15 * K)} / 1,5 sn`);
+      const secs = 1.5 * CONFIG_CYCLE.levelFactor ** 9; // 10. seviyede döngü kısalmış
+      expect($('[data-unit="irgat"] .unit__income').textContent).toBe(`+${FM_K(10 * K * secs)} / ${(Math.round(secs * 10) / 10).toLocaleString('tr-TR')} sn`);
 
       t += 25 * 60_000 + 7000;
       app.render();

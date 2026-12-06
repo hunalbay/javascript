@@ -77,6 +77,7 @@ tests/                  Vitest testleri
 | 27 | Yönetici: postacı ödülü süresi (5 dk–2 saat, elle dakika, şimdi çağır); tıklama görevleri kısaltıldı | ✅ |
 | 28 | Çevrimdışı üretim hiç durmaz (2 sa tam, sonra %50, haşere/karışıklık, alt sınır %25), esprili karşılama; tek dosyalık yönetici sayfası; açık anahtar eklendi | ✅ |
 | 29 | Herkese açık hediye kodları: kod adı, geçerlilik süresi; her kayıtta bir kez | ✅ |
+| 30 | Döngü süresi her seviyede kısalır; tam hıza 50–200. seviyede ulaşılır | ✅ |
 
 ## Yeni aşama eklemek
 
@@ -331,9 +332,10 @@ döngünün ilerlemesidir; dolunca para düşer, çubuk kısaca parlar ve başa 
 "+ödeme / süre" biçimindedir (ör. `+9 / 1,5 sn`).
 
 - **Taban süre:** aşamadaki gelirli birim sırasına göre 1,5 / 3 / 6 / 10 / 16 sn (birim verisinde `cycleSeconds` ile değiştirilebilir).
-- **Kısalma:** her yıldızda (dönüm noktası) süre ×0,75. Yıldız geliri de ×2 yaptığı için döngü başına ödeme de büyür.
+- **Kısalma:** her seviye süreyi %1,5 kısaltır (`levelFactor` 0,985); her yıldızda (dönüm noktası) ayrıca ×0,75.
+  Geliştirdikçe hem süre kısalır hem gelir artar.
 - **Tam hız:** süre 0,5 sn'ye inince para sürekli akar, çubuk dolu kalır ve üstünde çapraz sarı çizgiler akar
-  (ilk birimler ~150. seviyede, son birimler çok daha geç).
+  (ilk birim ~50., ikinci ~100., beşinci birim ~200. seviyede).
 - **Denge değişmez:** ödeme = saniyelik gelir × döngü süresi, yani ortalama gelir aynıdır. Reklam/iksir ve haşere
   çarpanları parayı etkiler, hızı değil. Olayla duran birimin döngüsü bekler, çubuğu soluklaşır.
 - Döngü ilerlemesi kaydedilmez (yeniden açılışta çubuk baştan başlar; aradaki süre çevrimdışı kazançtır).
