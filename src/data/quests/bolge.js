@@ -4,7 +4,7 @@ export const bolgeQuests = [
   { id: 'b-muhendis10', title: 'Proje ofisi', goal: { type: 'unitLevel', unit: 'muhendis', value: 10 }, reward: { money: 1e19 } },
   { id: 'b-celik', title: 'İlk döküm', goal: { type: 'unitLevel', unit: 'celik', value: 1 }, reward: { money: 5e19, gems: 3 } },
   { id: 'b-50sk', title: 'Elli sekstilyon', goal: { type: 'totalEarned', value: 5e22 }, reward: { money: 5e21 } },
-  { id: 'b-tik', title: 'Mesai bitmez', goal: { type: 'clicks', value: 60000 }, reward: { money: 1e22, gems: 3 } },
+  { id: 'b-tik', title: 'Mesai bitmez', goal: { type: 'clicks', value: 4000 }, reward: { money: 1e21, gems: 3 } },
   { id: 'b-otomobil', title: 'Banttan ilk araba', goal: { type: 'unitLevel', unit: 'otomobil', value: 1 }, reward: { money: 5e21, gems: 3 } },
   { id: 'b-sp', title: 'İlk septilyon', goal: { type: 'totalEarned', value: 1e24 }, reward: { money: 1e23, gems: 5 } },
   { id: 'b-ips', title: 'Sanayi devi', goal: { type: 'incomePerSecond', value: 1e20 }, reward: { money: 5e23, gems: 3 } },

@@ -129,7 +129,7 @@ export function createApp(
           saveNow();
           loop.renderNow();
         },
-        { mode: 'offer', amount: formatMoney(r.amount), onCancel: () => game.cancelOffer() },
+        { mode: 'offer', amount: formatMoney(r.amount), offerMinutes: game.offerSeconds() / 60, onCancel: () => game.cancelOffer() },
       );
     },
   });

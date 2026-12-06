@@ -74,6 +74,7 @@ tests/                  Vitest testleri
 | 24 | Üretim döngüleri: birimler parayı döngü sonunda öder, sarı döngü çubuğu, tam hızda çizgili çubuk | ✅ |
 | 25 | Haşereler daha sık; elmas olasılıklı ve daha nadir; her haşere altın verir; yönetici ayarları (altın, elmas şansı, sıklık) | ✅ |
 | 26 | Destek birimleri (doğrudan üretmeyen) her 25 seviyede büyür: ×2, ×3, ×4… | ✅ |
+| 27 | Yönetici: postacı ödülü süresi (5 dk–2 saat, elle dakika, şimdi çağır); tıklama görevleri kısaltıldı | ✅ |
 
 ## Yeni aşama eklemek
 
@@ -268,6 +269,14 @@ kaydırıcıları; o aşamadaki gerçek olasılıklar altta yazar. Değerler var
 kaydına yazılır (`admin.tuning`). Sunucu olmadığı için bütün oyuncuların varsayılanı `config.js`'ten değişir.
 
 Denge: daha sık haşere toplam altını artırdığı için altın çarpanı 0,6 seçildi; örnek oyuncu yine 36. gün.
+
+**Postacı ödülü (yönetici):** Aynı yerde "Yönetici ayarları: postacı" kartı: acil sipariş reklamının kaç dakikalık
+üretim vereceği (varsayılan 3 dk; hazır 5 dk / 15 dk / 30 dk / 1 saat / 2 saat; elle 1–240 dakika) ve deneme için
+"Postacıyı şimdi çağır". Kayıtta `admin.tuning.offerSeconds`; haşere ayarlarını sıfırlamak bunu silmez.
+
+**Tıklama görevleri:** Toplam tıklama hedefleri kısaltıldı (İlçe 10.000 → 1.000, İl 30.000 → 2.500,
+Bölge 60.000 → 4.000, Ülke 100.000 → 6.000, Dünya 150.000 → 8.000). Erken gelen ödüller tempoyu bozmasın diye bu
+görevlerin para ödülü 1/10'a indi, elmas ödülleri aynı. Tıklama başarımları 100 / 1.000 / 5.000 / 20.000.
 
 ## Olaylar
 

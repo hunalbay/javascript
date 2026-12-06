@@ -13,7 +13,7 @@ const setText = (n, t) => n.textContent !== t && (n.textContent = t);
  */
 export function createAdminTuningPanel({ game, onChange }) {
   const t = tr.adminTuning;
-  const rows = Object.keys(TUNING_LIMITS).map((key) => {
+  const rows = ['gold', 'gemChance', 'frequency'].map((key) => {
     const lim = TUNING_LIMITS[key];
     const value = h('output', { class: 'tuning__value' });
     const input = h('input', {

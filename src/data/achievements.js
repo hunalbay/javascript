@@ -7,11 +7,12 @@
 // Gruplar arayüzde başlık olarak kullanılır. Elmas toplamı dengeye dahildir (tools/balance.js).
 const a = (id, group, title, icon, goal, gems) => Object.freeze({ id, group, title, icon, goal: Object.freeze(goal), reward: Object.freeze({ gems }) });
 
+// Not: kimlikler kayıtla eşleştiği için değiştirilmez (tik-10k = 5.000, tik-100k = 20.000 tıklama).
 export const ACHIEVEMENTS = Object.freeze([
   a('tik-100', 'uretim', 'Isınma turu', 'factory', { type: 'clicks', value: 100 }, 1),
   a('tik-1k', 'uretim', 'Çalışkan eller', 'factory', { type: 'clicks', value: 1000 }, 1),
-  a('tik-10k', 'uretim', 'Durmak yok', 'factory', { type: 'clicks', value: 10000 }, 2),
-  a('tik-100k', 'uretim', 'Efsane usta', 'factory', { type: 'clicks', value: 100000 }, 3),
+  a('tik-10k', 'uretim', 'Durmak yok', 'factory', { type: 'clicks', value: 5000 }, 2),
+  a('tik-100k', 'uretim', 'Efsane usta', 'factory', { type: 'clicks', value: 20000 }, 3),
 
   a('kazanc-mn', 'kazanc', 'İlk milyon', 'coin', { type: 'totalEarned', value: 1e6 }, 1),
   a('kazanc-tn', 'kazanc', 'Trilyoner', 'coin', { type: 'totalEarned', value: 1e12 }, 1),

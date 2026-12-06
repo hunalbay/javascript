@@ -5,7 +5,7 @@ export const ulkeQuests = [
   { id: 'u-plaza10', title: 'Kat kat ofis', goal: { type: 'unitLevel', unit: 'plaza', value: 10 }, reward: { money: 2e24 } },
   { id: 'u-havalimani', title: 'İlk uçuş', goal: { type: 'unitLevel', unit: 'havalimani', value: 1 }, reward: { money: 1e25, gems: 3 } },
   { id: 'u-ok', title: 'İlk oktilyon', goal: { type: 'totalEarned', value: 1e27 }, reward: { money: 1e26 } },
-  { id: 'u-tik', title: 'Mesai rekoru', goal: { type: 'clicks', value: 100000 }, reward: { money: 2e26, gems: 3 } },
+  { id: 'u-tik', title: 'Mesai rekoru', goal: { type: 'clicks', value: 6000 }, reward: { money: 2e25, gems: 3 } },
   { id: 'u-10ok', title: 'On oktilyon', goal: { type: 'totalEarned', value: 1e28 }, reward: { money: 1e27, gems: 5 } },
   { id: 'u-baraj', title: 'Su tutuldu', goal: { type: 'unitLevel', unit: 'baraj', value: 1 }, reward: { money: 1e26, gems: 3 } },
   { id: 'u-ips', title: 'Ülkenin devi', goal: { type: 'incomePerSecond', value: 1e25 }, reward: { money: 5e27, gems: 3 } },

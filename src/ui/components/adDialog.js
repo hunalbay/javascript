@@ -7,14 +7,14 @@ import { openModal } from './modal.js';
 
 // Reklam yerine gösterilen TEST SİMÜLASYONU penceresi. Gerçek reklam SDK'sı yoktur.
 // mode: 'spin' (çark döner), 'extend' (süre uzar, çarpan korunur), 'respin' (çark yeniden döner)
-export function showAdDialog(host, config, onConfirm, { mode = 'spin', mult = config.adBoost.multiplier, amount = '', onCancel } = {}) {
+export function showAdDialog(host, config, onConfirm, { mode = 'spin', mult = config.adBoost.multiplier, amount = '', offerMinutes = config.offer.rewardSeconds / 60, onCancel } = {}) {
   const { durationSeconds, maxSeconds, wheel } = config.adBoost;
   const minutes = durationSeconds / 60;
   const rewardText = {
     spin: fill(tr.ad.dialogReward, { minutes, min: formatNumber(Math.min(...wheel)), max: formatNumber(Math.max(...wheel)) }),
     extend: fill(tr.ad.dialogExtend, { minutes, mult: formatNumber(mult) }),
     respin: tr.ad.dialogRespin,
-    offer: fill(tr.offer.dialogReward, { minutes: config.offer.rewardSeconds / 60, amount }),
+    offer: fill(tr.offer.dialogReward, { minutes: formatNumber(offerMinutes), amount }),
   }[mode];
   let confirmed = false;
   return openModal(host, {

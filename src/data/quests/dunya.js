@@ -5,7 +5,7 @@ export const dunyaQuests = [
   { id: 'd-diplomat10', title: 'Diplomasi trafiği', goal: { type: 'unitLevel', unit: 'diplomat', value: 10 }, reward: { money: 1.5e30 } },
   { id: 'd-uydu', title: 'Yörüngedeyiz', goal: { type: 'unitLevel', unit: 'uydu', value: 1 }, reward: { money: 5e30, gems: 3 } },
   { id: 'd-ds', title: 'İlk desilyon', goal: { type: 'totalEarned', value: 1e33 }, reward: { money: 1e32 } },
-  { id: 'd-tik', title: 'Dünya rekoru', goal: { type: 'clicks', value: 150000 }, reward: { money: 2e32, gems: 3 } },
+  { id: 'd-tik', title: 'Dünya rekoru', goal: { type: 'clicks', value: 8000 }, reward: { money: 2e31, gems: 3 } },
   { id: 'd-10ds', title: 'On desilyon', goal: { type: 'totalEarned', value: 1e34 }, reward: { money: 1e33, gems: 5 } },
   { id: 'd-kargo', title: 'Kıtalar arası', goal: { type: 'unitLevel', unit: 'kargo', value: 1 }, reward: { money: 1e32, gems: 3 } },
   { id: 'd-ips', title: 'Dünyanın devi', goal: { type: 'incomePerSecond', value: 1e31 }, reward: { money: 3e33, gems: 3 } },

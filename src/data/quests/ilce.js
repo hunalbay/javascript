@@ -5,7 +5,7 @@ export const ilceQuests = [
   { id: 'i-ocak', title: 'Ocak yandı', goal: { type: 'unitLevel', unit: 'demirci', value: 1 }, reward: { money: 2e10, gems: 3 } },
   { id: 'i-100mr', title: 'Yüz milyar', goal: { type: 'totalEarned', value: 1e11 }, reward: { money: 2e10 } },
   { id: 'i-atolye', title: 'Rende sesi', goal: { type: 'unitLevel', unit: 'marangoz', value: 1 }, reward: { money: 2e11, gems: 3 } },
-  { id: 'i-tik', title: 'Esnafın eli', goal: { type: 'clicks', value: 10000 }, reward: { money: 3e11, gems: 3 } },
+  { id: 'i-tik', title: 'Esnafın eli', goal: { type: 'clicks', value: 1000 }, reward: { money: 3e10, gems: 3 } },
   { id: 'i-trilyon', title: 'İlk trilyon', goal: { type: 'totalEarned', value: 1e12 }, reward: { money: 2e11, gems: 5 } },
   { id: 'i-ips', title: 'Çarşı canlandı', goal: { type: 'incomePerSecond', value: 1e9 }, reward: { money: 1e12, gems: 3 } },
   { id: 'i-un', title: 'Un çuvalları', goal: { type: 'unitLevel', unit: 'degirmen', value: 1 }, reward: { money: 3e12, gems: 3 } },
