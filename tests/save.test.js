@@ -333,7 +333,8 @@ describe('5. adım alanlarının kaydı', () => {
   });
 });
 
-describe('çevrimdışıyken 2x kazanç', () => {
+describe('çevrimdışıyken reklam çarpanı', () => {
+  const M = CONFIG.adBoost.multiplier; // çark sonucu olmayan kayıtta varsayılan çarpan
   const store = (adEndsAt) => {
     const storage = memoryStorage();
     const s = createInitialState(0);
@@ -343,21 +344,21 @@ describe('çevrimdışıyken 2x kazanç', () => {
     return createSaveStore({ storage });
   };
 
-  it('süre çevrimdışıyken bitmediyse bütün sayılan süre 2x', () => {
+  it('süre çevrimdışıyken bitmediyse bütün sayılan süre katlanır', () => {
     const { offline } = bootGame({ saveStore: store(3_600_000), now: 600_000 }); // 10 dk
-    expect(offline.amount).toBeCloseTo(600 * 5 * K * 2);
+    expect(offline.amount).toBeCloseTo(600 * 5 * K * M);
   });
 
-  it('süre çevrimdışıyken bittiyse yalnızca o kısım 2x', () => {
+  it('süre çevrimdışıyken bittiyse yalnızca o kısım katlanır', () => {
     const { offline } = bootGame({ saveStore: store(1_800_000), now: 3_600_000 }); // 30 dk 2x, 30 dk normal
-    expect(offline.amount).toBeCloseTo((1800 * 2 + 1800) * 5 * K);
+    expect(offline.amount).toBeCloseTo((1800 * M + 1800) * 5 * K);
   });
 
-  it('2x yalnızca sürdüğü kadar ve o anki verimle sayılır', () => {
+  it('çarpan yalnızca sürdüğü kadar ve o anki verimle sayılır', () => {
     const { offline } = bootGame({ saveStore: store(4 * 3_600_000), now: 10 * 3_600_000 });
     const plain = CO_K(10 * 3600, 5 * K).amount;
-    const firstFour = CO_K(4 * 3600, 5 * K).amount; // 2x sürdüğü ilk 4 saatin kazancı
-    expect(offline.amount).toBeCloseTo(plain + firstFour, -1);
+    const firstFour = CO_K(4 * 3600, 5 * K).amount; // çarpanın sürdüğü ilk 4 saatin kazancı
+    expect(offline.amount).toBeCloseTo(plain + firstFour * (M - 1), -1);
   });
 
   it('açılıştan sonra oyun canlı saati kullanır (süre ilerler)', () => {

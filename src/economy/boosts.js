@@ -48,7 +48,7 @@ export function applyAdBoost(state, nowMs, config = CONFIG, rng = Math.random) {
   return { addedSeconds: next - remaining, remainingSeconds: next, spun: !!spun, ...(spun ?? {}), multiplier: adMultiplier(state, config) };
 }
 
-/** Bir süre içindeki yeniden çevirme hakkı: temel + market (Çark Ustası). */
+/** Bir süre içindeki yeniden çevirme hakkı (config: sınırsız; eski market ürünü varsa eklenir). */
 export function respinLimit(state, config = CONFIG) {
   let extra = 0;
   for (const item of SHOP) if (item.effect.type === 'respins') extra += item.effect.perLevel * (state.shop?.levels?.[item.id] ?? 0);

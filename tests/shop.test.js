@@ -48,7 +48,7 @@ describe('market satın alma', () => {
     game.buyShopItem('hiz-iksiri');
     expect(game.incomePerSecond()).toBeCloseTo(base * 3);
     game.watchAd();
-    expect(game.incomePerSecond()).toBeCloseTo(base * 3 * CONFIG.adBoost.multiplier);
+    expect(game.incomePerSecond()).toBeCloseTo(base * 3 * game.adMultiplier());
   });
 
   it('iksir süresi uzar ama üst sınırı aşmaz', () => {
@@ -75,8 +75,9 @@ describe('market satın alma', () => {
     const s = createInitialState(0);
     s.boosts.adEndsAt = 10_000; // 10 sn
     s.shop.ends.potion = 4_000; // 4 sn
-    // 4 sn ×6 + 6 sn ×2 + 10 sn ×1
-    expect(effectiveSecondsBetween(s, 0, 20_000)).toBeCloseTo(4 * 6 + 6 * 2 + 10);
+    // çark sonucu yoksa varsayılan çarpan M: 4 sn ×3M + 6 sn ×M + 10 sn ×1
+    const M = CONFIG.adBoost.multiplier;
+    expect(effectiveSecondsBetween(s, 0, 20_000)).toBeCloseTo(4 * 3 * M + 6 * M + 10);
   });
 
   it('bereket kalıcı geliri artırır, seviye sınırı vardır', () => {

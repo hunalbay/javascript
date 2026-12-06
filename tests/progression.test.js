@@ -136,14 +136,14 @@ describe('görevler', () => {
     expect(g.claimQuest('yok')).toEqual({ ok: false, reason: 'unknown' });
   });
 
-  it('saniyelik gelir görevi 2x kazançla değil taban gelirle ölçülür', () => {
+  it('saniyelik gelir görevi reklam çarpanıyla değil taban gelirle ölçülür', () => {
     let t = 0;
-    const s = stateWith({ quests: { claimed: QUESTS.slice(0, 7).map((q) => q.id) }, units: { at: 1 } }); // 220/sn
-    const g = createGame({ state: s, now: () => t, wheelRng: () => 0 }); // çark ×2
+    const s = stateWith({ quests: { claimed: QUESTS.slice(0, 7).map((q) => q.id) }, units: { irgat: 10 } }); // 5/sn (500/sn görevinin altında)
+    const g = createGame({ state: s, now: () => t, wheelRng: () => 0 }); // çark ilk dilim
     g.watchAd();
-    expect(g.incomePerSecond()).toBeCloseTo(440 * K);
+    expect(g.incomePerSecond()).toBeCloseTo(5 * K * CONFIG.adBoost.wheel[0]);
     const q = g.activeQuests().find((e) => e.quest.id === 'k-500sn');
-    expect(q.current).toBeCloseTo(220 * K);
+    expect(q.current).toBeCloseTo(5 * K);
     expect(q.complete).toBe(false);
   });
 
@@ -153,56 +153,59 @@ describe('görevler', () => {
   });
 });
 
-describe('reklam ödülü — 2x kazanç (TEST SİMÜLASYONU)', () => {
+describe('reklam ödülü — çark çarpanı (TEST SİMÜLASYONU)', () => {
   const MIN = 60_000;
+  const W = CONFIG.adBoost.wheel[0]; // çark ilk dilimi (×8)
   const setup = (units = { irgat: 10 }) => {
     let t = 1_000_000;
-    // Çark hep ilk dilimde (×2) dursun: bu testler süre hesabını ölçer
+    // Çark hep ilk dilimde (×W) dursun: bu testler süre hesabını ölçer
     const game = createGame({ state: stateWith({ units }), now: () => t, wheelRng: () => 0 });
     return { game, advance: (ms) => (t += ms), at: () => t };
   };
 
-  it('ayarlar: 2x, 60 dakika, en fazla 4 saat', () => {
-    expect(CONFIG.adBoost).toMatchObject({ multiplier: 2, durationSeconds: 3600, maxSeconds: 14400 });
+  it('ayarlar: çark ×4/×8/×12, 60 dakika, en fazla 4 saat, sınırsız yeniden çevirme', () => {
+    expect([...new Set(CONFIG.adBoost.wheel)].sort((a, b) => a - b)).toEqual([4, 8, 12]);
+    expect(CONFIG.adBoost.respins).toBe(Infinity);
+    expect(CONFIG.adBoost).toMatchObject({ multiplier: 4, durationSeconds: 3600, maxSeconds: 14400 });
   });
 
-  it('izlenince 60 dakika boyunca gelir ve tıklama iki katına çıkar', () => {
+  it('izlenince 60 dakika boyunca gelir ve tıklama çark çarpanı kadar artar', () => {
     const { game } = setup();
     const ips = game.incomePerSecond();
     const click = game.clickValue();
     expect(game.watchAd()).toMatchObject({ ok: true, addedSeconds: 3600, remainingSeconds: 3600 });
     expect(game.boostRemainingSeconds()).toBe(3600);
-    expect(game.incomePerSecond()).toBeCloseTo(ips * 2);
-    expect(game.clickValue()).toBeCloseTo(click * 2);
+    expect(game.incomePerSecond()).toBeCloseTo(ips * W);
+    expect(game.clickValue()).toBeCloseTo(click * W);
     expect(game.baseIncomePerSecond()).toBeCloseTo(ips);
     expect(game.state.stats.adsWatched).toBe(1);
   });
 
-  it('tick: aktifken 2x kazandırır', () => {
+  it('tick: aktifken çark çarpanı kadar kazandırır', () => {
     const { game, advance } = setup(); // 5/sn
     game.watchAd();
     advance(10_000);
-    expect(game.tick(10)).toBeCloseTo(100 * K);
+    expect(game.tick(10)).toBeCloseTo(50 * W * K);
   });
 
   it('süre tam 60. dakikada biter', () => {
     const { game, advance } = setup();
     game.watchAd();
     advance(59 * MIN);
-    expect(game.boostMultiplier()).toBe(2);
+    expect(game.boostMultiplier()).toBe(W);
     advance(MIN);
     expect(game.boostRemainingSeconds()).toBe(0);
     expect(game.boostMultiplier()).toBe(1);
   });
 
-  it('süre bir karenin ortasında biterse yalnızca kalan kısım ikiye katlanır', () => {
+  it('süre bir karenin ortasında biterse yalnızca kalan kısım katlanır', () => {
     const { game, advance } = setup(); // 5/sn
     game.watchAd();
     advance(59 * MIN + 50_000); // 10 sn kaldı
     game.tick(0); // geçersiz dt, etkisiz
     advance(30_000); // sekme 30 sn arka planda kaldı; süre 20 sn önce bitti
-    // 10 sn × 2 + 20 sn × 1 = 40 sn eşdeğeri × 5/sn
-    expect(game.tick(30)).toBeCloseTo(200 * K);
+    // 10 sn × W + 20 sn × 1 eşdeğeri × 5/sn
+    expect(game.tick(30)).toBeCloseTo((10 * W + 20) * 5 * K);
   });
 
   it('üst üste izlemek süreyi uzatır, en fazla 4 saat', () => {

@@ -23,8 +23,9 @@ export const CONFIG = Object.freeze({
   buyModes: Object.freeze([1, 10, 100, 'max']),
   // Çevrimdışı kazanç: sayfa kapalıyken geçen süre için.
   // Gelir ölçeği: bütün birim gelirleri × bu (bütün fiyatları aynı oranda büyütmekle eşdeğer).
-  // Sade oyuncu (reklamsız, böceksiz, elmassız, günde 20 dk) 36 günde bitirir; bkz. tools/balance.js PROFILES.
-  incomeScale: 1.3,
+  // Birim üretimleri ve seviye başına artış kullanıcı kararıyla iki katına çıkarıldı (1,3 → 2,6);
+  // tempo bu yüzden kısalsa da yeniden dengelenmez (ölçüm README'de, bkz. tools/balance.js PROFILES).
+  incomeScale: 2.6,
   // Çevrimdışı kazanç: üretim hiç durmaz ama patron yokken işler yavaşlar.
   //   0 – fullSeconds          : %100 (Uzun Mesai bu süreyi uzatır)
   //   sonrası                  : reducedEfficiency
@@ -59,12 +60,12 @@ export const CONFIG = Object.freeze({
   }),
   // TEST SİMÜLASYONU: gerçek reklam yok. Düğme yalnızca ödül akışını denemek içindir.
   adBoost: Object.freeze({
-    multiplier: 2, // varsayılan çarpan (çark sonucu yoksa: eski kayıtlar)
+    multiplier: 4, // varsayılan çarpan (çark sonucu yoksa: eski kayıtlar)
     // Bereket Çarkı: süre bitmişken reklam izlenince çark döner, çıkan çarpan süre boyunca geçerlidir.
-    // Dilimler eşit olasılıklı; ortalama ×2,06: (1,5×3 + 2×3 + 3×2) / 8. Düşük dilimler yüksek dilimlerden
-    // daha çok yavaşlattığı için ortalama 2'nin biraz üstünde tutuldu → 36 günlük tempo değişmez (npm run balance).
-    wheel: Object.freeze([2, 1.5, 3, 2, 1.5, 2, 3, 1.5]),
-    respins: 1, // bir süre boyunca reklamla yeniden çevirme hakkı
+    // Dilimler eşit olasılıklı (×4, ×8, ×12); ortalama ×7,5: (4×3 + 8×3 + 12×2) / 8.
+    // Kullanıcı kararı: tempo bu yüzden kısalsa da yeniden dengelenmez (ölçüm README'de).
+    wheel: Object.freeze([8, 4, 12, 8, 4, 8, 12, 4]),
+    respins: Infinity, // reklam izledikçe sınırsız yeniden çevirme
     durationSeconds: 60 * 60, // her izlemede eklenen süre (60 dk)
     maxSeconds: 4 * 60 * 60, // üst üste izlemede birikebilecek en fazla süre
   }),
