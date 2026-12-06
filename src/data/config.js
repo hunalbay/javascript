@@ -118,10 +118,13 @@ export const CONFIG = Object.freeze({
   }),
   // Üretim döngüsü: gelirli birimler parayı her döngü sonunda topluca öder (alttaki sarı çubuk).
   // Ödeme = saniyelik gelir × döngü süresi, yani ortalama gelir ve denge değişmez.
-  // Süre: aşamadaki sırasına göre taban süre (birimde `cycleSeconds` varsa o) × starFactor ^ yıldız.
+  // Süre: aşamadaki sırasına göre taban süre (birimde `cycleSeconds` varsa o)
+  //       × levelFactor ^ (seviye − 1)  → her seviye süreyi biraz kısaltır
+  //       × starFactor ^ yıldız          → her dönüm noktası (25, 50, 100…) ayrıca çok kısaltır.
   // minSeconds'a inince döngü "tam hız"a geçer: para sürekli akar, çubuk dolu ve çizgili akar.
   cycle: Object.freeze({
     baseSeconds: Object.freeze([1.5, 3, 6, 10, 16]),
+    levelFactor: 0.985,
     starFactor: 0.75,
     minSeconds: 0.5,
   }),

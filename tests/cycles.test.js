@@ -7,7 +7,7 @@ import { STAGES, findUnit } from '../src/data/stages/index.js';
 import { unitCycle, baseCycleSeconds, advanceCycles } from '../src/economy/cycles.js';
 import { incomePerSecond } from '../src/economy/income.js';
 
-const { baseSeconds, starFactor, minSeconds } = CONFIG.cycle;
+const { baseSeconds, starFactor, levelFactor, minSeconds } = CONFIG.cycle;
 const { levels } = CONFIG.milestones;
 const irgat = findUnit('irgat');
 
@@ -23,10 +23,13 @@ describe('üretim döngüsü süreleri', () => {
     expect(game.unitCycle('irgat')).toBeNull(); // seviye yok
   });
 
-  it('her yıldızda süre kısalır; alt sınırda tam hıza geçer', () => {
+  it('her seviyede süre kısalır, yıldızda ayrıca kısalır; alt sınırda tam hıza geçer', () => {
     const at = (level) => unitCycle(irgat.unit, irgat.stage, level);
     expect(at(1)).toEqual({ seconds: baseSeconds[0], fast: false });
-    expect(at(levels[0]).seconds).toBeCloseTo(baseSeconds[0] * starFactor);
+    for (let l = 2; l < levels[0]; l++) expect(at(l).seconds).toBeLessThan(at(l - 1).seconds);
+    expect(at(10).seconds).toBeCloseTo(baseSeconds[0] * levelFactor ** 9);
+    expect(at(levels[0]).seconds).toBeCloseTo(baseSeconds[0] * levelFactor ** (levels[0] - 1) * starFactor);
+    expect(at(levels[0]).seconds).toBeLessThan(at(levels[0] - 1).seconds * 0.8);
     expect(at(levels[1]).seconds).toBeLessThan(at(levels[0]).seconds);
     const fastLevel = levels.find((l) => at(l).fast);
     expect(fastLevel).toBeDefined();
@@ -74,8 +77,9 @@ describe('oyun ve arayüz', () => {
     const game = createGame({ state: s, now: () => 1e9 }); // reklam/iksir süresi yok
     const ips = incomePerSecond(s);
     expect(game.tick(1)).toBe(0);
-    expect(game.unitCycle('irgat').progress).toBeCloseTo(1 / baseSeconds[0]);
-    expect(game.tick(0.5)).toBeCloseTo(ips * baseSeconds[0]);
+    const secs = unitCycle(irgat.unit, irgat.stage, 10).seconds;
+    expect(game.unitCycle('irgat').progress).toBeCloseTo(1 / secs);
+    expect(game.tick(secs - 1)).toBeCloseTo(ips * secs);
     expect(game.unitCycle('irgat').progress).toBeCloseTo(0);
   });
 
@@ -86,7 +90,7 @@ describe('oyun ve arayüz', () => {
     s.totalEarned = 1e9;
     const game = createGame({ state: s, now: () => 1e9 });
     const app = createApp(root, { game, autoStart: false, now: () => 1e9 });
-    game.tick(0.75);
+    game.tick(unitCycle(irgat.unit, irgat.stage, 10).seconds / 2);
     app.render();
     const bar = root.querySelector('[data-unit="irgat"] .unit__cycle');
     expect(bar.querySelector('.unit__cycle-fill').style.transform).toBe('scaleX(0.5)');
