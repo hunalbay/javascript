@@ -13,6 +13,7 @@ import { h } from './dom.js';
 import { createHud } from './components/hud.js';
 import { createBottomNav } from './components/bottomNav.js';
 import { openModal } from './components/modal.js';
+import { icons } from '../assets/icons/index.js';
 import { showOfflineModal } from './components/offlineModal.js';
 import { createScreenHost } from './screens/index.js';
 import { createFactoryScreen } from './screens/factory.js';
@@ -359,6 +360,9 @@ export function createApp(
     nav.setBadge('upgrades', affordableUpgradeCount(state));
     nav.setBadge('factory', state.incidents.active ? '!' : 0);
     nav.setBadge('more', game.dailyStatus().available ? '!' : 0);
+    // Prestij: sıfırlama kârlı olunca işaret (ilk ustalar hazır veya yeni ustalar ≥ %25)
+    const pi = game.prestigeInfo();
+    nav.setBadge('prestige', pi.canPrestige && pi.profitable ? '!' : 0);
   }
 
   // Haşereler yalnızca sahne görünürken çıkar (Fabrika sekmesi, oynanabilir aşama, sekme açık)
@@ -413,16 +417,50 @@ export function createApp(
     );
   }
   if (offline?.notify) {
-    // Pencere kapanınca çevrimdışında biriken haşereler sahneye çıkar
-    steps.push((next) =>
-      showOfflineModal(root, offline, game.config, () => {
-        if (offline.pestGroups) {
-          game.spawnReturnPests(offline.pestGroups);
-          loop.renderNow();
-        }
+    // Pencere kapanınca çevrimdışında biriken haşereler sahneye çıkar.
+    // Reklamla katlama: ×3, ardından "bir reklam daha" önerisiyle ×7 (TEST SİMÜLASYONU).
+    steps.push((next) => {
+      let done = false;
+      const finish = () => {
+        if (done) return;
+        done = true;
+        if (offline.pestGroups) game.spawnReturnPests(offline.pestGroups);
+        saveNow();
+        loop.renderNow();
         next();
-      }),
-    );
+      };
+      const ladder = game.config.offline.adMultipliers ?? [];
+      const adBase = game.offlineAdBase(offline.amount);
+      const totalAt = (mult) => offline.amount + adBase * (mult - 1);
+      const t = tr.offline;
+      const watch = (from, to) =>
+        showAdDialog(
+          root,
+          game.config,
+          () => {
+            game.grantOfflineAd(offline.amount, from, to);
+            loop.renderNow();
+            const after = ladder[ladder.indexOf(to) + 1];
+            const body = [
+              h('p', { class: 'modal__text', text: t.boostedText }),
+              h('div', { class: 'reward' }, [
+                h('span', { class: 'reward__icon', html: icons.coin }),
+                h('span', { class: 'reward__amount', text: `+${formatMoney(totalAt(to))}` }),
+              ]),
+              after ? h('p', { class: 'modal__text offline__more', text: fill(t.moreOffer, { mult: after }) }) : null,
+            ];
+            const actions = after
+              ? [
+                  { label: t.enough, variant: 'ghost' },
+                  { label: fill(t.moreButton, { mult: after }), variant: 'primary', keepOpen: true, onClick: () => watch(to, after) },
+                ]
+              : [{ label: t.collect, variant: 'primary' }];
+            openModal(root, { title: fill(t.boostedTitle, { mult: to }), body, actions, onClose: finish });
+          },
+          { mode: 'offline', mult: to, amount: formatMoney(totalAt(to) - totalAt(from)), onCancel: finish },
+        );
+      showOfflineModal(root, offline, game.config, finish, { onAd: watch });
+    });
   }
   if (autoStart && game.dailyStatus().available) steps.push((next) => openDaily(next));
   const runSteps = (i = 0) => steps[i]?.(() => runSteps(i + 1));

@@ -22,19 +22,25 @@ import { stageStatuses } from '../src/economy/stages.js';
 import { formatNumber } from '../src/economy/numbers.js';
 
 export const PROFILES = {
-  ref: { sessions: [[8, 10], [13, 10], [20, 10]], ads: 2, clicksPerSecond: 3 },
+  ref: { sessions: [[8, 10], [13, 10], [20, 10]], ads: 2, clicksPerSecond: 3, offlineAd: 7 },
   casual: { sessions: [[20, 10]], ads: 0, clicksPerSecond: 3 },
+  // Sade oyuncu: günde 20 dk, reklam izlemez, böceklere dokunmaz, elmas harcamaz, hiç sıfırlamaz → ~36 gün
+  sade: { sessions: [[8, 10], [20, 10]], ads: 0, clicksPerSecond: 3, pests: false, gems: false },
+  // Tam oyuncu: örnek oyuncu gibi oynar, üstüne ustaları ~4 katına çıkınca yeni ülkede başlar → ~12 gün
+  tam: { sessions: [[8, 10], [13, 10], [20, 10]], ads: 2, clicksPerSecond: 3, offlineAd: 7, resetRatio: 3 },
 };
 
 const DAY = 86_400_000;
 
-export function simulate({ profile = 'ref', days = 10, clicksPerSecond, seed = 12345, untilStage = 'ilce', prestigeShares = 0, from = null } = {}) {
-  const p = { ...PROFILES[profile], ...(clicksPerSecond ? { clicksPerSecond } : {}) };
+// resetRatio: verilirse oyuncu, yeni usta adayı ≥ max(resetMin, resetRatio × mevcut usta) olunca yeni ülkede başlar.
+export function simulate({ profile = 'ref', days = 10, clicksPerSecond, seed = 12345, untilStage = 'ilce', prestigeShares = 0, from = null, resetRatio = null, resetMin = 1 } = {}) {
+  const p = { pests: true, gems: true, ...PROFILES[profile], ...(clicksPerSecond ? { clicksPerSecond } : {}) };
+  if (resetRatio == null && p.resetRatio != null) resetRatio = p.resetRatio;
   let s = seed;
   const rng = () => (s = (s * 1103515245 + 12345) % 2147483648) / 2147483648;
   let now = 0;
   // from: önceki turun son durumu → yeniden kurulup oradan devam edilir (market, elmas, hisseler taşınır)
-  const state = from ? prestigeReset(from, 0).state : createInitialState(0);
+  let state = from ? prestigeReset(from, 0).state : createInitialState(0);
   if (from) {
     state.boosts = { adEndsAt: 0 }; // önceki turun duvar saatine bağlı süreler sıfırlanır
     for (const k of Object.keys(state.shop.ends)) state.shop.ends[k] = 0;
@@ -78,6 +84,7 @@ export function simulate({ profile = 'ref', days = 10, clicksPerSecond, seed = 1
     }
   }
   function spendGems() {
+    if (!p.gems) return;
     for (const id of ['bereket', 'uzun-mesai']) {
       while (game.canBuyShopItem(id).ok) {
         game.buyShopItem(id);
@@ -85,12 +92,20 @@ export function simulate({ profile = 'ref', days = 10, clicksPerSecond, seed = 1
       }
     }
   }
+  let adsToday = 0;
   function grantOffline(until) {
     const from = state.lastSeen;
     const fullSeconds = offlineMaxSeconds(state, CONFIG);
-    game.grantOffline(offlineFromState(state, game, from, until, CONFIG, { fullSeconds, extraBoostSeconds }).amount);
+    const amount = offlineFromState(state, game, from, until, CONFIG, { fullSeconds, extraBoostSeconds }).amount;
+    game.grantOffline(amount);
+    // Dönüş reklamları: örnek oyuncu ×3 ve ardından ×7 teklifini izler
+    if (p.offlineAd > 1 && (p.offlineAdsPerDay == null || adsToday < p.offlineAdsPerDay)) {
+      game.grantOfflineAd(amount, 1, p.offlineAd);
+      adsToday += 1;
+    }
   }
   const opened = {}; // aşama kimliği → açıldığı an (ms)
+  const resets = [];
   const checkStages = () => {
     for (const st of stageStatuses(state)) {
       if (st.unlocked && st.index > 0 && opened[st.stage.id] == null) {
@@ -108,6 +123,7 @@ export function simulate({ profile = 'ref', days = 10, clicksPerSecond, seed = 1
   };
 
   outer: for (let day = 0; day < days; day++) {
+    adsToday = 0;
     for (const [hour, minutes] of p.sessions) {
       const start = day * DAY + hour * 3_600_000;
       if (activeSeconds > 0) grantOffline(start);
@@ -123,11 +139,20 @@ export function simulate({ profile = 'ref', days = 10, clicksPerSecond, seed = 1
         game.updatePests(1, { active: true });
         // Acil sipariş: örnek oyuncu haberciye dokunup reklamı izler
         if (game.updateOffer(1, { active: true }) && p.ads > 0 && game.takeOffer().ok) game.claimOffer();
-        for (const pest of game.pests) while (game.hitPest(pest.id).ok && game.pests.some((x) => x.id === pest.id));
+        if (p.pests) for (const pest of game.pests) while (game.hitPest(pest.id).ok && game.pests.some((x) => x.id === pest.id));
         const inc = game.updateIncidents();
         if (inc && !inc.autoResolved) while (state.incidents.active) game.tapIncident();
         for (const q of game.activeQuests()) if (q.complete) game.claimQuest(q.quest.id);
         if (sec % 5 === 0) {
+          if (resetRatio != null) {
+            const cur = state.prestige.shares;
+            const pend = game.prestigeInfo().pending;
+            if (opened.son == null && pend >= Math.max(resetMin, resetRatio * cur) && game.prestige().ok) {
+              state = game.state;
+              resets.push({ at: now, gained: pend, total: state.prestige.shares });
+              mark(`reset:${resets.length}`, `YENİ ÜLKE (${resets.length}. sıfırlama) +${pend} usta → ${state.prestige.shares}`);
+            }
+          }
           game.checkAchievements();
           buyGreedy();
           spendGems();
@@ -143,7 +168,7 @@ export function simulate({ profile = 'ref', days = 10, clicksPerSecond, seed = 1
     }
   }
   // finishedAt: İlçe'nin açıldığı an (Köy temposu); opened: bütün aşamalar
-  return { finishedAt: opened.ilce ?? null, opened, activeMinutes: activeSeconds / 60, events, state };
+  return { finishedAt: opened.ilce ?? null, opened, activeMinutes: activeSeconds / 60, events, state, resets };
 }
 
 export const formatSimTime = (ms) => {

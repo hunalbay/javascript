@@ -15,6 +15,7 @@ export function showAdDialog(host, config, onConfirm, { mode = 'spin', mult = co
     extend: fill(tr.ad.dialogExtend, { minutes, mult: formatNumber(mult) }),
     respin: tr.ad.dialogRespin,
     offer: fill(tr.offer.dialogReward, { minutes: formatNumber(offerMinutes), amount }),
+    offline: fill(tr.offline.adReward, { mult: formatNumber(mult), amount }),
   }[mode];
   let confirmed = false;
   return openModal(host, {
@@ -23,7 +24,7 @@ export function showAdDialog(host, config, onConfirm, { mode = 'spin', mult = co
       h('div', { class: 'ad-dialog__badge' }, [h('span', { class: 'ad-dialog__icon', html: icons.ad }), tr.ad.testTag]),
       h('p', { class: 'modal__text ad-dialog__warning', text: tr.ad.dialogText }),
       h('p', { class: 'modal__text', text: rewardText }),
-      mode === 'respin' || mode === 'offer' ? null : h('p', { class: 'modal__note', text: fill(tr.ad.dialogStack, { max: formatDuration(maxSeconds) }) }),
+      mode === 'respin' || mode === 'offer' || mode === 'offline' ? null : h('p', { class: 'modal__note', text: fill(tr.ad.dialogStack, { max: formatDuration(maxSeconds) }) }),
     ],
     actions: [
       { label: tr.ad.cancel, variant: 'ghost' },

@@ -23,8 +23,8 @@ export const CONFIG = Object.freeze({
   buyModes: Object.freeze([1, 10, 100, 'max']),
   // Çevrimdışı kazanç: sayfa kapalıyken geçen süre için.
   // Gelir ölçeği: bütün birim gelirleri × bu (bütün fiyatları aynı oranda büyütmekle eşdeğer).
-  // Çevrimdışı üretim cömert olduğu için tempo (36 gün) bununla korunur.
-  incomeScale: 0.46,
+  // Sade oyuncu (reklamsız, böceksiz, elmassız, günde 20 dk) 36 günde bitirir; bkz. tools/balance.js PROFILES.
+  incomeScale: 1.3,
   // Çevrimdışı kazanç: üretim hiç durmaz ama patron yokken işler yavaşlar.
   //   0 – fullSeconds          : %100 (Uzun Mesai bu süreyi uzatır)
   //   sonrası                  : reducedEfficiency
@@ -40,6 +40,11 @@ export const CONFIG = Object.freeze({
     floor: 0.25,
     stepSeconds: 60, // hesap adımı (sayısal toplama)
     minNoticeSeconds: 60, // bundan kısa sürelerde kazanç sessizce eklenir, pencere açılmaz
+    // Dönüşte reklamla katlama (TEST SİMÜLASYONU): 1. reklam ×3, ardından bir reklam daha ×7 (toplam).
+    // Katlanan tutar en fazla adMaxSeconds'lık üretimdir (saniyelik gelir × süre); kısa aralarda kazancın tamamı katlanır.
+    // Sınır olmadan ×7, reklam izleyenin temposunu ikiye katlıyordu (sade 36 / tam 12 gün aralığı tutmuyordu).
+    adMultipliers: Object.freeze([3, 7]),
+    adMaxSeconds: 10 * 60,
   }),
   save: Object.freeze({
     key: 'fabrika-tycoon:save',
@@ -114,15 +119,16 @@ export const CONFIG = Object.freeze({
     resetOnMiss: true,
     minMoney: 100, // gelir henüz yokken para ödülünün alt sınırı
   }),
-  // Prestij (Yeniden Kuruluş): oyun bir kez bitince (Küresel Patron) açılır. Fabrika sıfırlanır,
-  // karşılığında kalıcı gelir çarpanı veren miras hissesi kazanılır. İlk oyunun temposunu etkilemez.
+  // Prestij (Yeni Ülkede Başla): ilk usta adayı çıkınca açılır, oyuncu istediği an sıfırlar.
+  // Ustalar kalıcı gelir bonusu verir (bkz. economy/prestige.js).
   prestige: Object.freeze({
-    divisor: 1e36, // hisse = taban((bu turdaki toplam kazanç / divisor) ^ exponent)
-    exponent: 0.5,
-    // Tecrübe puanı: her puan bütün otomatik geliri %1,32 artırır ve puanlar birbirini KATLAR
-    // (çarpan = (1 + perShare) ^ puan). Bir bitiş ~20 puan → her yeni ülke öncekinden ~×1,3 hızlı:
-    // 2. ülke ~28 gün, 3. ~23, 4. ~20, 5. ~17 … her seferinde biraz daha kısa.
-    perShare: 0.0132,
+    // Usta adayı = taban((bu turdaki toplam kazanç / divisor) ^ exponent); ilk usta ~1. gün.
+    // Ölçüm (örnek oyuncu): hiç sıfırlamayan ~15,5 gün; ustaları 2 katına çıkınca sıfırlayan ~15,3, 4 katında ~11,5 gün
+    // (tam oyuncu, hedef ≥12 gün civarı); %25'te hemen sıfırlayan ~26 gün (erken sıfırlamak kârlı değil).
+    divisor: 3e12,
+    exponent: 0.17,
+    perShare: 0.05, // her usta bütün otomatik geliri %5 artırır (toplanır)
+    profitableRatio: 0.25, // yeni ustalar mevcutların bu oranından azsa "pek kârlı değil" uyarısı
   }),
   // Üretim döngüsü: gelirli birimler parayı her döngü sonunda topluca öder (alttaki sarı çubuk).
   // Ödeme = saniyelik gelir × döngü süresi, yani ortalama gelir ve denge değişmez.

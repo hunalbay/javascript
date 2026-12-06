@@ -102,14 +102,14 @@ describe('Bölge sahnesi', () => {
 });
 
 describe('Bölge temposu', () => {
-  const r = simulate({ profile: 'ref', untilStage: 'ulke', days: 20 });
+  const r = simulate({ profile: 'sade', untilStage: 'ulke', days: 20 });
 
-  it('örnek oyuncu Ülke\'yi Bölge açıldıktan yaklaşık 7 gün sonra (16. gün akşamı) açar', () => {
+  it('sade oyuncu Ülke\'yi Bölge açıldıktan yaklaşık 7 gün sonra (16. gün akşamı) açar', () => {
     expect(r.opened.ulke).not.toBeUndefined();
     const days = (r.opened.ulke - r.opened.bolge) / DAY;
     expect(days).toBeGreaterThan(6.6);
     expect(days).toBeLessThan(7.4);
-    expect(r.activeMinutes / (r.opened.ulke / DAY)).toBeLessThan(35); // günde ~30 dk
+    expect(r.activeMinutes / (r.opened.ulke / DAY)).toBeLessThan(35); // günde ~20 dk
   });
 
   it('Bölge birimleri günlere yayılır', () => {
@@ -120,7 +120,7 @@ describe('Bölge temposu', () => {
   });
 
   it('hızlı tıklayan oyuncu Ülke\'yi 13. günden önce açamaz', () => {
-    const fast = simulate({ profile: 'ref', untilStage: 'ulke', days: 20, clicksPerSecond: 5 });
+    const fast = simulate({ profile: 'sade', untilStage: 'ulke', days: 20, clicksPerSecond: 5 });
     expect(fast.opened.ulke).toBeGreaterThanOrEqual(12 * DAY);
   });
 });

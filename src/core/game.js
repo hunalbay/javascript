@@ -22,7 +22,7 @@ import {
 } from '../economy/boosts.js';
 import { pestsForStage, findPestType } from '../data/pests/index.js';
 import { findUnit, STAGES } from '../data/stages/index.js';
-import { prestigeUnlocked, pendingShares, prestigeMultiplier, earnedForShares, canPrestige, prestigeReset } from '../economy/prestige.js';
+import { prestigeUnlocked, pendingShares, prestigeMultiplier, earnedForShares, canPrestige, prestigeReset, prestigeProfitable } from '../economy/prestige.js';
 import { incidentCandidates, nextIncidentDelayMs, requiredTaps } from '../economy/incidents.js';
 import { findShopItem } from '../data/shop/index.js';
 import {
@@ -192,6 +192,25 @@ export function createGame({
       return added;
     },
 
+    /**
+     * Çevrimdışı kazancı reklamla katlar (TEST SİMÜLASYONU). base: açılışta verilen kazanç,
+     * from → to: önceki ve yeni toplam çarpan (ör. 1 → 3, 3 → 7). Aradaki fark eklenir.
+     */
+    // Reklamla katlanacak taban: çevrimdışı kazanç, en fazla adMaxSeconds'lık üretim
+    offlineAdBase(amount) {
+      const cap = config.offline.adMaxSeconds;
+      return cap > 0 ? Math.min(amount, this.incomePerSecond() * cap) : amount;
+    },
+    grantOfflineAd(amount, from, to) {
+      const base = this.offlineAdBase(amount);
+      if (!(base > 0) || !(to > from)) return 0;
+      const added = earn(base * (to - from));
+      state.stats.offlineEarned += added;
+      state.stats.adsWatched += 1;
+      emit('offlineAd', { amount: added, multiplier: to });
+      return added;
+    },
+
     // Bütün durumu değiştirir (içe aktarma, sıfırlama).
     replaceState(next) {
       state = next;
@@ -205,13 +224,16 @@ export function createGame({
       const shares = state.prestige.shares;
       const pending = pendingShares(state, config);
       return {
-        unlocked: prestigeUnlocked(state),
+        unlocked: prestigeUnlocked(state, config),
         shares,
         resets: state.prestige.resets,
         pending,
         multiplier: prestigeMultiplier(state, config),
         nextMultiplier: prestigeMultiplier(state, config, shares + pending),
         nextShareAt: earnedForShares(pending + 1, config),
+        profitable: prestigeProfitable(state, config),
+        ratio: shares > 0 ? pending / shares : null,
+        profitableRatio: config.prestige.profitableRatio,
         country: countryLabel(countryFor(state.prestige.resets)),
         nextCountry: countryLabel(countryFor(state.prestige.resets + 1)),
         canPrestige: canPrestige(state, config),
@@ -219,7 +241,7 @@ export function createGame({
     },
 
     prestige() {
-      if (!canPrestige(state, config)) return { ok: false, reason: prestigeUnlocked(state) ? 'shares' : 'locked' };
+      if (!canPrestige(state, config)) return { ok: false, reason: prestigeUnlocked(state, config) ? 'shares' : 'locked' };
       const { state: next, gained } = prestigeReset(state, now(), config);
       state = next;
       pests = [];
