@@ -70,6 +70,19 @@ export function unitIncome(state, stage, unit, config = CONFIG, mods = computeMo
   );
 }
 
+/** Gelirli birimlerin tek tek saniyelik geliri (üretim döngüleri için). */
+export function unitRates(state, config = CONFIG, stages = STAGES) {
+  const mods = computeModifiers(state, stages);
+  const out = [];
+  for (const stage of stages) {
+    for (const unit of stage.units) {
+      const level = levelOf(state, unit.id);
+      if (level > 0 && unit.baseIncome > 0) out.push({ unit, stage, level, rate: unitIncome(state, stage, unit, config, mods) });
+    }
+  }
+  return out;
+}
+
 /** Toplam saniyelik otomatik gelir: bütün aşamalardaki birimlerin toplamı. */
 export function incomePerSecond(state, config = CONFIG, stages = STAGES) {
   const mods = computeModifiers(state, stages);

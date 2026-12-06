@@ -71,6 +71,7 @@ tests/                  Vitest testleri
 | 21 | Bütün aşamalar için atölye panelleri (30 yeni panel) | ✅ |
 | 22 | Prestij sonrası tekrar görevleri; prestij dengesi market taşınarak yeniden ölçüldü | ✅ |
 | 23 | Günlük giriş ödülü (7 günlük seri) ve 32 başarım; denge yeniden ölçüldü (36 gün korunur) | ✅ |
+| 24 | Üretim döngüleri: birimler parayı döngü sonunda öder, sarı döngü çubuğu, tam hızda çizgili çubuk | ✅ |
 
 ## Yeni aşama eklemek
 
@@ -291,6 +292,23 @@ tek özet bildirimi gösterilir. Veriler `src/data/achievements.js`; koşullar o
 **Denge:** Simülasyon her günün ilk oturumunda günlük ödülü alır ve başarımları denetler. Ek elmaslar Bereket'i
 erkene çektiği için Bereket fiyatları 30/50/80/130/200 → 30/70/120/190/300 yapıldı; örnek oyuncu yine 36. günde bitirir
 (hızlı 32,5, yavaş 38. gün).
+
+## Üretim döngüleri
+
+Gelirli her birim parasını sürekli değil, **döngü dolunca topluca** öder. Panelin alt kenarındaki sarı çubuk
+döngünün ilerlemesidir; dolunca para düşer, çubuk kısaca parlar ve başa döner. Birimin yazısı
+"+ödeme / süre" biçimindedir (ör. `+9 / 1,5 sn`).
+
+- **Taban süre:** aşamadaki gelirli birim sırasına göre 1,5 / 3 / 6 / 10 / 16 sn (birim verisinde `cycleSeconds` ile değiştirilebilir).
+- **Kısalma:** her yıldızda (dönüm noktası) süre ×0,75. Yıldız geliri de ×2 yaptığı için döngü başına ödeme de büyür.
+- **Tam hız:** süre 0,5 sn'ye inince para sürekli akar, çubuk dolu kalır ve üstünde çapraz sarı çizgiler akar
+  (ilk birimler ~150. seviyede, son birimler çok daha geç).
+- **Denge değişmez:** ödeme = saniyelik gelir × döngü süresi, yani ortalama gelir aynıdır. Reklam/iksir ve haşere
+  çarpanları parayı etkiler, hızı değil. Olayla duran birimin döngüsü bekler, çubuğu soluklaşır.
+- Döngü ilerlemesi kaydedilmez (yeniden açılışta çubuk baştan başlar; aradaki süre çevrimdışı kazançtır).
+- Gelirsiz birimlerde (Ağa, Kaymakam…) alt çubuk eskisi gibi sonraki yıldıza ilerlemeyi gösterir.
+
+Ayarlar: `src/data/config.js` → `cycle`; kurallar `src/economy/cycles.js`; testler `tests/cycles.test.js`.
 
 ## Elmas ve market
 

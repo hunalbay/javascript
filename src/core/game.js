@@ -1,6 +1,7 @@
 import { CONFIG } from '../data/config.js';
 import { createInitialState } from './state.js';
-import { incomePerSecond, clickValue } from '../economy/income.js';
+import { incomePerSecond, clickValue, unitRates } from '../economy/income.js';
+import { advanceCycles, unitCycle } from '../economy/cycles.js';
 import { quoteBuy } from '../economy/purchase.js';
 import { findUpgrade, upgradeStatus } from '../economy/upgrades.js';
 import { activeQuests } from '../economy/quests.js';
@@ -82,6 +83,8 @@ export function createGame({
   // { id, type, stage, hp, maxHp, age, lifetime, group, seed }
   let pests = [];
   let nextPestId = 1;
+  // Üretim döngüsü ilerlemesi (kaydedilmez): unitId → { t, bank }
+  const cycles = new Map();
   let spawnIn = config.pests.firstSpawnSeconds;
 
   // Acil sipariş (haberci): sahnedeki teklif ve dokunulup reklam onayı bekleyen ödül
@@ -148,9 +151,27 @@ export function createGame({
       if (!isPositiveNumber(dtSeconds)) return 0;
       const t = now();
       const effective = dtSeconds + extraBoostSeconds(state, t - dtSeconds * 1000, t, config);
-      const amount = earn(baseIps() * effective * pestPenalty());
+      let amount;
+      if (calc.incomePerSecond === incomePerSecond) {
+        // Üretim döngüleri: her birim döngüsü dolunca biriktirdiğini öder (ortalama gelir aynı)
+        const r = advanceCycles(cycles, unitRates(state, config), dtSeconds, (effective / dtSeconds) * pestPenalty(), config);
+        amount = earn(r.paid);
+        if (r.completed.length) emit('cycles', { completed: r.completed });
+      } else {
+        amount = earn(baseIps() * effective * pestPenalty()); // test kuralları: sürekli gelir
+      }
       state.stats.autoEarned += amount;
       return amount;
+    },
+
+    /** Birimin üretim döngüsü: { seconds, fast, progress 0–1 }. Seviye yoksa null. */
+    unitCycle(unitId) {
+      const found = findUnit(unitId);
+      const level = state.units[unitId] ?? 0;
+      if (!found || !level || !(found.unit.baseIncome > 0)) return null;
+      const c = unitCycle(found.unit, found.stage, level, config);
+      const p = cycles.get(unitId);
+      return { ...c, progress: c.fast ? 1 : Math.min(1, (p?.t ?? 0) / c.seconds) };
     },
 
     // Çevrimdışı kazancı ekler (hesap economy/offline.js'te yapılır).
@@ -165,6 +186,7 @@ export function createGame({
     replaceState(next) {
       state = next;
       pests = [];
+      cycles.clear();
       emit('replace', {});
     },
 
@@ -189,6 +211,7 @@ export function createGame({
       const { state: next, gained } = prestigeReset(state, now(), config);
       state = next;
       pests = [];
+      cycles.clear();
       offer = null;
       pendingOffer = null;
       offerIn = config.offer.firstSeconds;

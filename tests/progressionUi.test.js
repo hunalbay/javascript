@@ -127,7 +127,7 @@ describe('görev, yükseltme ve reklam arayüzü', () => {
       expect($('.ad-btn__title').textContent).toBe('×2 AKTİF');
       expect($('.ad-btn__sub').textContent).toBe('1:00:00');
       expect($('.hud__rate').textContent).toBe('+10 /sn');
-      expect($('[data-unit="irgat"] .unit__income').textContent).toBe('+10 /sn');
+      expect($('[data-unit="irgat"] .unit__income').textContent).toBe('+15 / 1,5 sn');
 
       t += 25 * 60_000 + 7000;
       app.render();

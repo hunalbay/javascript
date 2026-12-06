@@ -122,8 +122,8 @@ describe('haşereler (oyun)', () => {
     const [b] = game.spawnPest('bocek');
     expect(game.incomePerSecond()).toBeCloseTo(full * (1 - CONFIG.pests.incomePenaltyPerGroup));
     const before = game.state.money;
-    game.tick(1);
-    expect(game.state.money - before).toBeCloseTo(full * (1 - CONFIG.pests.incomePenaltyPerGroup));
+    game.tick(1.5); // ırgatın bir üretim döngüsü
+    expect(game.state.money - before).toBeCloseTo(1.5 * full * (1 - CONFIG.pests.incomePenaltyPerGroup));
     game.hitPest(b.id);
     expect(game.incomePerSecond()).toBeCloseTo(full);
   });

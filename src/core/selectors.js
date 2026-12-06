@@ -37,6 +37,7 @@ export function getUnitViews(game, stageId) {
       unlockProgress: progress,
       income: unitIncome(state, stage, unit, config, mods) * game.boostMultiplier(),
       producesIncome: unit.baseIncome > 0,
+      cycle: game.unitCycle(unit.id), // { seconds, fast, progress } | null
       effects,
       milestone: withMultiplier(nextMilestone(level, config.milestones), config.milestones.multiplier),
       stars: milestonesReached(level, config.milestones),
