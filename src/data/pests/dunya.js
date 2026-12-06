@@ -13,7 +13,7 @@ export const dunyaPests = [
     speed: 1.6,
     swarm: 5,
     reward: { incomeSeconds: 4, clicks: 2 },
-    swarmBonus: { gemChance: 0.3, gems: 1 },
+    swarmBonus: { gemChance: 0.15, gems: 1 },
   },
   {
     id: 'meteor',

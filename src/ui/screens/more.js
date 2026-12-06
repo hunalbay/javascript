@@ -9,6 +9,7 @@ import { screenHeader } from './index.js';
 import { createMarketPanel } from '../components/marketPanel.js';
 import { createGiftPanel } from '../components/giftPanel.js';
 import { createDailyCard } from '../components/dailyCard.js';
+import { createAdminTuningPanel } from '../components/adminTuningPanel.js';
 
 const section = (title, hint, children) =>
   h('section', { class: 'card' }, [
@@ -110,11 +111,14 @@ export function createMoreScreen(session) {
 
   const daily = createDailyCard({ game: session.game, onOpen: () => session.openDaily?.() });
 
+  const tuning = createAdminTuningPanel({ game: session.game, onChange: () => session.saveNow() });
+
   const nodes = [
     screenHeader(t.title),
     daily.el,
     market.el,
     gift.el,
+    tuning.el,
     section(t.saveSection, t.saveHint, [lastSaved, h('div', { class: 'card__row' }, [saveBtn, saveFeedback])]),
     section(t.exportTitle, t.exportHint, [exportBox, h('div', { class: 'card__row' }, [exportBtn, copyBtn, exportFeedback])]),
     section(t.importTitle, t.importHint, [importBox, h('div', { class: 'card__row' }, [importBtn, importFeedback])]),
@@ -123,6 +127,7 @@ export function createMoreScreen(session) {
 
   function update() {
     daily.update();
+    tuning.update();
     market.update();
     gift.update();
     const at = session.lastSavedAt();
@@ -142,5 +147,5 @@ export function createMoreScreen(session) {
   }
 
   update();
-  return { nodes, update, market, gift, daily };
+  return { nodes, update, market, gift, daily, tuning };
 }

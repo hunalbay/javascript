@@ -216,3 +216,33 @@
   border-radius: var(--radius-sm);
   user-select: all;
 }
+
+/* ——— Yönetici ayarları (haşereler) ——— */
+.tuning__row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: var(--space-3);
+}
+
+.tuning__head {
+  display: flex;
+  justify-content: space-between;
+  font-weight: 800;
+  font-size: var(--fs-sm);
+}
+
+.tuning__value {
+  color: var(--c-gold);
+  font-variant-numeric: tabular-nums;
+}
+
+.tuning__range {
+  width: 100%;
+  min-height: 32px;
+  accent-color: var(--c-gold);
+}
+
+.tuning__summary {
+  margin-top: var(--space-3);
+}

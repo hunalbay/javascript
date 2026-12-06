@@ -7,7 +7,7 @@
 //   speed      görsel hareket hızı (1 = normal)
 //   swarm      (isteğe bağlı) aynı anda kaç tane birlikte çıkar; sürü tek grup sayılır
 //   reward     her biri temizlenince: incomeSeconds × saniyelik gelir + clicks × tıklama değeri,
-//              gems = elmas
+//              gems = elmas, gemChance = elmasın çıkma olasılığı (yoksa 1)
 //   swarmBonus (isteğe bağlı) sürünün tamamı temizlenince gemChance olasılıkla gems elmas
 export const koyPests = [
   {
@@ -37,7 +37,7 @@ export const koyPests = [
     speed: 1.3,
     swarm: 4,
     reward: { incomeSeconds: 5, clicks: 2 },
-    swarmBonus: { gemChance: 0.3, gems: 1 },
+    swarmBonus: { gemChance: 0.15, gems: 1 },
   },
   {
     id: 'altin-bocek',
@@ -46,6 +46,6 @@ export const koyPests = [
     hp: 1,
     lifetime: 7,
     speed: 1.8,
-    reward: { incomeSeconds: 10, clicks: 5, gems: 1 },
+    reward: { incomeSeconds: 10, clicks: 5, gems: 1, gemChance: 0.5 },
   },
 ];

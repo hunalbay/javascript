@@ -33,7 +33,7 @@ import {
   baitFactor,
   stewardActive,
 } from '../economy/shop.js';
-import { pickPestType, nextSpawnDelay, pestReward, pestGroupCount, pestIncomeMultiplier } from '../economy/pests.js';
+import { pickPestType, nextSpawnDelay, pestReward, pestGroupCount, pestIncomeMultiplier, pestTuning, TUNING_LIMITS } from '../economy/pests.js';
 
 const isPositiveNumber = (n) => typeof n === 'number' && Number.isFinite(n) && n > 0;
 
@@ -371,7 +371,7 @@ export function createGame({
         emit('pestEscape', { pests: escaped });
       }
       if (active) {
-        spawnIn -= step / baitFactor(state, now()); // Haşere Yemi beklemeyi kısaltır
+        spawnIn -= (step * pestTuning(state, config).frequency) / baitFactor(state, now()); // Haşere Yemi ve sıklık ayarı
         if (spawnIn <= 0) {
           if (pestGroupCount(pests) < config.pests.maxGroups) {
             spawnPests(stageId);
@@ -466,12 +466,13 @@ export function createGame({
       }
       pests = pests.filter((p) => p !== pest);
       const type = findPestType(pest.type);
-      const reward = pestReward(type, { incomePerSecond: baseIps() * multiplier(), clickValue: this.clickValue() });
+      const tuning = pestTuning(state, config);
+      const reward = pestReward(type, { incomePerSecond: baseIps() * multiplier(), clickValue: this.clickValue(), tuning, rng });
       let swarmCleared = false;
       if (type.swarm && !pests.some((p) => p.group === pest.group)) {
         swarmCleared = true;
         const bonus = type.swarmBonus;
-        if (bonus && rng() < bonus.gemChance) reward.gems += bonus.gems;
+        if (bonus && rng() < Math.min(1, bonus.gemChance * tuning.gemChance)) reward.gems += bonus.gems;
       }
       const money = earn(reward.money);
       state.gems += reward.gems;
@@ -481,6 +482,24 @@ export function createGame({
       const result = { ok: true, killed: true, type: pest.type, money, gems: reward.gems, swarmCleared };
       emit('pestKill', result);
       return result;
+    },
+
+    /** Geçerli haşere ayarları (varsayılan × yönetici ayarı). */
+    pestTuning: () => pestTuning(state, config),
+
+    /** Yönetici modunda haşere ayarını değiştirir (gold | gemChance | frequency, çarpan). */
+    setPestTuning(key, value) {
+      if (!state.admin.infiniteGems) return { ok: false, reason: 'admin' };
+      const lim = TUNING_LIMITS[key];
+      if (!lim || typeof value !== 'number' || !Number.isFinite(value)) return { ok: false, reason: 'invalid' };
+      state.admin.tuning = { ...(state.admin.tuning ?? {}), [key]: Math.min(lim.max, Math.max(lim.min, value)) };
+      if (key === 'frequency') spawnIn = Math.min(spawnIn, nextSpawnDelay(config, rng) / pestTuning(state, config).frequency);
+      return { ok: true, value: state.admin.tuning[key] };
+    },
+
+    resetPestTuning() {
+      state.admin.tuning = {};
+      return { ok: true };
     },
 
     // ——— Olaylar ———

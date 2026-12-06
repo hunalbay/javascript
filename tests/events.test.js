@@ -37,8 +37,21 @@ describe('haşere hesapları', () => {
   });
 
   it('ödül = gelir saniyesi × gelir + tıklama × tıklama değeri', () => {
-    expect(pestReward(type('fare'), { incomePerSecond: 10, clickValue: 2 })).toEqual({ money: 45 * 10 + 20 * 2, gems: 0 });
-    expect(pestReward(type('altin-bocek'), { incomePerSecond: 0, clickValue: 1 }).gems).toBe(1);
+    expect(pestReward(type('fare'), { incomePerSecond: 10, clickValue: 2 })).toMatchObject({ money: 45 * 10 + 20 * 2, gems: 0 });
+    // altın böceğin elması olasılıklı
+    const gold = type('altin-bocek');
+    expect(pestReward(gold, { clickValue: 1, rng: () => 0.1 }).gems).toBe(1);
+    expect(pestReward(gold, { clickValue: 1, rng: () => 0.9 }).gems).toBe(0);
+    expect(pestReward(gold, { clickValue: 1 }).gemChance).toBe(gold.reward.gemChance);
+  });
+
+  it('ayarlar: altın çarpanı, en az altın, elmas olasılığı', () => {
+    const tuning = { gold: 2, gemChance: 1.5, frequency: 1, minGold: 5 };
+    expect(pestReward(type('fare'), { incomePerSecond: 10, clickValue: 2, tuning }).money).toBe(2 * (45 * 10 + 20 * 2));
+    expect(pestReward(type('bocek'), { tuning }).money).toBe(5); // gelir yokken bile altın
+    expect(pestReward(type('altin-bocek'), { tuning }).gemChance).toBeCloseTo(0.75);
+    expect(pestReward(type('altin-bocek'), { tuning: { ...tuning, gemChance: 5 } }).gemChance).toBe(1);
+    expect(pestReward(type('bocek'), { tuning: { ...tuning, gold: 0 } }).money).toBe(0);
   });
 
   it('gelir kaybı grup başına uygulanır ve sınırlıdır', () => {
@@ -89,7 +102,7 @@ describe('haşereler (oyun)', () => {
     const before = state.money;
     const r = game.hitPest(fare.id);
     expect(r.killed).toBe(true);
-    const expected = 45 * game.baseIncomePerSecond() + 20 * game.clickValue();
+    const expected = (45 * game.baseIncomePerSecond() + 20 * game.clickValue()) * CONFIG.pests.goldMultiplier;
     expect(r.money).toBeCloseTo(expected);
     expect(state.money - before).toBeCloseTo(expected);
     expect(state.stats.pestsCleared).toBe(1);
@@ -97,8 +110,8 @@ describe('haşereler (oyun)', () => {
     expect(game.hitPest(fare.id)).toMatchObject({ ok: false, reason: 'gone' });
   });
 
-  it('altın böcek elmas verir', () => {
-    const { game, state } = setup();
+  it('altın böcek olasılıkla elmas verir', () => {
+    const { game, state } = setup({ rng: () => 0.1 }); // 0.1 < gemChance
     const [b] = game.spawnPest('altin-bocek');
     game.hitPest(b.id);
     expect(state.gems).toBe(1);
