@@ -86,6 +86,7 @@ tests/                  Vitest testleri
 | 36 | Dönüşte reklamla ×3, ardından "bir reklam daha" ile ×7 (en fazla 10 dk'lık üretim katlanır) | ✅ |
 | 37 | Tempo üç oyuncu tipine göre: sade 36 gün, her şeyi kullanan (reklam, böcek, elmas, usta) ~12 gün | ✅ |
 | 38 | Bulut kaydı: claude.ai bağlantısında ilerleme hesaba bağlı saklanır (telefonda sıfırlanma sorunu) | ✅ |
+| 39 | GitHub Pages yayını (`npm run pages` → `docs/`), ana ekrana eklenebilir uygulama simgesi | ✅ |
 
 ## Yeni aşama eklemek
 
@@ -492,6 +493,19 @@ aranın ortasında biterse yalnızca kalan kısım çarpılır. Gerçek reklam S
   Claude hesabı olmayan ya da düzenleme izni olmayan ziyaretçiler yalnızca yerel kayıt kullanır; onlar için
   Daha Fazla → Kayıt kodu (dışa/içe aktar) yedektir. Kalıcı çözüm oyunu kendi alan adında yayınlamaktır.
 - Açılışta tarayıcıdan kalıcı depolama istenir (`navigator.storage.persist`).
+
+### GitHub Pages yayını
+
+Oyun herkese açık bir adreste yayınlanır: **https://hunalbay.github.io/javascript/**
+Kayıt, oyuncunun kendi tarayıcısında kalıcı olarak tutulur (normal bir site gibi); Claude hesabı gerekmez.
+
+- Güncellemek: `npm run pages` → `docs/` klasörünü commit edip dala gönder. Pages birkaç dakikada yenilenir.
+- `docs/`: tek dosyalık oyun (`index.html`), uygulama bilgisi (`manifest.webmanifest`) ve simgeler (kaynakları `pages/`).
+  Telefonda "Ana ekrana ekle" ile uygulama gibi tam ekran açılır. Yönetici sayfası yayınlanmaz.
+- İlk kurulum (bir kez): GitHub → repo → Settings → Pages → Build and deployment → Source: "Deploy from a branch",
+  Branch: `claude/eager-mendel-mx1kdr`, klasör `/docs` → Save.
+- Kayıt yine de tarayıcıya bağlıdır: tarayıcı verisi silinirse, gizli sekmede ya da başka cihazda ilerleme görünmez.
+  Cihaz değiştirmek için Daha Fazla → Kayıt kodu kullanılır.
 
 ### Güvenlik sınırları (bilinçli olarak kabul edilenler)
 
