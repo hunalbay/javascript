@@ -284,7 +284,7 @@ export function createApp(
       if (!result.ok) return result;
       seen = null; // yeni turda eski bildirimleri tekrarlama
       const mult = formatNumber(game.prestigeInfo().multiplier, { smallDecimals: 1 });
-      toaster.show({ icon: 'prestige', title: tr.screens.prestige.toast, text: fill(tr.screens.prestige.toastText, { shares: result.gained, mult }), variant: 'gold' });
+      toaster.show({ icon: 'prestige', title: fill(tr.screens.prestige.toast, { country: game.prestigeInfo().country }), text: fill(tr.screens.prestige.toastText, { shares: result.gained, mult }), variant: 'gold' });
       saveNow();
       navigation.go('factory');
       loop.renderNow();

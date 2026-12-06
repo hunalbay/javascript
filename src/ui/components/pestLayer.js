@@ -114,11 +114,14 @@ export function createPestLayer({ onHit, escapeSeconds = 1.2, now = () => perfor
   function floater(text, x, y, gem) {
     while (fx.querySelectorAll('.pest-floater').length >= MAX_FLOATERS) fx.querySelector('.pest-floater').remove();
     const el = h('span', { class: `pest-floater${gem ? ' pest-floater--gem' : ''}` }, [
-      gem ? h('span', { class: 'pest-floater__icon', html: icons.gem }) : null,
+      h('span', { class: 'pest-floater__icon', html: gem ? icons.gem : icons.coin }),
       h('span', { text }),
     ]);
-    el.style.left = `${x}px`;
-    el.style.top = `${y}px`;
+    // Kenardaki haşerede yazı sahneden taşmasın
+    const w = fx.clientWidth;
+    const left = w > 120 ? Math.min(Math.max(x, 60), w - 60) : x;
+    el.style.left = `${left}px`;
+    el.style.top = `${Math.max(y, 40)}px`;
     el.addEventListener('animationend', () => el.remove(), { once: true });
     fx.append(el);
   }

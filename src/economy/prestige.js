@@ -1,9 +1,10 @@
 import { CONFIG } from '../data/config.js';
 import { createInitialState } from '../core/state.js';
 
-// Prestij (Yeniden Kuruluş). Oyun bir kez tamamlanınca (stats.completedAt) açılır.
-// Oyuncu fabrikayı sıfırlar; bu turdaki toplam kazanca göre miras hissesi alır.
-// Her hisse bütün otomatik geliri kalıcı olarak artırır (config.prestige.perShare, toplanır).
+// Prestij (Yeni Ülkede Başla). Oyun bir kez tamamlanınca (stats.completedAt) açılır.
+// Oyuncu tecrübesiyle başka bir ülkede sıfırdan başlar; bu turdaki toplam kazanca göre tecrübe puanı alır.
+// Puanlar bütün otomatik geliri kalıcı olarak artırır ve birbirini katlar: (1 + perShare) ^ puan.
+// Kodda adı hâlâ "shares" (kayıt uyumluluğu).
 
 /** Prestij sekmesi açık mı (oyun en az bir kez bitti mi)? */
 export const prestigeUnlocked = (state) => (state.stats?.completedAt ?? 0) > 0;
@@ -26,7 +27,7 @@ export const pendingShares = (state, config = CONFIG) => (prestigeUnlocked(state
 
 /** Kalıcı gelir çarpanı (sahip olunan hisselere göre). */
 export const prestigeMultiplier = (state, config = CONFIG, shares = state.prestige?.shares ?? 0) =>
-  1 + config.prestige.perShare * shares;
+  (1 + config.prestige.perShare) ** shares;
 
 export const canPrestige = (state, config = CONFIG) => pendingShares(state, config) >= 1;
 

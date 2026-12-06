@@ -116,16 +116,21 @@
   position: absolute;
   display: flex;
   align-items: center;
-  gap: 3px;
-  font-size: 15px;
+  gap: 4px;
+  padding: 2px 8px 2px 4px;
+  font-size: 20px;
   font-weight: 900;
   color: var(--c-gold);
+  background: rgb(18 26 48 / 0.72);
+  border: 2px solid var(--c-outline);
+  border-radius: 999px;
+  z-index: 3;
   white-space: nowrap;
   text-shadow:
     0 2px 0 var(--c-outline),
     0 0 4px rgb(0 0 0 / 0.45);
   transform: translate(-50%, -50%);
-  animation: pest-float 1100ms ease-out forwards;
+  animation: pest-float 1800ms ease-out forwards;
 }
 
 .pest-floater--gem {
@@ -133,8 +138,14 @@
 }
 
 .pest-floater__icon {
-  width: 18px;
-  height: 18px;
+  display: flex;
+  width: 22px;
+  height: 22px;
+}
+
+.pest-floater__icon svg {
+  width: 100%;
+  height: 100%;
 }
 
 .pests__penalty {
@@ -212,13 +223,17 @@
     opacity: 0;
     transform: translate(-50%, -50%) scale(0.8);
   }
-  15% {
+  12% {
     opacity: 1;
-    transform: translate(-50%, -80%) scale(1.1);
+    transform: translate(-50%, -90%) scale(1.15);
+  }
+  70% {
+    opacity: 1;
+    transform: translate(-50%, -170%) scale(1);
   }
   100% {
     opacity: 0;
-    transform: translate(-50%, -260%) scale(1);
+    transform: translate(-50%, -230%) scale(1);
   }
 }
 

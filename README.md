@@ -79,6 +79,7 @@ tests/                  Vitest testleri
 | 29 | Herkese açık hediye kodları: kod adı, geçerlilik süresi; her kayıtta bir kez | ✅ |
 | 30 | Döngü süresi her seviyede kısalır; tam hıza 50–200. seviyede ulaşılır | ✅ |
 | 31 | Destek birimleri açılınca +%100, her seviyede +%25 (aşama çarpanlarıyla denge korundu) | ✅ |
+| 32 | Prestij "Yeni Ülkede Başla": tecrübe puanları katlanır, her ülke öncekinden hızlı (36→28→22→19→16 gün…); böcek ödülü büyük ve altın simgeli yazıyla | ✅ |
 
 ## Yeni aşama eklemek
 
@@ -219,28 +220,40 @@ tek başına açmasın.
 Ana ayarlar: Köy fiyat artışı %20 (`koy.js` → `economy.costGrowth`), İlçe eşiği 50 Mr + Köy Ağası
 (`roadmap.js`). `tests/balance.test.js` (Köy), `tests/ilce.test.js` (İlçe) ve `tests/il.test.js` (İl) `tests/bolge.test.js` (Bölge), `tests/ulke.test.js` (Ülke) ve `tests/dunya.test.js` (Dünya) bu tempoyu korur: değerler değişip tempo bozulursa test kırılır.
 
-## Prestij (Yeniden Kuruluş)
+## Prestij (Yeni Ülkede Başla)
 
-Oyun bir kez bitince (Küresel Patron) Prestij sekmesi açılır. Oyuncu fabrikayı yeniden kurabilir:
-para, birimler, yükseltmeler ve aşamalar sıfırlanır, Köy'den başlanır. Karşılığında bu turdaki toplam kazanca
-göre miras hissesi alınır: `hisse = taban(kök(toplam kazanç / 1 Ud))` (oyun bitişinde ~19 hisse).
-Her hisse bütün otomatik geliri kalıcı olarak %3 artırır (toplanır). Kalanlar: elmas, market ürünleri,
-reklam çarpanı, istatistikler, günlük ödül serisi, başarımlar ve hisseler. Onay penceresi yanlışlıkla sıfırlamayı önler. İlk oyunun temposu değişmez.
+Oyun bir kez bitince (Küresel Patron) Prestij sekmesi açılır. Oyuncu tecrübesini yanına alıp **başka bir ülkede
+sıfırdan başlar**: para, birimler, yükseltmeler ve aşamalar geride kalır, yeni ülkede Köy'den başlanır.
+Karşılığında bu turdaki toplam kazanca göre **tecrübe puanı** alınır: `puan = taban(kök(toplam kazanç / 1 Ud))`
+(oyun bitişinde ~20 puan). Her puan bütün otomatik geliri kalıcı olarak %1,32 artırır ve puanlar **birbirini katlar**
+(`çarpan = 1,0132 ^ puan`): her bitiş geliri yaklaşık ×1,3 yapar, bu yüzden her yeni ülke bir öncekinden daha hızlı
+biter ama ikinci ülke birden çok kısalmaz. İstenildiği kadar tekrar edilebilir.
+
+Ülkeler sırayla gelir: Türkiye → Almanya → Japonya → Brezilya → Kanada → Hindistan → Mısır → Avustralya → Meksika →
+Güney Kore → İtalya → Nijerya, sonra "Almanya · 2. kez" gibi devam eder (`src/data/countries.js`).
+Prestij ekranında şu anki ülke, düğmede sıradaki ülke görünür; geçişte "Hoş geldin, Almanya!" bildirimi çıkar.
+Yanında götürülenler: elmas, market ürünleri, reklam çarpanı, istatistikler, günlük ödül serisi, başarımlar ve
+tecrübe puanları. Onay penceresi yanlışlıkla sıfırlamayı önler. İlk oyunun temposu değişmez.
+(Kayıtta alanın adı uyumluluk için hâlâ `prestige.shares`.)
 
 **Tekrar görevleri:** Yeniden kuruluştan sonra ana ödülü alınmış her görev, o turda bir kez daha gelir
 (listede mor "Tekrar" etiketiyle). Tekrar görevleri yalnızca para ödülü verir; elmas ödülü oyun boyunca bir kez
 alınır. Ana ödülü hiç alınmamış görev elmaslı ana hâliyle gelir. Kayıtta `quests.claimed` (kalıcı) ve
 `quests.run` (bu tur) tutulur.
 
-| Tur | Başlangıç hissesi | Gelir çarpanı | Bitiş (örnek oyuncu) |
+| Ülke | Başlangıç puanı | Gelir çarpanı | Bitiş (örnek oyuncu) |
 |---|---|---|---|
-| 1. tur | 0 | ×1 | 36. gün |
-| 2. tur | 19 | ×1,57 | ~23. gün |
-| 3. tur | 39 | ×2,17 | ~18. gün |
-| 4. tur | 58 | ×2,74 | ~15. gün |
+| 1. Türkiye | 0 | ×1 | ~36 gün |
+| 2. Almanya | 19 | ×1,28 | ~28 gün |
+| 3. Japonya | 38 | ×1,65 | ~22 gün |
+| 4. Brezilya | 58 | ×2,14 | ~19 gün |
+| 5. Kanada | 78 | ×2,78 | ~16 gün |
+| 6. Hindistan | 97 | ×3,57 | ~13 gün |
+| 7. Mısır | 116 | ×4,58 | ~12 gün |
+| 8. Avustralya | 139 | ×6,19 | ~10 gün |
 
 Ölçüm, bir önceki turun son durumundan (market ve elmas taşınarak) yapılır: `simulate({ from: öncekiDurum })`.
-Hızlı tahmin için: `npm run balance -- ref son 3 <hisse>`. Ayarlar: `src/data/config.js` → `prestige`;
+Ayarlar: `src/data/config.js` → `prestige`;
 formüller `src/economy/prestige.js`; testler `tests/prestige.test.js`.
 
 ## Haşereler
