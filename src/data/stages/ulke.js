@@ -16,7 +16,7 @@ export const ulke = {
   scene: 'ulke',
   economy: {
     costGrowth: 1.2,
-    incomeMultiplier: 0.95,
+    incomeMultiplier: 0.9,
   },
   units: [
     {

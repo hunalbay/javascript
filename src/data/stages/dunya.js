@@ -16,7 +16,7 @@ export const dunya = {
   scene: 'dunya',
   economy: {
     costGrowth: 1.2,
-    incomeMultiplier: 1.0,
+    incomeMultiplier: 0.97,
   },
   units: [
     {

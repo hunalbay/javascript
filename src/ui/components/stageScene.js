@@ -25,6 +25,14 @@ export function createStageScene({ onNavigate }) {
 
   const prev = h('button', { class: 'scene__arrow scene__arrow--prev', type: 'button', 'aria-label': tr.stages.prev, html: ARROW_LEFT });
   const next = h('button', { class: 'scene__arrow scene__arrow--next', type: 'button', 'aria-label': tr.stages.next, html: ARROW_RIGHT });
+  // Başka aşamada haşere/haberci varsa o yöndeki okta işaret
+  const alertBadge = (btn) => {
+    const badge = h('span', { class: 'scene__alert', hidden: true });
+    btn.append(badge);
+    return badge;
+  };
+  const prevAlert = alertBadge(prev);
+  const nextAlert = alertBadge(next);
 
   const el = h('section', { class: 'scene', 'aria-roledescription': 'aşama', title: tr.stages.swipeHint }, [
     art,
@@ -67,8 +75,9 @@ export function createStageScene({ onNavigate }) {
    * @param statuses  game.stageStatuses()
    * @param currentId görüntülenen aşama
    * @param units     state.units (sahne katmanları için)
+   * @param alerts    game.stageAlerts(): { [stageId]: { pests, offer } }
    */
-  function update(statuses, currentId, units) {
+  function update(statuses, currentId, units, alerts = {}) {
     const viewable = statuses.filter((s) => s.viewable);
     const index = viewable.findIndex((s) => s.stage.id === currentId);
     const st = viewable[index] ?? viewable[0];
@@ -104,7 +113,24 @@ export function createStageScene({ onNavigate }) {
       const dot = dots.children[i];
       dot.classList.toggle('is-unlocked', s.unlocked);
       dot.classList.toggle('is-current', s.stage.id === st.stage.id);
+      const a = s.stage.id === st.stage.id ? null : alerts[s.stage.id];
+      dot.classList.toggle('is-pest', !!a?.pests);
+      dot.classList.toggle('is-offer', !!a?.offer);
     });
+
+    // Oklar: o yönde haşere/haberci olan aşama varsa işaret (haberci önceliklidir)
+    const side = (list) => {
+      const found = list.map((s) => alerts[s.stage.id]).filter((a) => a && (a.pests || a.offer));
+      if (!found.length) return null;
+      return found.some((a) => a.offer) ? 'offer' : 'pest';
+    };
+    const setAlert = (badge, btn, kind, label) => {
+      badge.hidden = !kind;
+      badge.className = `scene__alert${kind ? ` scene__alert--${kind}` : ''}`;
+      btn.setAttribute('aria-label', kind ? `${label} · ${kind === 'offer' ? tr.stages.alertOffer : tr.stages.alertPests}` : label);
+    };
+    setAlert(prevAlert, prev, side(viewable.slice(0, current.index)), tr.stages.prev);
+    setAlert(nextAlert, next, side(viewable.slice(current.index + 1)), tr.stages.next);
   }
 
   return { el, update };
