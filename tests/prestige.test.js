@@ -53,12 +53,15 @@ describe('prestij formülleri', () => {
     expect(canPrestige(s)).toBe(false);
   });
 
-  it('hisseler bütün otomatik geliri kalıcı olarak artırır', () => {
+  it('tecrübe puanları bütün otomatik geliri kalıcı olarak artırır ve birbirini katlar', () => {
     const s = finished();
     const base = incomePerSecond(s);
     s.prestige.shares = 10;
-    expect(prestigeMultiplier(s)).toBeCloseTo(1 + 10 * perShare, 9);
-    expect(incomePerSecond(s) / base).toBeCloseTo(1 + 10 * perShare, 9);
+    expect(prestigeMultiplier(s)).toBeCloseTo((1 + perShare) ** 10, 9);
+    expect(incomePerSecond(s) / base).toBeCloseTo((1 + perShare) ** 10, 9);
+    // bir bitiş (~20 puan) geliri ~×1,3 yapar; puanlar katlandıkça her ülke daha da hızlanır
+    expect(prestigeMultiplier(s, CONFIG, 20)).toBeCloseTo(1.3, 1);
+    expect(prestigeMultiplier(s, CONFIG, 40) / prestigeMultiplier(s, CONFIG, 20)).toBeCloseTo(prestigeMultiplier(s, CONFIG, 20), 9);
   });
 });
 
@@ -92,7 +95,8 @@ describe('yeniden kuruluş', () => {
     s.stats.completedAt = 1;
     const info = game.prestigeInfo();
     expect(info).toMatchObject({ unlocked: true, shares: 0, pending: 20, canPrestige: true });
-    expect(info.nextMultiplier).toBeCloseTo(1 + 20 * perShare, 9);
+    expect(info.nextMultiplier).toBeCloseTo((1 + perShare) ** 20, 9);
+    expect(info).toMatchObject({ country: 'Türkiye', nextCountry: 'Almanya' });
     expect(game.prestige()).toMatchObject({ ok: true, gained: 20, shares: 20 });
     expect(game.state.totalEarned).toBe(0);
     expect(game.pests).toEqual([]);
@@ -193,24 +197,25 @@ describe('prestij ekranı', () => {
     expect(screen().querySelector('.empty-state__text').textContent).toContain('Küresel Patron');
   });
 
-  it('bitince hisseler gösterilir; onaylayınca fabrika yeniden kurulur', () => {
+  it('bitince tecrübe gösterilir; onaylayınca yeni ülkede başlanır', () => {
     mount(finished());
     expect(screen().querySelector('.prestige').hidden).toBe(false);
     const button = screen().querySelector('.prestige__button');
     expect(button.disabled).toBe(false);
-    expect(button.textContent).toBe('Yeniden kur (+20 hisse)');
+    expect(button.textContent).toBe('Yeni ülke: Almanya (+20 puan)');
     button.click();
-    expect($('.modal__title').textContent).toBe('Fabrika yeniden kurulsun mu?');
+    expect($('.modal__title').textContent).toBe('Yeni ülkeye geçilsin mi?');
+    expect($('.modal .modal__text').textContent).toContain('Yeni ülken: Almanya.');
     [...root.querySelectorAll('.modal .btn')].find((b) => b.textContent === 'Vazgeç').click();
     expect(app.game.state.totalEarned).toBe(4e38);
     button.click();
-    [...root.querySelectorAll('.modal .btn')].find((b) => b.textContent === 'Yeniden kur').click();
+    [...root.querySelectorAll('.modal .btn')].find((b) => b.textContent === 'Yeni ülkede başla').click();
     expect(app.game.state.prestige.shares).toBe(20);
     expect(app.game.state.totalEarned).toBe(0);
     expect($('[data-screen="factory"]').hidden).toBe(false);
-    expect([...root.querySelectorAll('.toast')].some((t) => t.textContent.includes('Fabrika yeniden kuruldu'))).toBe(true);
+    expect([...root.querySelectorAll('.toast')].some((t) => t.textContent.includes('Hoş geldin, Almanya!'))).toBe(true);
     expect(button.disabled).toBe(true);
-    expect(button.textContent).toBe('Henüz hisse yok');
+    expect(button.textContent).toBe('Henüz tecrübe puanı yok');
   });
 
   it('tekrar görevleri listede ve kartta işaretlenir', () => {
@@ -227,12 +232,23 @@ describe('prestij ekranı', () => {
   });
 });
 
-describe('ikinci tur temposu', () => {
-  it('ilk turun sonundan yeniden kurulunca (market ve hisseler taşınır) oyun yaklaşık 20–26 günde biter', () => {
+describe('yeni ülke temposu', () => {
+  it('ikinci ülke ilkinden kısa ama birden çökmez (~28 gün); üçüncü daha da kısa', () => {
     const first = simulate({ profile: 'ref', untilStage: 'son', days: 45 });
     const second = simulate({ profile: 'ref', untilStage: 'son', days: 45, from: JSON.parse(JSON.stringify(first.state)) });
     expect(second.state.prestige.shares).toBeGreaterThanOrEqual(18);
-    expect(second.opened.son / DAY).toBeGreaterThan(20);
-    expect(second.opened.son / DAY).toBeLessThan(26);
+    expect(second.opened.son / DAY).toBeGreaterThan(24);
+    expect(second.opened.son / DAY).toBeLessThan(31);
+    const third = simulate({ profile: 'ref', untilStage: 'son', days: 45, from: JSON.parse(JSON.stringify(second.state)) });
+    expect(third.opened.son).toBeLessThan(second.opened.son - 2 * DAY);
   }, 90_000);
+});
+
+describe('ülkeler', () => {
+  it('her yeniden başlayışta sıradaki ülke; liste bitince tekrar sayılır', async () => {
+    const { countryFor, countryLabel, COUNTRIES } = await import('../src/data/countries.js');
+    expect(countryLabel(countryFor(0))).toBe('Türkiye');
+    expect(countryLabel(countryFor(1))).toBe('Almanya');
+    expect(countryLabel(countryFor(COUNTRIES.length + 1))).toBe('Almanya · 2. kez');
+  });
 });

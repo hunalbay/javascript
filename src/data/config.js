@@ -114,7 +114,10 @@ export const CONFIG = Object.freeze({
   prestige: Object.freeze({
     divisor: 1e36, // hisse = taban((bu turdaki toplam kazanç / divisor) ^ exponent)
     exponent: 0.5,
-    perShare: 0.03, // her hisse bütün otomatik geliri %3 artırır (toplanır); ilk turdan ~19 hisse → 2. tur ~22 gün
+    // Tecrübe puanı: her puan bütün otomatik geliri %1,32 artırır ve puanlar birbirini KATLAR
+    // (çarpan = (1 + perShare) ^ puan). Bir bitiş ~20 puan → her yeni ülke öncekinden ~×1,3 hızlı:
+    // 2. ülke ~28 gün, 3. ~23, 4. ~20, 5. ~17 … her seferinde biraz daha kısa.
+    perShare: 0.0132,
   }),
   // Üretim döngüsü: gelirli birimler parayı her döngü sonunda topluca öder (alttaki sarı çubuk).
   // Ödeme = saniyelik gelir × döngü süresi, yani ortalama gelir ve denge değişmez.

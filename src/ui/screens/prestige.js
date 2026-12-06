@@ -28,6 +28,7 @@ export function createPrestigeScreen({ game, modalHost, onPrestige }) {
     const value = h('strong', { class: 'prestige__value' });
     return { el: h('div', { class: 'prestige__row' }, [h('span', { text: label }), value]), value };
   };
+  const country = row(t.country);
   const shares = row(t.shares);
   const multiplier = row(t.multiplier);
   const pending = row(t.pending);
@@ -37,8 +38,8 @@ export function createPrestigeScreen({ game, modalHost, onPrestige }) {
 
   const panel = h('div', { class: 'prestige' }, [
     h('div', { class: 'prestige__art', html: ART }),
-    h('p', { class: 'prestige__lead', text: fill(t.lead, { pct: formatNumber(game.config.prestige.perShare * 100, { smallDecimals: 0 }) }) }),
-    h('div', { class: 'prestige__rows' }, [shares.el, multiplier.el, pending.el, next.el, resets.el]),
+    h('p', { class: 'prestige__lead', text: fill(t.lead, { pct: formatNumber(game.config.prestige.perShare * 100, { smallDecimals: 2 }) }) }),
+    h('div', { class: 'prestige__rows' }, [country.el, shares.el, multiplier.el, pending.el, next.el, resets.el]),
     button,
     h('p', { class: 'prestige__note', text: t.loses }),
     h('p', { class: 'prestige__note', text: t.keeps }),
@@ -49,7 +50,7 @@ export function createPrestigeScreen({ game, modalHost, onPrestige }) {
     if (!info.canPrestige) return;
     openModal(modalHost, {
       title: t.confirmTitle,
-      body: [h('p', { class: 'modal__text', text: fill(t.confirmText, { shares: info.pending, from: mult(info.multiplier), to: mult(info.nextMultiplier) }) })],
+      body: [h('p', { class: 'modal__text', text: fill(t.confirmText, { country: info.nextCountry, shares: info.pending, from: mult(info.multiplier), to: mult(info.nextMultiplier) }) })],
       actions: [
         { label: t.cancel, variant: 'ghost' }, // önce "Vazgeç": varsayılan odak yıkıcı düğmede olmasın
         { label: t.confirm, variant: 'danger', onClick: () => onPrestige() },
@@ -62,12 +63,13 @@ export function createPrestigeScreen({ game, modalHost, onPrestige }) {
     locked.hidden = info.unlocked;
     panel.hidden = !info.unlocked;
     if (!info.unlocked) return;
+    setText(country.value, info.country);
     setText(shares.value, formatNumber(info.shares, { smallDecimals: 0 }));
     setText(multiplier.value, `×${mult(info.multiplier)}`);
     setText(pending.value, fill(t.pendingValue, { shares: info.pending, mult: mult(info.nextMultiplier) }));
     setText(next.value, formatMoney(info.nextShareAt));
     setText(resets.value, fill(t.resetsValue, { count: info.resets }));
-    setText(button, info.canPrestige ? fill(t.button, { shares: info.pending }) : t.buttonNone);
+    setText(button, info.canPrestige ? fill(t.button, { country: info.nextCountry, shares: info.pending }) : t.buttonNone);
     button.disabled = !info.canPrestige;
   }
 

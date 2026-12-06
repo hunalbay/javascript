@@ -1,3 +1,4 @@
+import { countryFor, countryLabel } from '../data/countries.js';
 import { CONFIG } from '../data/config.js';
 import { createInitialState } from './state.js';
 import { incomePerSecond, clickValue, unitRates } from '../economy/income.js';
@@ -202,6 +203,8 @@ export function createGame({
         multiplier: prestigeMultiplier(state, config),
         nextMultiplier: prestigeMultiplier(state, config, shares + pending),
         nextShareAt: earnedForShares(pending + 1, config),
+        country: countryLabel(countryFor(state.prestige.resets)),
+        nextCountry: countryLabel(countryFor(state.prestige.resets + 1)),
         canPrestige: canPrestige(state, config),
       };
     },
