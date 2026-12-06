@@ -11,7 +11,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "balance": "node tools/balance.js",
-    "oyun": "node tools/build-single.js"
+    "oyun": "node tools/build-single.js",
+    "pages": "node tools/build-single.js && node tools/build-pages.js"
   },
   "devDependencies": {
     "jsdom": "31.0.1",

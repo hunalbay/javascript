@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#1b2440"/>
+  <circle cx="380" cy="128" r="58" fill="#f5b72e"/>
+  <circle cx="380" cy="128" r="40" fill="none" stroke="#c98a12" stroke-width="10"/>
+  <text x="380" y="150" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="64" fill="#c98a12">₺</text>
+  <circle cx="160" cy="138" r="20" fill="#9fb0d6" opacity=".75"/>
+  <circle cx="190" cy="108" r="26" fill="#9fb0d6" opacity=".6"/>
+  <circle cx="232" cy="88" r="20" fill="#9fb0d6" opacity=".45"/>
+  <rect x="132" y="170" width="44" height="130" rx="6" fill="#c9d3ea"/>
+  <path d="M84 420V290l96-60v60l96-60v60l96-60v190z" fill="#e8edf8"/>
+  <rect x="84" y="410" width="344" height="18" rx="4" fill="#9fb0d6"/>
+  <rect x="122" y="330" width="44" height="44" rx="6" fill="#f5b72e"/>
+  <rect x="218" y="330" width="44" height="44" rx="6" fill="#f5b72e"/>
+  <rect x="314" y="330" width="44" height="44" rx="6" fill="#f5b72e"/>
+</svg>
