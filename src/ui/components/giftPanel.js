@@ -71,8 +71,9 @@ export async function redeemGiftCode(game, code, { verify, publicKey }) {
   try {
     const payload = await verify(code, publicKey);
     const r = game.redeemGift(payload);
-    if (!r.ok) return { ok: false, message: r.reason === 'player' ? t.wrongPlayer : t.used };
-    return { ok: true, ...r, message: r.type === 'admin' ? t.adminOn : fill(t.gemsAdded, { gems: r.gems }) };
+    if (!r.ok) return { ok: false, message: { player: t.wrongPlayer, expired: t.expired }[r.reason] ?? t.used };
+    const added = r.label ? fill(t.gemsAddedLabel, { gems: r.gems, label: r.label }) : fill(t.gemsAdded, { gems: r.gems });
+    return { ok: true, ...r, message: r.type === 'admin' ? t.adminOn : added };
   } catch (err) {
     return { ok: false, message: err.message };
   }

@@ -100,6 +100,20 @@ body {
   background: var(--c-panel-2);
 }
 
+.abtn--chip {
+  color: var(--c-text);
+  background: var(--c-panel-2);
+}
+
+.abtn--chip.is-active {
+  color: #2b1d0e;
+  background: var(--c-gold);
+}
+
+.alabel[hidden] {
+  display: none;
+}
+
 .abtn--danger {
   color: #fff;
   background: var(--c-red);

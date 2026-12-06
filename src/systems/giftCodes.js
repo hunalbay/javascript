@@ -1,13 +1,28 @@
 // Hediye ve yönetici kodları: ECDSA P-256 + SHA-256 ile imzalanır (Web Crypto).
 //
 // Kod biçimi:  FTH1.<yük (base64url JSON)>.<imza (base64url, 64 bayt)>
-// Yük:         { v: 1, t: 'gift' | 'admin', p: oyuncu kodu, g: elmas (gift), n: tekil kimlik, i: üretim zamanı }
+// Yük:         { v: 1, t: 'gift' | 'admin', p: oyuncu kodu veya '*' (herkes), g: elmas (gift),
+//                n: tekil kimlik, i: üretim zamanı, e?: son kullanma zamanı (ms), l?: kod adı }
+//
+// Herkese açık hediye kodu ('*') her oyun kaydında bir kez kullanılabilir. Sunucu olmadığı için
+// "ilk X kişi" sınırı uygulanamaz; bunun yerine son kullanma zamanı (e) kullanılır.
+// Yönetici (sınırsız elmas) kodu her zaman tek bir oyuncuya bağlıdır.
 //
 // Oyun yalnızca açık anahtarı bilir ve doğrular. İmzalama yalnızca yönetici sayfasında (admin.html),
 // yöneticinin tarayıcısındaki gizli anahtarla yapılır.
 
 export const GIFT_PREFIX = 'FTH1';
 export const MAX_GIFT_GEMS = 1_000_000;
+export const EVERYONE = '*';
+export const MAX_LABEL_LENGTH = 24;
+const LABEL_RE = /^[\p{L}\p{N} _.!-]+$/u;
+
+/** Kod adını temizler (boşsa null). */
+export function cleanLabel(text) {
+  const label = String(text ?? '').trim().replace(/\s+/g, ' ');
+  return label ? label : null;
+}
+export const isValidLabel = (l) => typeof l === 'string' && l.length >= 1 && l.length <= MAX_LABEL_LENGTH && LABEL_RE.test(l);
 const ALGO = { name: 'ECDSA', namedCurve: 'P-256' };
 const SIGN = { name: 'ECDSA', hash: 'SHA-256' };
 const PLAYER_ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ'; // karışan karakterler (0/O, 1/I) yok
@@ -72,8 +87,10 @@ function validatePayload(p) {
     p &&
     p.v === 1 &&
     (p.t === 'gift' || p.t === 'admin') &&
-    isPlayerId(p.p) &&
+    (isPlayerId(p.p) || (p.t === 'gift' && p.p === EVERYONE)) &&
     typeof p.n === 'string' &&
+    (p.e === undefined || (Number.isInteger(p.e) && p.e > 0)) &&
+    (p.l === undefined || isValidLabel(p.l)) &&
     /^[A-Za-z0-9_-]{8,32}$/.test(p.n) &&
     (p.t !== 'gift' || (Number.isInteger(p.g) && p.g > 0 && p.g <= MAX_GIFT_GEMS));
   if (!ok) throw new Error('Kod eksik veya bozuk. Tamamını kopyaladığından emin ol.');
@@ -96,11 +113,14 @@ export async function generateKeyPair(subtle) {
 
 /**
  * Kod üretir (yönetici sayfası ve testler).
- * @param data { type: 'gift'|'admin', playerId, gems?, now? }
+ * @param data { type: 'gift'|'admin', playerId ('*' = herkes), gems?, expiresAt? (ms), label?, now? }
  */
 export async function signGiftCode(data, privateJwk, subtle) {
   const payload = { v: 1, t: data.type, p: data.playerId, n: toB64url(randomBytes(9)), i: data.now ?? Date.now() };
   if (data.type === 'gift') payload.g = data.gems;
+  if (data.expiresAt != null) payload.e = Math.floor(data.expiresAt);
+  const label = cleanLabel(data.label);
+  if (label) payload.l = label;
   validatePayload(payload);
   const key = await importPrivateKey(privateJwk, subtle);
   const signed = `${GIFT_PREFIX}.${toB64url(enc(JSON.stringify(payload)))}`;
@@ -110,7 +130,7 @@ export async function signGiftCode(data, privateJwk, subtle) {
 
 /**
  * Kodu doğrular; geçerliyse yükü döner, değilse Türkçe mesajlı hata fırlatır.
- * Oyuncu kodu ve tekrar kullanım kontrolü oyunda (game.redeemGift) yapılır.
+ * Oyuncu kodu, süre ve tekrar kullanım kontrolü oyunda (game.redeemGift) yapılır.
  */
 export async function verifyGiftCode(code, publicJwk, subtle) {
   if (!publicJwk) throw new Error('Hediye kodları henüz etkin değil.');
