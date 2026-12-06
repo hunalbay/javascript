@@ -96,7 +96,7 @@ describe('uygulama', () => {
       expect(app.game.state.units.irgat).toBe(1);
       expect(app.game.state.money).toBe(0);
       expect(row('irgat').querySelector('.unit__level').textContent).toBe('Sv. 1');
-      expect(row('irgat').querySelector('.unit__income').textContent).toBe('+0,5 /sn');
+      expect(row('irgat').querySelector('.unit__income').textContent).toBe('+0,7 / 1,5 sn') // döngü başına ödeme: 0,5/sn × 1,5 sn;
       expect(root.querySelector('.hud__rate').textContent).toBe('+0,5 /sn');
       expect(row('irgat').querySelector('.unit__buy-cost').textContent).toBe('12'); // 10 × 1,2
     });

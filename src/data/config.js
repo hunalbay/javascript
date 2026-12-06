@@ -94,6 +94,15 @@ export const CONFIG = Object.freeze({
     exponent: 0.5,
     perShare: 0.03, // her hisse bütün otomatik geliri %3 artırır (toplanır); ilk turdan ~19 hisse → 2. tur ~22 gün
   }),
+  // Üretim döngüsü: gelirli birimler parayı her döngü sonunda topluca öder (alttaki sarı çubuk).
+  // Ödeme = saniyelik gelir × döngü süresi, yani ortalama gelir ve denge değişmez.
+  // Süre: aşamadaki sırasına göre taban süre (birimde `cycleSeconds` varsa o) × starFactor ^ yıldız.
+  // minSeconds'a inince döngü "tam hız"a geçer: para sürekli akar, çubuk dolu ve çizgili akar.
+  cycle: Object.freeze({
+    baseSeconds: Object.freeze([1.5, 3, 6, 10, 16]),
+    starFactor: 0.75,
+    minSeconds: 0.5,
+  }),
   loop: Object.freeze({
     // Arayüz en fazla bu aralıkla yenilenir (ms). Hesaplama her karede yapılır.
     renderIntervalMs: 100,

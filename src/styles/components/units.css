@@ -242,6 +242,78 @@
   transition: width 150ms ease;
 }
 
+/* ——— Üretim döngüsü (gelirli birimlerde alt kenardaki sarı çubuk) ——— */
+.unit__cycle {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 9px;
+  background: rgb(0 0 0 / 0.4);
+  overflow: hidden;
+}
+
+.unit.is-locked .unit__cycle {
+  display: none;
+}
+
+.unit__cycle-fill {
+  display: block;
+  height: 100%;
+  width: 100%;
+  transform: scaleX(0);
+  transform-origin: left center;
+  background: linear-gradient(180deg, #ffe27a, var(--c-gold) 55%, #d99a1e);
+  transition: transform 110ms linear;
+  will-change: transform;
+}
+
+/* Döngü tamamlanınca kısa parlama */
+.unit__cycle.is-paid {
+  animation: cycle-paid 380ms ease-out;
+}
+
+@keyframes cycle-paid {
+  0% {
+    box-shadow: 0 0 0 0 rgb(255 209 61 / 0.9), inset 0 0 0 99px rgb(255 240 170 / 0.55);
+  }
+  100% {
+    box-shadow: 0 -6px 14px 0 rgb(255 209 61 / 0), inset 0 0 0 99px rgb(255 240 170 / 0);
+  }
+}
+
+/* Tam hız: çubuk dolu kalır, üstünde çapraz çizgiler akar */
+.unit__cycle.is-fast .unit__cycle-fill {
+  transform: none;
+  transition: none;
+  background:
+    repeating-linear-gradient(-45deg, rgb(255 255 255 / 0.38) 0 6px, transparent 6px 12px),
+    linear-gradient(180deg, #ffe27a, var(--c-gold) 55%, #d99a1e);
+  background-size: 17px 100%, 100% 100%;
+  animation: cycle-stripes 600ms linear infinite;
+}
+
+@keyframes cycle-stripes {
+  from {
+    background-position: 0 0, 0 0;
+  }
+  to {
+    background-position: 17px 0, 0 0;
+  }
+}
+
+/* Olayla duran birimde çubuk soluk ve durgun */
+.unit__cycle.is-paused .unit__cycle-fill {
+  filter: grayscale(0.8) brightness(0.7);
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .unit__cycle.is-fast .unit__cycle-fill {
+    animation: none;
+  }
+}
+
 /* Sıradaki eşik: çubuğun sağ ucunda küçük etiket */
 .unit__milestone-label {
   position: absolute;

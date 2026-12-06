@@ -17,6 +17,9 @@ function setText(node, text) {
   if (node.textContent !== text) node.textContent = text;
 }
 
+// Döngü süresi: 10 sn altı tek ondalık (1,5), üstü tam sayı
+const secsText = (s) => (s < 10 ? (Math.round(s * 10) / 10).toLocaleString('tr-TR') : String(Math.round(s)));
+
 const unlockText = (view) => conditionText(view.unlock, 'unlock');
 
 /**
@@ -54,8 +57,13 @@ export function createUnitRow(view, { onBuy, onIncident = () => null }) {
     h('span', { class: 'unit__lock-bar' }, [lockFill]),
   ]);
 
+  // Gelirli birimde alttaki sarı çubuk üretim döngüsüdür; gelirsiz birimde dönüm noktası ilerlemesi
   const milestoneFill = h('span', { class: 'unit__milestone-fill' });
   const milestone = h('div', { class: 'unit__milestone' }, [milestoneFill]);
+  const cycleFill = h('span', { class: 'unit__cycle-fill' });
+  const cycleBar = h('div', { class: 'unit__cycle', role: 'progressbar' }, [cycleFill]);
+  const usesCycle = unit.baseIncome > 0;
+  let lastProgress = 0;
 
   // Olay katmanı: satırın tamamını kaplayan büyük dokunma düğmesi
   const incTitle = h('strong', { class: 'incident__title' });
@@ -89,7 +97,7 @@ export function createUnitRow(view, { onBuy, onIncident = () => null }) {
         h('div', { class: 'unit__stats' }, [income, effect]),
         buyBtn,
         lockBox,
-        milestone,
+        usesCycle ? cycleBar : milestone,
         incident,
       ])
     : h('article', { class: 'unit', dataset: { unit: unit.id } }, [
@@ -98,7 +106,7 @@ export function createUnitRow(view, { onBuy, onIncident = () => null }) {
         h('div', { class: 'unit__stats' }, [level, income, effect]),
         buyBtn,
         lockBox,
-        milestone,
+        usesCycle ? cycleBar : milestone,
         incident,
       ]);
   let incidentEffect = null;
@@ -134,7 +142,8 @@ export function createUnitRow(view, { onBuy, onIncident = () => null }) {
 
     setText(desc, unit.desc);
     setText(level, `${tr.units.levelShort} ${formatNumber(v.level, { smallDecimals: 0 })}`);
-    setText(income, v.producesIncome ? `+${formatRate(v.income)} ${tr.hud.perSecond}` : tr.units.noIncome);
+    setText(income, incomeText(v));
+    if (usesCycle) updateCycle(v);
 
     // Bonus etkisi: seviye varsa toplam bonus, yoksa seviye başına kazanılacak bonus
     const fx = v.effects[0];
@@ -165,6 +174,7 @@ export function createUnitRow(view, { onBuy, onIncident = () => null }) {
       stars.setAttribute('aria-label', fill(tr.units.starsAria, { stars: v.stars, mult: formatNumber(2 ** v.stars, { smallDecimals: 0 }) }));
     }
 
+    nextLabel.hidden = !v.milestone; // son yıldızdan sonra boş etiket kalmasın
     if (v.milestone) {
       milestone.hidden = false;
       milestoneFill.style.width = `${Math.round(v.milestone.progress * 100)}%`;
@@ -173,6 +183,37 @@ export function createUnitRow(view, { onBuy, onIncident = () => null }) {
     } else {
       milestone.hidden = true;
     }
+  }
+
+  function incomeText(v) {
+    if (!v.producesIncome) return tr.units.noIncome;
+    if (!v.cycle || v.cycle.fast) return `+${formatRate(v.income)} ${tr.hud.perSecond}`;
+    return fill(tr.units.cycleIncome, { money: formatMoney(v.income * v.cycle.seconds), secs: secsText(v.cycle.seconds) });
+  }
+
+  // Döngü çubuğu: dolar, dolunca para düşer ve başa döner; tam hızda dolu ve çizgili akar
+  function updateCycle(v) {
+    const c = v.cycle;
+    const fast = !!c?.fast;
+    cycleBar.classList.toggle('is-fast', fast);
+    cycleBar.classList.toggle('is-paused', !!v.incident);
+    const p = fast ? 1 : (c?.progress ?? 0);
+    if (p + 0.001 < lastProgress) {
+      // Döngü tamamlandı: geri sarmayı animasyonsuz yap, kısa parlama
+      cycleFill.style.transition = 'none';
+      cycleFill.style.transform = `scaleX(${p})`;
+      void cycleFill.offsetWidth;
+      cycleFill.style.transition = '';
+      cycleBar.classList.remove('is-paid');
+      void cycleBar.offsetWidth;
+      cycleBar.classList.add('is-paid');
+    } else {
+      cycleFill.style.transform = `scaleX(${p})`;
+    }
+    lastProgress = p;
+    const money = formatMoney(c ? v.income * c.seconds : 0);
+    cycleBar.setAttribute('aria-label', fast ? tr.units.cycleFastAria : fill(tr.units.cycleAria, { secs: secsText(c?.seconds ?? 0), money }));
+    cycleBar.setAttribute('aria-valuenow', String(Math.round(p * 100)));
   }
 
   // Dönüm noktasına ulaşınca yıldız parlar
