@@ -171,14 +171,14 @@ describe('Dünya sahnesi', () => {
 });
 
 describe('Dünya temposu', () => {
-  const r = simulate({ profile: 'ref', untilStage: 'son', days: 45 });
+  const r = simulate({ profile: 'sade', untilStage: 'son', days: 45 });
 
-  it('örnek oyuncu oyunu Dünya açıldıktan yaklaşık 11 gün sonra (36. gün akşamı) bitirir', () => {
+  it('sade oyuncu oyunu Dünya açıldıktan yaklaşık 11 gün sonra (36. gün akşamı) bitirir', () => {
     expect(r.opened.son).not.toBeUndefined();
     const days = (r.opened.son - r.opened.dunya) / DAY;
     expect(days).toBeGreaterThan(10.6);
     expect(days).toBeLessThan(11.8);
-    expect(r.activeMinutes / (r.opened.son / DAY)).toBeLessThan(35); // günde ~30 dk
+    expect(r.activeMinutes / (r.opened.son / DAY)).toBeLessThan(35); // günde ~20 dk
   });
 
   it('Dünya birimleri günlere yayılır', () => {
@@ -189,7 +189,7 @@ describe('Dünya temposu', () => {
   });
 
   it('hızlı tıklayan oyuncu oyunu 31. günden önce bitiremez', () => {
-    const fast = simulate({ profile: 'ref', untilStage: 'son', days: 45, clicksPerSecond: 5 });
+    const fast = simulate({ profile: 'sade', untilStage: 'son', days: 45, clicksPerSecond: 5 });
     expect(fast.opened.son).toBeGreaterThanOrEqual(31 * DAY);
   }, 60_000);
 });

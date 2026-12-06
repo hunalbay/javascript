@@ -51,7 +51,7 @@ export function createInitialState(now = Date.now()) {
     // Başarımlar: kazanılmış başarım kimlikleri (kalıcı; prestijde silinmez)
     achievements: [],
     // Prestij: miras hisseleri (kalıcı gelir çarpanı) ve kaç kez yeniden kurulduğu
-    prestige: { shares: 0, resets: 0 },
+    prestige: { shares: 0, resets: 0, v: 2 }, // shares = usta sayısı
     settings: {
       buyMode: 1, // 1 | 10 | 100 | 'max'
     },

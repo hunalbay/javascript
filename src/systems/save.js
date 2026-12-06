@@ -68,6 +68,9 @@ export function sanitizeState(raw, now = Date.now(), config = CONFIG) {
   s.daily.streak = Math.floor(nonNegative(raw.daily?.streak));
   s.daily.claims = Math.floor(nonNegative(raw.daily?.claims));
   s.prestige.shares = Math.floor(nonNegative(raw.prestige?.shares));
+  // Eski kayıt: "tecrübe puanı" (çarpan 1,0132^puan) → aynı çarpanı veren usta sayısına çevrilir
+  if (raw.prestige?.v !== 2 && s.prestige.shares > 0) s.prestige.shares = Math.round((1.0132 ** s.prestige.shares - 1) / 0.05);
+  s.prestige.v = 2;
   s.prestige.resets = Math.floor(nonNegative(raw.prestige?.resets));
   if (config.buyModes.includes(raw.settings?.buyMode)) s.settings.buyMode = raw.settings.buyMode;
 

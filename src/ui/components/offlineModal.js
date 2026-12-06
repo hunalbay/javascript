@@ -16,7 +16,7 @@ export function offlineQuip(elapsed) {
 }
 
 // "Tekrar hoş geldin" penceresi. Kazanç açılışta zaten eklenmiştir; pencere bilgilendirir.
-export function showOfflineModal(host, offline, config, onClose) {
+export function showOfflineModal(host, offline, config, onClose, { onAd = null } = {}) {
   const t = tr.offline;
   const o = config.offline;
   const body = [
@@ -40,5 +40,10 @@ export function showOfflineModal(host, offline, config, onClose) {
     offline.atFloor ? h('p', { class: 'modal__note', text: fill(t.floor, { floor: pct(o.floor) }) }) : null,
     offline.stopped ? h('p', { class: 'modal__note offline__warn', text: t.stopped }) : null,
   ];
-  return openModal(host, { title: t.title, body, actions: [{ label: t.collect, variant: 'primary' }], onClose });
+  const [first] = config.offline.adMultipliers ?? [];
+  if (onAd && first && o.adMaxSeconds > 0) body.push(h('p', { class: 'modal__note offline__adnote', text: fill(t.adNote, { time: formatDuration(o.adMaxSeconds) }) }));
+  const actions = [{ label: t.collect, variant: onAd && first ? 'ghost' : 'primary' }];
+  // Reklamla katlama: pencere kapanmadan reklam penceresine geçilir (onClose çağrılmaz, akışı onAd sürdürür)
+  if (onAd && first) actions.push({ label: fill(t.adButton, { mult: first }), variant: 'primary', keepOpen: true, onClick: () => onAd(1, first) });
+  return openModal(host, { title: t.title, body, actions, onClose });
 }

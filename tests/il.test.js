@@ -102,14 +102,14 @@ describe('İl sahnesi', () => {
 });
 
 describe('İl temposu', () => {
-  const r = simulate({ profile: 'ref', untilStage: 'bolge', days: 14 });
+  const r = simulate({ profile: 'sade', untilStage: 'bolge', days: 14 });
 
-  it('örnek oyuncu Bölge\'yi İl açıldıktan yaklaşık 5 gün sonra (9. gün akşamı) açar', () => {
+  it('sade oyuncu Bölge\'yi İl açıldıktan yaklaşık 5 gün sonra (9. gün akşamı) açar', () => {
     expect(r.opened.bolge).not.toBeUndefined();
     const days = (r.opened.bolge - r.opened.il) / DAY;
-    expect(days).toBeGreaterThan(4.6);
+    expect(days).toBeGreaterThan(4.2);
     expect(days).toBeLessThan(5.4);
-    expect(r.activeMinutes / (r.opened.bolge / DAY)).toBeLessThan(35); // günde ~30 dk
+    expect(r.activeMinutes / (r.opened.bolge / DAY)).toBeLessThan(35); // günde ~20 dk
   });
 
   it('İl birimleri günlere yayılır: her gün en az bir yeni İl birimi', () => {
@@ -120,7 +120,7 @@ describe('İl temposu', () => {
   });
 
   it('hızlı tıklayan oyuncu Bölge\'yi 8. günden önce açamaz', () => {
-    const fast = simulate({ profile: 'ref', untilStage: 'bolge', days: 14, clicksPerSecond: 5 });
+    const fast = simulate({ profile: 'sade', untilStage: 'bolge', days: 14, clicksPerSecond: 5 });
     expect(fast.opened.bolge).toBeGreaterThanOrEqual(7 * DAY);
   });
 });

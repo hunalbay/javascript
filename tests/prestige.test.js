@@ -4,13 +4,13 @@ import { createGame } from '../src/core/game.js';
 import { createApp } from '../src/ui/app.js';
 import { CONFIG } from '../src/data/config.js';
 import { incomePerSecond } from '../src/economy/income.js';
-import { sharesFor, earnedForShares, pendingShares, prestigeMultiplier, canPrestige, prestigeReset } from '../src/economy/prestige.js';
+import { sharesFor, earnedForShares, pendingShares, prestigeMultiplier, canPrestige, prestigeReset, prestigeUnlocked, prestigeProfitable } from '../src/economy/prestige.js';
 import { sanitizeState } from '../src/systems/save.js';
 import { simulate } from '../tools/balance.js';
 import { QUESTS } from '../src/data/quests/index.js';
 
 const DAY = 86_400_000;
-const { divisor, perShare } = CONFIG.prestige;
+const { divisor, exponent, perShare } = CONFIG.prestige;
 
 // Oyunu bitirmiş, Dünya'nın ortasında bir durum
 const finished = (totalEarned = 4e38) => {
@@ -29,48 +29,57 @@ const finished = (totalEarned = 4e38) => {
   return s;
 };
 
-describe('prestij formülleri', () => {
-  it('hisse = taban(kök(toplam / bölen)); sonraki hisse eşiği tutarlı', () => {
+describe('usta formülleri', () => {
+  it('usta adayı = taban((toplam / bölen) ^ üs); sonraki usta eşiği tutarlı', () => {
     expect(sharesFor(0)).toBe(0);
     expect(sharesFor(divisor * 0.99)).toBe(0);
     expect(sharesFor(divisor)).toBe(1);
-    expect(sharesFor(divisor * 4)).toBe(2);
-    expect(sharesFor(4e38)).toBe(20);
-    for (const n of [1, 5, 19, 20]) {
+    expect(sharesFor(4e38)).toBe(Math.floor((4e38 / divisor) ** exponent));
+    for (const n of [1, 5, 19, 200]) {
       expect(sharesFor(earnedForShares(n))).toBe(n);
       expect(sharesFor(earnedForShares(n) * 0.999)).toBe(n - 1);
     }
   });
 
-  it('oyun bitmeden prestij yok; bitince bu turdaki kazanca göre hisse', () => {
-    const s = finished();
-    s.stats.completedAt = 0;
-    expect(pendingShares(s)).toBe(0);
-    expect(canPrestige(s)).toBe(false);
-    s.stats.completedAt = 1;
-    expect(pendingShares(s)).toBe(20);
+  it('erken açılır: oyun bitmeden, ilk usta adayı çıkınca (İlçe eşiğinden önce)', () => {
+    const s = createInitialState(0);
     s.totalEarned = divisor / 2;
+    expect(prestigeUnlocked(s)).toBe(false);
     expect(canPrestige(s)).toBe(false);
+    s.totalEarned = divisor * 1.01; // örnek oyuncuda ~1. gün, İlçe açılmadan önce
+    expect(pendingShares(s)).toBeGreaterThanOrEqual(1);
+    expect(prestigeUnlocked(s)).toBe(true);
+    expect(canPrestige(s)).toBe(true);
   });
 
-  it('tecrübe puanları bütün otomatik geliri kalıcı olarak artırır ve birbirini katlar', () => {
+  it('her usta bütün otomatik geliri %5 artırır (toplanır)', () => {
     const s = finished();
     const base = incomePerSecond(s);
     s.prestige.shares = 10;
-    expect(prestigeMultiplier(s)).toBeCloseTo((1 + perShare) ** 10, 9);
-    expect(incomePerSecond(s) / base).toBeCloseTo((1 + perShare) ** 10, 9);
-    // bir bitiş (~20 puan) geliri ~×1,3 yapar; puanlar katlandıkça her ülke daha da hızlanır
-    expect(prestigeMultiplier(s, CONFIG, 20)).toBeCloseTo(1.3, 1);
-    expect(prestigeMultiplier(s, CONFIG, 40) / prestigeMultiplier(s, CONFIG, 20)).toBeCloseTo(prestigeMultiplier(s, CONFIG, 20), 9);
+    expect(perShare).toBe(0.05);
+    expect(prestigeMultiplier(s)).toBeCloseTo(1.5, 9);
+    expect(incomePerSecond(s) / base).toBeCloseTo(1.5, 9);
+    expect(prestigeMultiplier(s, CONFIG, 100)).toBeCloseTo(6, 9);
+  });
+
+  it('%25 kuralı zorunlu değil, yalnızca kârlılık önerisi', () => {
+    const s = createInitialState(0);
+    s.prestige.shares = 100;
+    s.totalEarned = earnedForShares(10); // 10 yeni usta = %10
+    expect(canPrestige(s)).toBe(true);
+    expect(prestigeProfitable(s)).toBe(false);
+    s.totalEarned = earnedForShares(25);
+    expect(prestigeProfitable(s)).toBe(true);
   });
 });
 
-describe('yeniden kuruluş', () => {
-  it('ilerlemeyi sıfırlar; elmas, market, görevler, istatistikler ve ayarlar kalır', () => {
+describe('yeni ülkede başla', () => {
+  it('ilerlemeyi sıfırlar; ustalar, elmas, market, görevler, istatistikler ve ayarlar kalır', () => {
     const s = finished();
+    const expected = sharesFor(s.totalEarned);
     const { state: n, gained } = prestigeReset(s, 5000);
-    expect(gained).toBe(20);
-    expect(n.prestige).toEqual({ shares: 20, resets: 1 });
+    expect(gained).toBe(expected);
+    expect(n.prestige).toEqual({ shares: expected, resets: 1, v: 2 });
     expect(n).toMatchObject({ money: 0, totalEarned: 0, upgrades: [], gems: 42, createdAt: 0, lastSeen: 5000 });
     expect(Object.values(n.units).every((v) => v === 0)).toBe(true);
     expect(n.stages).toEqual({ current: 'koy', announced: ['koy'] });
@@ -81,21 +90,22 @@ describe('yeniden kuruluş', () => {
     expect(n.player.id).toBe(s.player.id);
   });
 
-  it('hisseler turlar boyunca birikir', () => {
-    const s = finished();
-    s.prestige = { shares: 7, resets: 2 };
-    expect(prestigeReset(s, 0).state.prestige).toEqual({ shares: 27, resets: 3 });
+  it('ustalar ülkeler boyunca birikir', () => {
+    const s = createInitialState(0);
+    s.totalEarned = earnedForShares(20);
+    s.prestige = { shares: 7, resets: 2, v: 2 };
+    expect(prestigeReset(s, 0).state.prestige).toEqual({ shares: 27, resets: 3, v: 2 });
   });
 
-  it('oyun API: koşul yoksa reddeder, varsa sıfırlar ve haşereleri temizler', () => {
-    const s = finished();
-    s.stats.completedAt = 0;
+  it('oyun API: usta yoksa reddeder, varsa sıfırlar ve haşereleri temizler', () => {
+    const s = createInitialState(0);
+    s.totalEarned = 1000;
     const game = createGame({ state: s, now: () => 9000 });
     expect(game.prestige()).toMatchObject({ ok: false, reason: 'locked' });
-    s.stats.completedAt = 1;
+    s.totalEarned = earnedForShares(20);
     const info = game.prestigeInfo();
-    expect(info).toMatchObject({ unlocked: true, shares: 0, pending: 20, canPrestige: true });
-    expect(info.nextMultiplier).toBeCloseTo((1 + perShare) ** 20, 9);
+    expect(info).toMatchObject({ unlocked: true, shares: 0, pending: 20, canPrestige: true, profitable: true });
+    expect(info.nextMultiplier).toBeCloseTo(2, 9);
     expect(info).toMatchObject({ country: 'Türkiye', nextCountry: 'Almanya' });
     expect(game.prestige()).toMatchObject({ ok: true, gained: 20, shares: 20 });
     expect(game.state.totalEarned).toBe(0);
@@ -103,12 +113,14 @@ describe('yeniden kuruluş', () => {
     expect(game.prestige()).toMatchObject({ ok: false, reason: 'shares' });
   });
 
-  it('hisseler kayıttan geri yüklenir; bozuk değerler sıfırlanır', () => {
-    const s = finished();
-    s.prestige = { shares: 12, resets: 3 };
-    expect(sanitizeState(JSON.parse(JSON.stringify(s))).prestige).toEqual({ shares: 12, resets: 3 });
-    expect(sanitizeState({ prestige: { shares: -4, resets: 'x' } }).prestige).toEqual({ shares: 0, resets: 0 });
-    expect(sanitizeState({}).prestige).toEqual({ shares: 0, resets: 0 });
+  it('ustalar kayıttan geri yüklenir; bozuk değerler sıfırlanır; eski puanlar ustaya çevrilir', () => {
+    const s = createInitialState(0);
+    s.prestige = { shares: 12, resets: 3, v: 2 };
+    expect(sanitizeState(JSON.parse(JSON.stringify(s))).prestige).toEqual({ shares: 12, resets: 3, v: 2 });
+    expect(sanitizeState({ prestige: { shares: -4, resets: 'x' } }).prestige).toEqual({ shares: 0, resets: 0, v: 2 });
+    expect(sanitizeState({}).prestige).toEqual({ shares: 0, resets: 0, v: 2 });
+    // eski kayıt: 20 tecrübe puanı (×1,3) → 6 usta (×1,3)
+    expect(sanitizeState({ prestige: { shares: 20, resets: 1 } }).prestige).toEqual({ shares: 6, resets: 1, v: 2 });
   });
 });
 
@@ -191,23 +203,28 @@ describe('prestij ekranı', () => {
   };
   beforeEach(() => mount(createInitialState(0)));
 
-  it('oyun bitmeden kilitli açıklama gösterilir', () => {
+  it('ilk usta adayı çıkmadan kilitli açıklama gösterilir', () => {
     expect(screen().querySelector('.empty-state').hidden).toBe(false);
     expect(screen().querySelector('.prestige').hidden).toBe(true);
-    expect(screen().querySelector('.empty-state__text').textContent).toContain('Küresel Patron');
+    expect(screen().querySelector('.empty-state__text').textContent).toContain('usta');
   });
 
-  it('bitince tecrübe gösterilir; onaylayınca yeni ülkede başlanır', () => {
-    mount(finished());
+  it('ustalar ve gelecek ustalar gösterilir; onaylayınca yeni ülkede başlanır', () => {
+    const s = finished();
+    s.totalEarned = earnedForShares(20);
+    mount(s);
     expect(screen().querySelector('.prestige').hidden).toBe(false);
+    expect(screen().querySelector('.usta--current .usta__value').textContent).toBe('0');
+    expect(screen().querySelector('.usta--pending .usta__value').textContent).toBe('+20');
+    expect(screen().querySelector('.usta--pending .usta__sub').textContent).toBe('Yeni ülkede gelirin +%100');
     const button = screen().querySelector('.prestige__button');
     expect(button.disabled).toBe(false);
-    expect(button.textContent).toBe('Yeni ülke: Almanya (+20 puan)');
+    expect(button.textContent).toBe('Yeni ülke: Almanya (+20 usta)');
     button.click();
     expect($('.modal__title').textContent).toBe('Yeni ülkeye geçilsin mi?');
     expect($('.modal .modal__text').textContent).toContain('Yeni ülken: Almanya.');
     [...root.querySelectorAll('.modal .btn')].find((b) => b.textContent === 'Vazgeç').click();
-    expect(app.game.state.totalEarned).toBe(4e38);
+    expect(app.game.state.totalEarned).toBe(earnedForShares(20));
     button.click();
     [...root.querySelectorAll('.modal .btn')].find((b) => b.textContent === 'Yeni ülkede başla').click();
     expect(app.game.state.prestige.shares).toBe(20);
@@ -215,7 +232,22 @@ describe('prestij ekranı', () => {
     expect($('[data-screen="factory"]').hidden).toBe(false);
     expect([...root.querySelectorAll('.toast')].some((t) => t.textContent.includes('Hoş geldin, Almanya!'))).toBe(true);
     expect(button.disabled).toBe(true);
-    expect(button.textContent).toBe('Henüz tecrübe puanı yok');
+    expect(button.textContent).toBe('Henüz usta adayı yok');
+    expect(screen().querySelector('.usta--current .usta__value').textContent).toBe('20');
+  });
+
+  it('yeni ustalar %25\'in altındaysa uyarır ama yine de izin verir', () => {
+    const s = createInitialState(0);
+    s.prestige = { shares: 100, resets: 1, v: 2 };
+    s.totalEarned = earnedForShares(10);
+    mount(s);
+    const advice = screen().querySelector('.prestige__advice');
+    expect(advice.classList.contains('is-warn')).toBe(true);
+    expect(advice.textContent).toContain('Pek kârlı değil');
+    const button = screen().querySelector('.prestige__button');
+    expect(button.disabled).toBe(false);
+    button.click();
+    expect($('.modal .prestige__warn')).not.toBeNull();
   });
 
   it('tekrar görevleri listede ve kartta işaretlenir', () => {
@@ -232,16 +264,22 @@ describe('prestij ekranı', () => {
   });
 });
 
-describe('yeni ülke temposu', () => {
-  it('ikinci ülke ilkinden kısa ama birden çökmez (~28 gün); üçüncü daha da kısa', () => {
-    const first = simulate({ profile: 'ref', untilStage: 'son', days: 45 });
-    const second = simulate({ profile: 'ref', untilStage: 'son', days: 45, from: JSON.parse(JSON.stringify(first.state)) });
-    expect(second.state.prestige.shares).toBeGreaterThanOrEqual(18);
-    expect(second.opened.son / DAY).toBeGreaterThan(24);
-    expect(second.opened.son / DAY).toBeLessThan(31);
-    const third = simulate({ profile: 'ref', untilStage: 'son', days: 45, from: JSON.parse(JSON.stringify(second.state)) });
-    expect(third.opened.son).toBeLessThan(second.opened.son - 2 * DAY);
-  }, 90_000);
+describe('usta temposu', () => {
+  it('sade oyuncu ~36 gün; her şeyi kullanan ~12 gün; ustaları 4 katına çıkınca sıfırlamak kârlı, %25\'te aceleci sıfırlamak değil', () => {
+    const sade = simulate({ profile: 'sade', untilStage: 'son', days: 60 });
+    const never = simulate({ profile: 'ref', untilStage: 'son', days: 60 });
+    const tam = simulate({ profile: 'tam', untilStage: 'son', days: 60 });
+    const hasty = simulate({ profile: 'ref', untilStage: 'son', days: 60, resetRatio: 0.25 });
+    expect(sade.opened.son / DAY).toBeGreaterThan(33);
+    expect(sade.opened.son / DAY).toBeLessThan(39);
+    expect(tam.resets.length).toBeGreaterThan(3);
+    expect(tam.opened.son / DAY).toBeGreaterThan(10.5);
+    expect(tam.opened.son / DAY).toBeLessThan(13.5);
+    expect(tam.opened.son).toBeLessThan(never.opened.son - 2 * DAY);
+    expect(hasty.opened.son ?? Infinity).toBeGreaterThan(never.opened.son + 5 * DAY);
+    // ilk usta erken gelir (2. günden önce)
+    expect(tam.resets[0].at / DAY).toBeLessThan(2);
+  }, 240_000);
 });
 
 describe('ülkeler', () => {

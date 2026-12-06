@@ -82,6 +82,9 @@ tests/                  Vitest testleri
 | 32 | Prestij "Yeni Ülkede Başla": tecrübe puanları katlanır, her ülke öncekinden hızlı (36→28→22→19→16 gün…); böcek ödülü büyük ve altın simgeli yazıyla | ✅ |
 | 33 | Haşereler ve postacı diğer açık aşamalarda da çıkar; aşama noktası ve okta uyarı | ✅ |
 | 34 | Çark etkisi görünür: gelir yazısının yanında ×çarpan rozeti, çark penceresinde "+çarksız → +çarkla" gelir | ✅ |
+| 35 | Prestij yeniden: **Ustalar** (usta başına +%5, toplanır), ~1. gün açılır, %25 altı uyarı ve kârlılık çubuğu | ✅ |
+| 36 | Dönüşte reklamla ×3, ardından "bir reklam daha" ile ×7 (en fazla 10 dk'lık üretim katlanır) | ✅ |
+| 37 | Tempo üç oyuncu tipine göre: sade 36 gün, her şeyi kullanan (reklam, böcek, elmas, usta) ~12 gün | ✅ |
 
 ## Yeni aşama eklemek
 
@@ -121,9 +124,19 @@ sağlanınca "yakında" olarak görünür).
 
 ## Denge ve tempo
 
-Hedef süreler (aşama başına): Köy 1, İlçe 3, İl 5, Bölge 7, Ülke 9, Dünya 11 gün — toplam 36 gün.
-Süreler **örnek oyuncuya** göredir: günde en az 30 dk oynar (3 oturum × 10 dk), reklam izler,
-haşereleri temizler, olayları çözer ve marketi kullanır.
+Tempo, özellikleri ne kadar kullandığına göre üç oyuncu tipiyle ölçülür (`tools/balance.js` → `PROFILES`):
+
+| Oyuncu | Nasıl oynar | Oyun sonu |
+|---|---|---|
+| **Sade** (`sade`) | günde 20 dk (2 × 10 dk), reklam izlemez, böceklere dokunmaz, elmas harcamaz, sıfırlamaz | ~36. gün |
+| **Örnek** (`ref`) | günde 30 dk (3 × 10 dk), reklam izler (dönüşte ×3 → ×7 dahil), böcek, elmas, market | ~16. gün |
+| **Tam** (`tam`) | örnek oyuncu + ustaları ~4 katına çıkınca yeni ülkede başlar | ~12. gün |
+
+Ana ayar `incomeScale` (1,3): sade oyuncunun 36 günü bununla tutar. Her şeyi kullanan oyuncunun 12 günün altına
+inmemesi için dönüş reklamı en fazla 10 dk'lık üretimi katlar (`offline.adMaxSeconds`) ve usta eğrisi buna göre seçildi.
+Sade oyuncunun aşama zamanları: İlçe 2., İl 5., Bölge 9,8., Ülke 16,8., Dünya 26,3. gün, son 37. gün.
+Aşağıdaki aşama tabloları önceki "örnek oyuncu" ölçümüdür; sade oyuncunun aşama zamanları bunlarla neredeyse aynıdır
+ve aşama testleri (`tests/ilce.test.js` …) artık sade oyuncuyla çalışır.
 
 Köy için ölçülen (simülasyon, `npm run balance`):
 
@@ -222,39 +235,34 @@ tek başına açmasın.
 Ana ayarlar: Köy fiyat artışı %20 (`koy.js` → `economy.costGrowth`), İlçe eşiği 50 Mr + Köy Ağası
 (`roadmap.js`). `tests/balance.test.js` (Köy), `tests/ilce.test.js` (İlçe) ve `tests/il.test.js` (İl) `tests/bolge.test.js` (Bölge), `tests/ulke.test.js` (Ülke) ve `tests/dunya.test.js` (Dünya) bu tempoyu korur: değerler değişip tempo bozulursa test kırılır.
 
-## Prestij (Yeni Ülkede Başla)
+## Prestij (Yeni Ülkede Başla) — Ustalar
 
-Oyun bir kez bitince (Küresel Patron) Prestij sekmesi açılır. Oyuncu tecrübesini yanına alıp **başka bir ülkede
-sıfırdan başlar**: para, birimler, yükseltmeler ve aşamalar geride kalır, yeni ülkede Köy'den başlanır.
-Karşılığında bu turdaki toplam kazanca göre **tecrübe puanı** alınır: `puan = taban(kök(toplam kazanç / 1 Ud))`
-(oyun bitişinde ~20 puan). Her puan bütün otomatik geliri kalıcı olarak %1,32 artırır ve puanlar **birbirini katlar**
-(`çarpan = 1,0132 ^ puan`): her bitiş geliri yaklaşık ×1,3 yapar, bu yüzden her yeni ülke bir öncekinden daha hızlı
-biter ama ikinci ülke birden çok kısalmaz. İstenildiği kadar tekrar edilebilir.
+İlk usta adayı çıkınca (örnek oyuncuda ~1. gün) Prestij sekmesi açılır; oyunu bitirmek gerekmez. Oyuncu istediği an
+tecrübesini yanına alıp **başka bir ülkede sıfırdan başlar**: para, birimler, yükseltmeler ve aşamalar geride kalır.
+Karşılığında bu turdaki toplam kazanca göre **usta** kazanılır: `usta = taban((toplam kazanç / 3e12) ^ 0,17)`.
+Her usta bütün otomatik geliri **%5** artırır ve ustalar **toplanır** (`çarpan = 1 + 0,05 × usta`). Ustalar her
+sıfırlamada birikir; istenildiği kadar tekrar edilebilir.
+
+- **%25 kuralı (zorunlu değil):** yeni ustalar mevcut ustaların %25'inden azsa ekran "pek kârlı değil" uyarısı verir,
+  düğme soluklaşır ve onay penceresinde uyarı çıkar. Kârlılık çubuğu %25 işaretini gösterir. Alt menüdeki "!" rozeti
+  yalnızca kârlı sıfırlamada yanar.
+- Ölçüm (örnek oyuncu): hiç sıfırlamayan ~15,5 gün; ustaları ikiye katlayınca sıfırlayan ~15,3; ~4 katında sıfırlayan
+  ~11,5 gün; her %25'te aceleci sıfırlayan ~26 gün (erken sıfırlamak kârlı değil).
+- Eski kayıtlardaki tecrübe puanları aynı gelir çarpanını veren usta sayısına çevrilir (`prestige.v = 2`).
 
 Ülkeler sırayla gelir: Türkiye → Almanya → Japonya → Brezilya → Kanada → Hindistan → Mısır → Avustralya → Meksika →
 Güney Kore → İtalya → Nijerya, sonra "Almanya · 2. kez" gibi devam eder (`src/data/countries.js`).
-Prestij ekranında şu anki ülke, düğmede sıradaki ülke görünür; geçişte "Hoş geldin, Almanya!" bildirimi çıkar.
+Prestij ekranında iki büyük kart (mevcut ustalar, kazanılacak ustalar), sonraki usta eşiği, şu anki ülke ve düğmede
+sıradaki ülke görünür; geçişte "Hoş geldin, Almanya!" bildirimi çıkar.
 Yanında götürülenler: elmas, market ürünleri, reklam çarpanı, istatistikler, günlük ödül serisi, başarımlar ve
-tecrübe puanları. Onay penceresi yanlışlıkla sıfırlamayı önler. İlk oyunun temposu değişmez.
-(Kayıtta alanın adı uyumluluk için hâlâ `prestige.shares`.)
+ustalar. Onay penceresi yanlışlıkla sıfırlamayı önler. (Kayıtta alanın adı uyumluluk için `prestige.shares`.)
 
 **Tekrar görevleri:** Yeniden kuruluştan sonra ana ödülü alınmış her görev, o turda bir kez daha gelir
 (listede mor "Tekrar" etiketiyle). Tekrar görevleri yalnızca para ödülü verir; elmas ödülü oyun boyunca bir kez
 alınır. Ana ödülü hiç alınmamış görev elmaslı ana hâliyle gelir. Kayıtta `quests.claimed` (kalıcı) ve
 `quests.run` (bu tur) tutulur.
 
-| Ülke | Başlangıç puanı | Gelir çarpanı | Bitiş (örnek oyuncu) |
-|---|---|---|---|
-| 1. Türkiye | 0 | ×1 | ~36 gün |
-| 2. Almanya | 19 | ×1,28 | ~28 gün |
-| 3. Japonya | 38 | ×1,65 | ~22 gün |
-| 4. Brezilya | 58 | ×2,14 | ~19 gün |
-| 5. Kanada | 78 | ×2,78 | ~16 gün |
-| 6. Hindistan | 97 | ×3,57 | ~13 gün |
-| 7. Mısır | 116 | ×4,58 | ~12 gün |
-| 8. Avustralya | 139 | ×6,19 | ~10 gün |
-
-Ölçüm, bir önceki turun son durumundan (market ve elmas taşınarak) yapılır: `simulate({ from: öncekiDurum })`.
+Ölçüm: `simulate({ resetRatio })` — oyuncu, yeni ustalar mevcutların `resetRatio` katına ulaşınca sıfırlar.
 Ayarlar: `src/data/config.js` → `prestige`;
 formüller `src/economy/prestige.js`; testler `tests/prestige.test.js`.
 
@@ -469,9 +477,11 @@ aranın ortasında biterse yalnızca kalan kısım çarpılır. Gerçek reklam S
   - reklam/iksir yalnızca sürdükleri kadar sayılır.
   Dönüşte "Tekrar hoş geldin" penceresi süreye göre esprili bir cümle, kazanç, ortalama verim ve nedenleri gösterir.
   Saat geri alınmışsa kazanç verilmez. 60 saniyeden kısa aralarda kazanç sessizce eklenir.
-- Gelir ölçeği: cömert çevrimdışı üretim nedeniyle bütün birim gelirleri `incomeScale` (0,46) ile çarpılır,
-  aşama çarpanları (Köy 1,5 · İlçe 0,6 · İl 0,855 · Bölge 0,9 · Ülke 0,9 · Dünya 0,97) temponun aşama aşama tutması içindir.
-  Örnek oyuncu 36. gün akşamı bitirir (hızlı ~36, yavaş ~37,5).
+  - **Reklamla katlama (TEST SİMÜLASYONU):** pencerede "Reklam izle: ×3"; reklam bitince "×3 kazandın!" penceresi
+    "Bir reklam daha: ×7" önerir (toplam ×7) ya da "Yeter, topla". Katlanan kısım en fazla 10 dk'lık üretimdir
+    (`offline.adMultipliers`, `offline.adMaxSeconds`); pencerede bu sınır yazılıdır.
+- Gelir ölçeği: bütün birim gelirleri `incomeScale` (1,3) ile çarpılır; sade oyuncu 36. gün bitirir.
+  Aşama çarpanları (Köy 1,5 · İlçe 0,6 · İl 0,855 · Bölge 0,9 · Ülke 0,9 · Dünya 0,97) temponun aşama aşama tutması içindir.
 - Sekme açık ama arka plandayken geçen süre normal gelirle (%100) eklenir.
 
 ### Güvenlik sınırları (bilinçli olarak kabul edilenler)

@@ -76,6 +76,45 @@ describe('sayfa yenileme', () => {
     expect(second.app.game.state.money).toBeCloseTo(CO_K(3 * 3600, 5 * K).amount);
   });
 
+  it('dönüşte reklamla ×3, ardından bir reklam daha ile ×7 (toplam) alınır', () => {
+    const first = openPage(storage, 0);
+    first.app.game.state.units.irgat = 10;
+    first.app.game.state.totalEarned = 1000;
+    first.app.saveNow();
+    const second = openPage(storage, 3 * 3600 * 1000);
+    const base = CO_K(3 * 3600, 5 * K).amount;
+    const adBase = Math.min(base, second.app.game.incomePerSecond() * 600); // en fazla 10 dk'lık üretim katlanır
+    expect(adBase).toBeLessThan(base);
+    expect(second.root.querySelector('.offline__adnote').textContent).toContain('10');
+    const press = (label) => [...second.root.querySelectorAll('.modal .btn')].find((b) => b.textContent === label).click();
+    press('Reklam izle: ×3');
+    expect(second.root.querySelector('.modal').textContent).toContain('TEST');
+    press('Ödülü al');
+    expect(second.app.game.state.money).toBeCloseTo(base + adBase * 2);
+    expect(second.root.querySelector('.modal__title').textContent).toBe('×3 kazandın!');
+    expect(second.root.querySelector('.offline__more').textContent).toBe('Bir reklam daha izle, ×7 olsun!');
+    press('Bir reklam daha: ×7');
+    press('Ödülü al');
+    expect(second.app.game.state.money).toBeCloseTo(base + adBase * 6);
+    expect(second.root.querySelector('.modal__title').textContent).toBe('×7 kazandın!');
+    press('Topla');
+    expect(second.root.querySelector('.modal')).toBeNull();
+    expect(second.app.game.state.money).toBeCloseTo(base + adBase * 6);
+  });
+
+  it('reklamdan vazgeçen normal kazancı alır', () => {
+    const first = openPage(storage, 0);
+    first.app.game.state.units.irgat = 10;
+    first.app.game.state.totalEarned = 1000;
+    first.app.saveNow();
+    const second = openPage(storage, 3 * 3600 * 1000);
+    const press = (label) => [...second.root.querySelectorAll('.modal .btn')].find((b) => b.textContent === label).click();
+    press('Reklam izle: ×3');
+    press('Vazgeç');
+    expect(second.root.querySelector('.modal')).toBeNull();
+    expect(second.app.game.state.money).toBeCloseTo(CO_K(3 * 3600, 5 * K).amount);
+  });
+
   it('bozuk kayıtta kullanıcı bilgilendirilir, oyun açılır', () => {
     storage.setItem('fabrika-tycoon:save', '{bozuk');
     const { root, app } = openPage(storage, 0);

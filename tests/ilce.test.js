@@ -146,24 +146,24 @@ describe('İlçe sahnesi', () => {
 });
 
 describe('İlçe temposu', () => {
-  it('örnek oyuncu İl\'i İlçe açıldıktan yaklaşık 3 gün sonra (4. gün akşamı) açar', () => {
-    const r = simulate({ profile: 'ref', untilStage: 'il', days: 8 });
+  it('sade oyuncu İl\'i İlçe açıldıktan yaklaşık 3 gün sonra (4. gün akşamı) açar', () => {
+    const r = simulate({ profile: 'sade', untilStage: 'il', days: 8 });
     expect(r.opened.il).not.toBeUndefined();
     const days = (r.opened.il - r.opened.ilce) / DAY;
     expect(days).toBeGreaterThan(2.6);
     expect(days).toBeLessThan(3.4);
     expect(r.opened.il).toBeGreaterThanOrEqual(3 * DAY + 13 * HOUR + 10 * 60_000);
-    // günde ~30 dk aktif oyun
+    // günde ~20 dk aktif oyun
     expect(r.activeMinutes / ((r.opened.il) / DAY)).toBeLessThan(35);
   });
 
   it('hızlı tıklayan oyuncu da İl\'i 4. günden önce açamaz', () => {
-    const r = simulate({ profile: 'ref', untilStage: 'il', days: 8, clicksPerSecond: 5 });
+    const r = simulate({ profile: 'sade', untilStage: 'il', days: 8, clicksPerSecond: 5 });
     expect(r.opened.il).toBeGreaterThanOrEqual(3 * DAY);
   });
 
   it('İlçe birimlerinin hepsi İl açılmadan önce alınır', () => {
-    const r = simulate({ profile: 'ref', untilStage: 'il', days: 8 });
+    const r = simulate({ profile: 'sade', untilStage: 'il', days: 8 });
     for (const u of ilce.units) expect(r.state.units[u.id], u.id).toBeGreaterThan(0);
   });
 });

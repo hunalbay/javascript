@@ -138,12 +138,12 @@ describe('görevler', () => {
 
   it('saniyelik gelir görevi 2x kazançla değil taban gelirle ölçülür', () => {
     let t = 0;
-    const s = stateWith({ quests: { claimed: QUESTS.slice(0, 7).map((q) => q.id) }, units: { at: 2 } }); // 440/sn
+    const s = stateWith({ quests: { claimed: QUESTS.slice(0, 7).map((q) => q.id) }, units: { at: 1 } }); // 220/sn
     const g = createGame({ state: s, now: () => t, wheelRng: () => 0 }); // çark ×2
     g.watchAd();
-    expect(g.incomePerSecond()).toBeCloseTo(880 * K);
+    expect(g.incomePerSecond()).toBeCloseTo(440 * K);
     const q = g.activeQuests().find((e) => e.quest.id === 'k-500sn');
-    expect(q.current).toBeCloseTo(440 * K);
+    expect(q.current).toBeCloseTo(220 * K);
     expect(q.complete).toBe(false);
   });
 
