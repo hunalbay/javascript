@@ -73,6 +73,7 @@ tests/                  Vitest testleri
 | 23 | Günlük giriş ödülü (7 günlük seri) ve 32 başarım; denge yeniden ölçüldü (36 gün korunur) | ✅ |
 | 24 | Üretim döngüleri: birimler parayı döngü sonunda öder, sarı döngü çubuğu, tam hızda çizgili çubuk | ✅ |
 | 25 | Haşereler daha sık; elmas olasılıklı ve daha nadir; her haşere altın verir; yönetici ayarları (altın, elmas şansı, sıklık) | ✅ |
+| 26 | Destek birimleri (doğrudan üretmeyen) her 25 seviyede büyür: ×2, ×3, ×4… | ✅ |
 
 ## Yeni aşama eklemek
 
@@ -302,6 +303,15 @@ tek özet bildirimi gösterilir. Veriler `src/data/achievements.js`; koşullar o
 **Denge:** Simülasyon her günün ilk oturumunda günlük ödülü alır ve başarımları denetler. Ek elmaslar Bereket'i
 erkene çektiği için Bereket fiyatları 30/50/80/130/200 → 30/70/120/190/300 yapıldı; örnek oyuncu yine 36. günde bitirir
 (hızlı 32,5, yavaş 38. gün).
+
+## Destek birimleri
+
+Doğrudan üretmeyen birimler (Köy Ağası, Kaymakam, Vali, Ajans, Holding, Küresel Patron) aşamadaki bütün
+birimlere seviye başına %10 bonus verir. Bu bonus her 25 seviyede büyür: 25. seviyede ×2, 50'de ×3, 75'te ×4,
+100'de ×5… (çarpan = 1 + taban(seviye / 25)). Yıldız rozeti ulaşılan adım sayısıdır; panel etiketi sıradaki adımı
+gösterir (ör. `50. sv. ×3`), adıma ulaşınca bildirim çıkar. Gelirli birimlerin dönüm noktaları (25, 50, 100, 150…
+geliri ×2) aynen sürer. Ayar: `src/data/config.js` → `support` (`every`, `step`).
+Denge: örnek oyuncu 37. gün sabahı (önce 36. gün akşamı), hızlı 32,5, yavaş 38. gün.
 
 ## Üretim döngüleri
 

@@ -124,6 +124,8 @@ export const tr = {
     nextMilestone: 'Seviye {level}: gelir ×{mult}',
     allMilestones: 'Bütün dönüm noktaları tamam',
     starsAria: '{stars} yıldız: geliri ×{mult}',
+    starsAriaSupport: '{stars} yıldız: bonusu ×{mult}',
+    nextSupport: 'Seviye {level}: bonus ×{mult}',
     nextMilestoneShort: '{level}. sv. ×{mult}',
     effects: {
       clickBoost: 'Tıklama +%{value}',
@@ -155,6 +157,7 @@ export const tr = {
     gemsFound: 'Elmas buldun!',
     milestone: 'Yeni yıldız!',
     milestoneText: '{name} {level}. seviye: gelir ×{mult}',
+    supportText: '{name} {level}. seviye: bonus ×{mult}',
   },
   statsDialog: {
     title: 'İstatistikler',

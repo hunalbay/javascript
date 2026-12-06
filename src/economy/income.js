@@ -1,7 +1,7 @@
 import { CONFIG } from '../data/config.js';
 import { STAGES } from '../data/stages/index.js';
 import { findUpgrade } from '../data/upgrades/index.js';
-import { milestoneMultiplier } from './formulas.js';
+import { milestoneMultiplier, supportMultiplier } from './formulas.js';
 import { isUnitStopped } from './incidents.js';
 import { permanentIncomeMultiplier } from './shop.js';
 import { prestigeMultiplier } from './prestige.js';
@@ -37,8 +37,10 @@ export function computeModifiers(state, stages = STAGES) {
     for (const unit of stage.units) {
       const level = levelOf(state, unit.id);
       if (!level || !unit.effects) continue;
+      // Destek birimi (gelirsiz): bonus her 25 seviyede büyür
+      const boost = unit.baseIncome > 0 ? 1 : supportMultiplier(level, CONFIG.support);
       for (const e of unit.effects) {
-        const amount = e.perLevel * level;
+        const amount = e.perLevel * level * boost;
         if (e.type === 'clickBoost') click += amount;
         else if (e.type === 'groupBoost') group.set(e.target, (group.get(e.target) ?? 0) + amount);
         else if (e.type === 'stageBoost') stageBonus.set(stage.id, (stageBonus.get(stage.id) ?? 0) + amount);

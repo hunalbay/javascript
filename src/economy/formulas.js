@@ -54,3 +54,18 @@ export function nextMilestone(level, milestones) {
   }
   return null;
 }
+
+// ——— Destek birimleri (doğrudan üretmeyen) ———
+// Her `every` seviyede bir adım; bonus çarpanı = 1 + step × adım.
+export const supportSteps = (level, support) => Math.floor(level / support.every);
+export const supportMultiplier = (level, support) => 1 + support.step * supportSteps(level, support);
+
+// Sıradaki destek adımı ve ona ilerleme (0–1); multiplier: o adımdaki toplam çarpan.
+export function nextSupportStep(level, support) {
+  const n = supportSteps(level, support);
+  return { level: (n + 1) * support.every, progress: (level - n * support.every) / support.every, multiplier: 1 + support.step * (n + 1) };
+}
+
+/** Birimin yıldız sayısı: gelirli birimde dönüm noktası, destek biriminde destek adımı. */
+export const unitStars = (unit, level, config) =>
+  unit.baseIncome > 0 ? milestonesReached(level, config.milestones) : supportSteps(level, config.support);

@@ -11,6 +11,9 @@ export const CONFIG = Object.freeze({
     // oyuncu ileri aşamalarda örnek oyuncudan günler önce biterdi.
     maxIncomeSeconds: 1,
   }),
+  // Destek birimleri (doğrudan üretmeyen: Ağa, Kaymakam…): her `every` seviyede bonusları büyür.
+  // Çarpan = 1 + step × taban(seviye / every) → 25'te ×2, 50'de ×3, 75'te ×4, 100'de ×5.
+  support: Object.freeze({ every: 25, step: 1 }),
   // Dönüm noktaları: bir birim bu seviyelere ulaştığında geliri çarpanla katlanır.
   milestones: Object.freeze({
     levels: Object.freeze([25, 50, 100, 150, 200, 250, 300, 400, 500, 600, 700, 800, 900, 1000]),

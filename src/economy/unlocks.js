@@ -1,6 +1,6 @@
 import { findUnit, allUnits } from '../data/stages/index.js';
 import { CONFIG } from '../data/config.js';
-import { milestonesReached } from './formulas.js';
+import { unitStars } from './formulas.js';
 
 // Ortak koşul sistemi: birim kilitleri, yükseltme kilitleri ve görev hedefleri aynı yapıyı kullanır.
 // Koşullar yalnızca artan değerlere bağlıdır; bu yüzden karşılanan bir koşul geri dönmez
@@ -50,7 +50,7 @@ export function conditionValues(state, cond, ctx = {}) {
 
 /** Bütün birimlerdeki toplam yıldız (dönüm noktası) sayısı. */
 export const totalStars = (state, config = CONFIG) =>
-  allUnits().reduce((n, { unit }) => n + milestonesReached(state.units[unit.id] ?? 0, config.milestones), 0);
+  allUnits().reduce((n, { unit }) => n + unitStars(unit, state.units[unit.id] ?? 0, config), 0);
 
 export function unlockProgress(state, cond, ctx) {
   if (cond?.type === 'all') return Math.min(...cond.of.map((c) => unlockProgress(state, c, ctx)));

@@ -1,6 +1,6 @@
 import { getStage, findUnit } from '../data/stages/index.js';
 import { computeModifiers, isClickCapped, unitIncome } from '../economy/income.js';
-import { nextMilestone, milestonesReached } from '../economy/formulas.js';
+import { nextMilestone, milestonesReached, supportMultiplier, nextSupportStep, supportSteps } from '../economy/formulas.js';
 import { isUnlocked, unlockProgress } from '../economy/unlocks.js';
 import { UPGRADES } from '../data/upgrades/index.js';
 import { upgradeStatus } from '../economy/upgrades.js';
@@ -19,9 +19,11 @@ export function getUnitViews(game, stageId) {
     const level = state.units[unit.id] ?? 0;
     const progress = unlockProgress(state, unit.unlock);
     const quote = game.quote(unit.id);
+    const support = !(unit.baseIncome > 0);
+    const boost = support ? supportMultiplier(level, config.support) : 1;
     const effects = (unit.effects ?? []).map((e) => ({
       type: e.type,
-      value: e.perLevel * level,
+      value: e.perLevel * level * boost,
       perLevel: e.perLevel,
       targetName: e.target ? findUnit(e.target)?.unit.name : stage.name,
       capped: e.type === 'clickBoost' && clickCapped,
@@ -39,8 +41,10 @@ export function getUnitViews(game, stageId) {
       producesIncome: unit.baseIncome > 0,
       cycle: game.unitCycle(unit.id), // { seconds, fast, progress } | null
       effects,
-      milestone: withMultiplier(nextMilestone(level, config.milestones), config.milestones.multiplier),
-      stars: milestonesReached(level, config.milestones),
+      support, // destek birimi: yıldızlar bonusu büyütür (×2, ×3, ×4…)
+      supportMultiplier: boost,
+      milestone: support ? nextSupportStep(level, config.support) : withMultiplier(nextMilestone(level, config.milestones), config.milestones.multiplier),
+      stars: support ? supportSteps(level, config.support) : milestonesReached(level, config.milestones),
       quote,
     };
   });
