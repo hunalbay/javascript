@@ -12,6 +12,9 @@ import { incomePerSecond } from '../src/economy/income.js';
 import { isUnlocked } from '../src/economy/unlocks.js';
 import { stageStatuses } from '../src/economy/stages.js';
 import { simulate } from '../tools/balance.js';
+import { CONFIG as CFG_S } from '../src/data/config.js';
+import { getStage as STAGE_S } from '../src/data/stages/index.js';
+const S = CFG_S.incomeScale * STAGE_S('il').economy.incomeMultiplier; // gelir ölçeği × aşama çarpanı
 
 const il = getStage('il');
 const IL_T = il.unlock.of.find((c) => c.type === 'totalEarned').value;
@@ -74,7 +77,7 @@ describe('İl kuralları', () => {
     const before = incomePerSecond(s);
     s.units.santral = 1;
     const santral = il.units.find((u) => u.id === 'santral');
-    expect(incomePerSecond(s)).toBeCloseTo(before * (1 + santral.effects[0].perLevel) + santral.baseIncome, -3);
+    expect(incomePerSecond(s)).toBeCloseTo(before * (1 + santral.effects[0].perLevel) + santral.baseIncome * S, -3);
   });
 
   it('Vali yalnızca İl birimlerini güçlendirir', () => {
@@ -82,7 +85,7 @@ describe('İl kuralları', () => {
     Object.assign(s.units, { isci: 1, cirak: 1 });
     const before = incomePerSecond(s);
     s.units.vali = 1;
-    expect((incomePerSecond(s) - before) / (il.units[0].baseIncome * 0.1)).toBeCloseTo(1, 6);
+    expect((incomePerSecond(s) - before) / (il.units[0].baseIncome * S * 0.1)).toBeCloseTo(1, 6);
   });
 });
 

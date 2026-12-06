@@ -1,9 +1,17 @@
 import { CONFIG } from '../data/config.js';
 import { createInitialState } from './state.js';
 import { createGame } from './game.js';
-import { computeOffline } from '../economy/offline.js';
-import { boostedSecondsBetween } from '../economy/boosts.js';
-import { effectiveSecondsBetween, offlineMaxSeconds } from '../economy/shop.js';
+import { offlineFromState } from '../economy/offline.js';
+import { extraBoostSeconds, offlineMaxSeconds } from '../economy/shop.js';
+import { incomePerSecond } from '../economy/income.js';
+
+/** Olayla duran birimin geliri: çevrimdışında taban oranda üretmeye devam eder. */
+export function stoppedIncome(state, config = CONFIG) {
+  if (!state.incidents?.active) return 0;
+  const running = incomePerSecond(state, config);
+  const all = incomePerSecond({ ...state, incidents: { ...state.incidents, active: null } }, config);
+  return Math.max(0, all - running);
+}
 
 /**
  * Oyunu açılışta hazırlar: kaydı yükler, çevrimdışı kazancı ekler.
@@ -20,16 +28,13 @@ export function bootGame({ saveStore, now = Date.now(), clock = () => Date.now()
 
   let offline = null;
   if (load.state) {
-    const elapsed = (now - state.lastSeen) / 1000;
-    // Sayılan süre, son görülme anından başlayan ilk `maxSeconds` saniyedir;
-    // 2x kazanç o pencerenin ne kadarına denk geliyorsa o kadar ikiye katlanır.
-    // Reklam ve iksir birlikte sayılır; Uzun Mesai üst sınırı uzatır.
-    const maxSeconds = offlineMaxSeconds(state, config);
-    const countedEnd = state.lastSeen + Math.min(Math.max(elapsed, 0), maxSeconds) * 1000;
-    const boosted = boostedSecondsBetween(state, state.lastSeen, countedEnd);
-    const effectiveSeconds = effectiveSecondsBetween(state, state.lastSeen, countedEnd, config);
-    offline = computeOffline(elapsed, game.baseIncomePerSecond(), config, boosted, { maxSeconds, effectiveSeconds });
-    offline.maxSeconds = maxSeconds;
+    // Üretim hiç durmaz: ilk saatler tam, sonra yavaşlar (bkz. economy/offline.js).
+    // Reklam/iksir sürdükleri kadar sayılır; Uzun Mesai tam verimli süreyi uzatır.
+    const fullSeconds = offlineMaxSeconds(state, config);
+    const stoppedIps = stoppedIncome(state, config);
+    offline = offlineFromState(state, game, state.lastSeen, now, config, { fullSeconds, stoppedIps, extraBoostSeconds });
+    offline.maxSeconds = fullSeconds;
+    offline.stopped = stoppedIps > 0 && offline.elapsed >= config.offline.minNoticeSeconds;
     game.grantOffline(offline.amount);
     offline.notify = offline.amount > 0 && offline.elapsed >= config.offline.minNoticeSeconds;
   }

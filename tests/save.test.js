@@ -14,6 +14,11 @@ import { CONFIG } from '../src/data/config.js';
 import { bootGame } from '../src/core/boot.js';
 import { startAutosave } from '../src/systems/autosave.js';
 import { createGame } from '../src/core/game.js';
+import { CONFIG as CFG_K } from '../src/data/config.js';
+import { koy as KOY_K } from '../src/data/stages/koy.js';
+import { computeOffline as CO_K } from '../src/economy/offline.js';
+const K = CFG_K.incomeScale * KOY_K.economy.incomeMultiplier; // gelir ölçeği × Köy çarpanı
+
 
 function memoryStorage(initial = {}) {
   const data = new Map(Object.entries(initial));
@@ -235,27 +240,29 @@ describe('açılış (bootGame)', () => {
     expect(offline).toBeNull();
   });
 
-  it('10 dakika sonra açılınca %50 verimle kazanç eklenir ve bildirilir', () => {
-    const store = savedWith({ irgat: 10 }, 0); // 5/sn
+  it('10 dakika sonra açılınca tam verimle kazanç eklenir ve bildirilir', () => {
+    const store = savedWith({ irgat: 10 }, 0); // 5/sn × K
     const { game, offline } = bootGame({ saveStore: store, now: 600_000 });
-    expect(offline.amount).toBeCloseTo(600 * 5 * 0.5);
-    expect(game.state.money).toBeCloseTo(1500);
-    expect(game.state.stats.offlineEarned).toBeCloseTo(1500);
+    expect(offline.amount).toBeCloseTo(600 * 5 * K);
+    expect(game.state.money).toBeCloseTo(600 * 5 * K);
+    expect(game.state.stats.offlineEarned).toBeCloseTo(600 * 5 * K);
     expect(offline.notify).toBe(true);
     expect(game.state.lastSeen).toBe(600_000);
   });
 
-  it('1 gün sonra açılınca yalnızca 2 saat sayılır', () => {
+  it('1 gün sonra açılınca üretim azalarak da olsa bütün süre sayılır', () => {
     const store = savedWith({ irgat: 10 }, 0);
     const { offline } = bootGame({ saveStore: store, now: 86_400_000 });
-    expect(offline.amount).toBeCloseTo(7200 * 5 * 0.5);
+    expect(offline.amount).toBeCloseTo(CO_K(86_400, 5 * K).amount);
+    expect(offline.amount).toBeGreaterThan(86_400 * 5 * K * CFG_K.offline.floor);
     expect(offline.capped).toBe(true);
+    expect(offline.pestGroups).toBe(CFG_K.pests.maxGroups);
   });
 
   it('kısa sürede (60 sn altı) kazanç sessizce eklenir', () => {
     const store = savedWith({ irgat: 10 }, 0);
     const { game, offline } = bootGame({ saveStore: store, now: 30_000 });
-    expect(game.state.money).toBeCloseTo(75);
+    expect(game.state.money).toBeCloseTo(30 * 5 * K);
     expect(offline.notify).toBe(false);
   });
 
@@ -338,21 +345,19 @@ describe('çevrimdışıyken 2x kazanç', () => {
 
   it('süre çevrimdışıyken bitmediyse bütün sayılan süre 2x', () => {
     const { offline } = bootGame({ saveStore: store(3_600_000), now: 600_000 }); // 10 dk
-    expect(offline.boostedSeconds).toBe(600);
-    expect(offline.amount).toBeCloseTo(600 * 5 * 0.5 * 2);
+    expect(offline.amount).toBeCloseTo(600 * 5 * K * 2);
   });
 
   it('süre çevrimdışıyken bittiyse yalnızca o kısım 2x', () => {
     const { offline } = bootGame({ saveStore: store(1_800_000), now: 3_600_000 }); // 30 dk 2x, 30 dk normal
-    expect(offline.boostedSeconds).toBe(1800);
-    expect(offline.amount).toBeCloseTo((1800 * 2 + 1800) * 5 * 0.5);
+    expect(offline.amount).toBeCloseTo((1800 * 2 + 1800) * 5 * K);
   });
 
-  it('2 saat sınırı 2x kısmını da sınırlar', () => {
+  it('2x yalnızca sürdüğü kadar ve o anki verimle sayılır', () => {
     const { offline } = bootGame({ saveStore: store(4 * 3_600_000), now: 10 * 3_600_000 });
-    expect(offline.seconds).toBe(7200);
-    expect(offline.boostedSeconds).toBe(7200);
-    expect(offline.amount).toBeCloseTo(7200 * 2 * 5 * 0.5);
+    const plain = CO_K(10 * 3600, 5 * K).amount;
+    const firstFour = CO_K(4 * 3600, 5 * K).amount; // 2x sürdüğü ilk 4 saatin kazancı
+    expect(offline.amount).toBeCloseTo(plain + firstFour, -1);
   });
 
   it('açılıştan sonra oyun canlı saati kullanır (süre ilerler)', () => {

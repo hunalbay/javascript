@@ -16,7 +16,7 @@ export const ilce = {
   scene: 'ilce',
   economy: {
     costGrowth: 1.2,
-    incomeMultiplier: 1,
+    incomeMultiplier: 0.9, // aşama denge çarpanı (çevrimdışı tempo ayarı)
   },
   units: [
     {

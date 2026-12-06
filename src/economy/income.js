@@ -62,6 +62,7 @@ export function unitIncome(state, stage, unit, config = CONFIG, mods = computeMo
   if (!level || !unit.baseIncome || isUnitStopped(state, unit.id)) return 0;
   return (
     unit.baseIncome *
+    (config.incomeScale ?? 1) *
     level *
     milestoneMultiplier(level, config.milestones) *
     (stage.economy.incomeMultiplier ?? 1) *

@@ -8,6 +8,11 @@ import { findUnit } from '../src/data/stages/index.js';
 import { affordableUpgradeCount, upgradeStatus } from '../src/economy/upgrades.js';
 import { conditionValues } from '../src/economy/unlocks.js';
 import { CONFIG } from '../src/data/config.js';
+import { CONFIG as CFG_K } from '../src/data/config.js';
+import { koy as KOY_K } from '../src/data/stages/koy.js';
+import { formatMoney as FM_K, formatRate as FR_K } from '../src/economy/numbers.js';
+const K = CFG_K.incomeScale * KOY_K.economy.incomeMultiplier; // gelir ölçeği × Köy çarpanı
+
 
 const stateWith = (patch = {}) => {
   const s = createInitialState(0);
@@ -41,12 +46,12 @@ describe('yükseltmeler', () => {
     const s = stateWith({ units: { irgat: 10, ciftci: 10 } });
     const before = incomePerSecond(s); // 5 + 40
     s.upgrades.push('keskin-orak');
-    expect(incomePerSecond(s)).toBeCloseTo(before + 5);
+    expect(incomePerSecond(s)).toBeCloseTo(before + 5 * K);
   });
 
   it('aynı birimin çarpanları birbiriyle çarpılır (×2 × ×3 = ×6)', () => {
     const s = stateWith({ units: { irgat: 10 }, upgrades: ['keskin-orak', 'tirpan'] });
-    expect(incomePerSecond(s)).toBeCloseTo(5 * 6);
+    expect(incomePerSecond(s)).toBeCloseTo(5 * 6 * K);
   });
 
   it('aşama çarpanı bütün Köy birimlerine uygulanır', () => {
@@ -136,9 +141,10 @@ describe('görevler', () => {
     const s = stateWith({ quests: { claimed: QUESTS.slice(0, 7).map((q) => q.id) }, units: { at: 2 } }); // 440/sn
     const g = createGame({ state: s, now: () => t, wheelRng: () => 0 }); // çark ×2
     g.watchAd();
-    expect(g.incomePerSecond()).toBeCloseTo(880);
+    expect(g.incomePerSecond()).toBeCloseTo(880 * K);
     const q = g.activeQuests().find((e) => e.quest.id === 'k-500sn');
-    expect(q).toMatchObject({ current: 440, complete: false });
+    expect(q.current).toBeCloseTo(440 * K);
+    expect(q.complete).toBe(false);
   });
 
   it('bütün görevler bitince aktif liste boş', () => {
@@ -176,7 +182,7 @@ describe('reklam ödülü — 2x kazanç (TEST SİMÜLASYONU)', () => {
     const { game, advance } = setup(); // 5/sn
     game.watchAd();
     advance(10_000);
-    expect(game.tick(10)).toBeCloseTo(100);
+    expect(game.tick(10)).toBeCloseTo(100 * K);
   });
 
   it('süre tam 60. dakikada biter', () => {
@@ -196,7 +202,7 @@ describe('reklam ödülü — 2x kazanç (TEST SİMÜLASYONU)', () => {
     game.tick(0); // geçersiz dt, etkisiz
     advance(30_000); // sekme 30 sn arka planda kaldı; süre 20 sn önce bitti
     // 10 sn × 2 + 20 sn × 1 = 40 sn eşdeğeri × 5/sn
-    expect(game.tick(30)).toBeCloseTo(200);
+    expect(game.tick(30)).toBeCloseTo(200 * K);
   });
 
   it('üst üste izlemek süreyi uzatır, en fazla 4 saat', () => {

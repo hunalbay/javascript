@@ -16,7 +16,7 @@ export const dunya = {
   scene: 'dunya',
   economy: {
     costGrowth: 1.2,
-    incomeMultiplier: 1,
+    incomeMultiplier: 0.9,
   },
   units: [
     {
@@ -36,7 +36,7 @@ export const dunya = {
       icon: 'uydu',
       baseCost: 9e30,
       baseIncome: 8e27,
-      unlock: { type: 'totalEarned', value: 2e33 },
+      unlock: { type: 'totalEarned', value: 4e33 },
       incident: { title: 'Sinyal kesildi!', action: 'Anteni çevir', effect: 'satellite' },
     },
     {

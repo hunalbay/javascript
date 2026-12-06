@@ -3,6 +3,12 @@ import { bootGame } from '../src/core/boot.js';
 import { createSaveStore, exportSave } from '../src/systems/save.js';
 import { createApp } from '../src/ui/app.js';
 import { createInitialState } from '../src/core/state.js';
+import { CONFIG as CFG_K } from '../src/data/config.js';
+import { koy as KOY_K } from '../src/data/stages/koy.js';
+import { computeOffline as CO_K } from '../src/economy/offline.js';
+import { formatMoney as FMT_K } from '../src/economy/numbers.js';
+const K = CFG_K.incomeScale * KOY_K.economy.incomeMultiplier; // gelir ölçeği × Köy çarpanı
+
 
 function memoryStorage() {
   const data = new Map();
@@ -44,8 +50,8 @@ describe('sayfa yenileme', () => {
     expect(s.settings.buyMode).toBe(10);
     expect(second.root.querySelector('.buy-mode').dataset.mode).toBe('10');
     expect(second.root.querySelector('[data-unit="irgat"] .unit__level').textContent).toBe('Sv. 1');
-    // 1 sn çevrimdışı: 0,5/sn × 1 × %50 = 0,25 eklenir, pencere açılmaz
-    expect(s.money).toBeCloseTo(15 + 0.25);
+    // 1 sn çevrimdışı: tam verim, pencere açılmaz
+    expect(s.money).toBeCloseTo(15 + 0.5 * K);
     expect(second.root.querySelector('.modal')).toBeNull();
   });
 
@@ -61,11 +67,13 @@ describe('sayfa yenileme', () => {
     expect(modal.getAttribute('role')).toBe('dialog');
     expect(modal.textContent).toContain('Tekrar hoş geldin!');
     expect(modal.textContent).toContain('3 sa boyunca uzaktaydın.');
-    expect(modal.querySelector('.reward__amount').textContent).toBe('+18.000'); // 7200 × 5 × 0,5
-    expect(modal.textContent).toContain('en fazla 2 sa');
+    expect(modal.querySelector('.reward__amount').textContent).toBe(`+${FMT_K(CO_K(3 * 3600, 5 * K).amount)}`);
+    expect(modal.textContent).toContain('İlk 2 sa tam verim, sonrası %50');
+    expect(modal.textContent).toContain('1 grup haşere');
+    expect(modal.querySelector('.offline__quip').textContent.length).toBeGreaterThan(10);
     modal.querySelector('.btn').click();
     expect(second.root.querySelector('.modal')).toBeNull();
-    expect(second.app.game.state.money).toBeCloseTo(18000);
+    expect(second.app.game.state.money).toBeCloseTo(CO_K(3 * 3600, 5 * K).amount);
   });
 
   it('bozuk kayıtta kullanıcı bilgilendirilir, oyun açılır', () => {

@@ -433,3 +433,14 @@
 .daily__streak {
   text-align: center;
 }
+
+/* Çevrimdışı karşılama: esprili cümle ve uyarılar */
+.offline__quip {
+  font-weight: 800;
+  font-style: italic;
+  color: var(--c-gold);
+}
+
+.offline__warn {
+  color: #ffb3a6;
+}

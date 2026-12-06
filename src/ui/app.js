@@ -406,7 +406,18 @@ export function createApp(
       openModal(root, { title: tr.screens.more.saveSection, body: [h('p', { class: 'modal__text', text })], actions: [{ label: tr.dialog.close }], onClose: next }),
     );
   }
-  if (offline?.notify) steps.push((next) => showOfflineModal(root, offline, game.config, next));
+  if (offline?.notify) {
+    // Pencere kapanınca çevrimdışında biriken haşereler sahneye çıkar
+    steps.push((next) =>
+      showOfflineModal(root, offline, game.config, () => {
+        if (offline.pestGroups) {
+          game.spawnReturnPests(offline.pestGroups);
+          loop.renderNow();
+        }
+        next();
+      }),
+    );
+  }
   if (autoStart && game.dailyStatus().available) steps.push((next) => openDaily(next));
   const runSteps = (i = 0) => steps[i]?.(() => runSteps(i + 1));
   runSteps();

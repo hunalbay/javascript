@@ -457,6 +457,14 @@ export function createGame({
     },
 
     /** Belirli türde haşere çıkarır (testler ve geliştirme için). */
+    /** Çevrimdışında biriken haşere gruplarını sahneye çıkarır (dönüşte temizlensin diye). */
+    spawnReturnPests(groups, stageId = state.stages.current) {
+      const room = Math.max(0, config.pests.maxGroups - pestGroupCount(pests));
+      const created = [];
+      for (let i = 0; i < Math.min(groups, room); i++) created.push(...spawnPests(stageId));
+      return created;
+    },
+
     spawnPest(typeId, stageId = state.stages.current) {
       const type = findPestType(typeId);
       return type ? spawnPests(stageId, type) : [];
