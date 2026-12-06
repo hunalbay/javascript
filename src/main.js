@@ -17,12 +17,28 @@ import './styles/components/prestige.css';
 
 import { bootGame } from './core/boot.js';
 import { createSaveStore } from './systems/save.js';
+import { connectCloud, withCloud } from './systems/cloudSave.js';
 import { createApp } from './ui/app.js';
 
-const saveStore = createSaveStore();
-const { game, offline, load } = bootGame({ saveStore });
-const app = createApp(document.getElementById('app'), { game, saveStore, offline, load });
+async function start() {
+  const root = document.getElementById('app');
+  const local = createSaveStore();
+  // Tarayıcıdan yerel kaydı yer açmak için silmemesini iste (destekleyen tarayıcılarda; sessizce yok sayılabilir)
+  navigator.storage?.persist?.().catch(() => {});
+  // claude.ai sayfasında kayıt hesaba bağlı bulut belgesinde de tutulur (telefonda yerel depolama silinebiliyor)
+  let cloud = null;
+  if (typeof window.claude?.use === 'function') {
+    root.textContent = 'Kayıt yükleniyor…';
+    cloud = await connectCloud();
+    root.textContent = '';
+  }
+  const saveStore = withCloud(local, cloud);
+  const { game, offline, load } = bootGame({ saveStore });
+  const app = createApp(root, { game, saveStore, offline, load });
 
-// Yalnızca geliştirme sunucusunda: konsoldan durumu incelemek/denemek için.
-// Derlenmiş (yayın) sürümde bu blok tamamen çıkarılır.
-if (import.meta.env.DEV) window.__app = app;
+  // Yalnızca geliştirme sunucusunda: konsoldan durumu incelemek/denemek için.
+  // Derlenmiş (yayın) sürümde bu blok tamamen çıkarılır.
+  if (import.meta.env.DEV) window.__app = app;
+}
+
+start();
