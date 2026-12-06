@@ -76,6 +76,7 @@ tests/                  Vitest testleri
 | 26 | Destek birimleri (doğrudan üretmeyen) her 25 seviyede büyür: ×2, ×3, ×4… | ✅ |
 | 27 | Yönetici: postacı ödülü süresi (5 dk–2 saat, elle dakika, şimdi çağır); tıklama görevleri kısaltıldı | ✅ |
 | 28 | Çevrimdışı üretim hiç durmaz (2 sa tam, sonra %50, haşere/karışıklık, alt sınır %25), esprili karşılama; tek dosyalık yönetici sayfası; açık anahtar eklendi | ✅ |
+| 29 | Herkese açık hediye kodları: kod adı, geçerlilik süresi; her kayıtta bir kez | ✅ |
 
 ## Yeni aşama eklemek
 
@@ -366,12 +367,17 @@ Fiyatlar ve etkiler `src/data/shop/index.js` içindedir. Süreli etkilerin kalan
 Sunucu olmadığı için elmas uzaktan gönderilemez; bunun yerine **imzalı kodlar** kullanılır.
 
 - Her oyuncunun bir **oyuncu kodu** vardır (ör. `K7Q2-9XMP`), Daha Fazla → Hediye kodu kartında görünür.
-- Yönetici, `admin.html` sayfasında oyuncu kodu ve elmas miktarı girip **hediye kodu** üretir
-  (`FTH1.` ile başlar). Oyuncu kodu Hediye kodu alanına yapıştırır.
+- Yönetici, `admin.html` (tek dosya: `oyun/Yonetici.html`) sayfasında **hediye kodu** üretir (`FTH1.` ile başlar):
+  - **Herkes kullanabilir** (varsayılan): kod duyurulur, kodu giren her oyuncu bir kez elmas alır.
+    İsteğe bağlı **kod adı** (ör. `YILBAŞI`, oyuncuya "YILBAŞI: 1000 elmas eklendi!" diye görünür) ve
+    **geçerlilik süresi** (süresiz, 24 saat, 3/7/30 gün) seçilebilir.
+  - **Tek oyuncuya özel**: oyuncunun kendi kodu girilir, yalnızca o oyuncuda çalışır.
+  Oyuncu kodu Daha Fazla → Hediye kodu alanına yapıştırır.
 - **Yönetici kodu** kullanılan cihazda elmas sınırsız olur (∞ görünür, harcama azaltmaz).
 - Kodlar ECDSA P-256 ile imzalanır. Oyun yalnızca **açık** anahtarı bilir (`src/data/giftKey.js`);
   **gizli** anahtar yalnızca yöneticinin tarayıcısında durur ve depoya asla konmaz.
-- Kod yalnızca üretildiği oyuncu kodunda ve bir kez çalışır; miktarı değiştirilmiş kod reddedilir.
+- Her kod bir oyun kaydında bir kez çalışır; miktarı, adı veya süresi değiştirilmiş kod reddedilir.
+- Yönetici kodu her zaman tek oyuncuya özeldir; herkese açık üretilemez.
 
 ### Kurulum (bir kez)
 1. `admin.html` sayfasını aç → **Yeni anahtar oluştur**.
@@ -382,6 +388,9 @@ Sunucu olmadığı için elmas uzaktan gönderilemez; bunun yerine **imzalı kod
 - Gizli anahtar kaybolursa yeni anahtar gerekir (oyun güncellenir, eski kodlar geçersiz olur).
 - Gizli anahtar başkasının eline geçerse o kişi de kod üretebilir.
 - Oyuncu kaydını sıfırlarsa oyuncu kodu değişir.
+- **"İlk X kişi" sınırı konamaz**: kaç kişinin kullandığını sayacak bir sunucu yok. Kampanyayı sınırlamak için
+  geçerlilik süresi kullanılır. Kaydını silip yeniden başlayan biri herkese açık kodu tekrar kullanabilir.
+- Süre kontrolü cihaz saatine göredir.
 - Kayıt tarayıcıda olduğu için teknik bilgisi olan biri kendi kaydını yine elle değiştirebilir. Kesin çözüm sunucudur.
 
 ## Reklam düğmesi ve Bereket Çarkı (TEST SİMÜLASYONU)

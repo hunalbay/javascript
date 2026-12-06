@@ -648,8 +648,11 @@ export function createGame({
      * @returns { ok, reason?: 'player' | 'used', type, gems }
      */
     redeemGift(payload) {
-      if (payload?.p !== state.player.id) return { ok: false, reason: 'player' };
+      if (!payload || (payload.p !== state.player.id && !(payload.t === 'gift' && payload.p === '*'))) {
+        return { ok: false, reason: 'player' };
+      }
       if (state.gifts.redeemed.includes(payload.n)) return { ok: false, reason: 'used' };
+      if (payload.e && now() > payload.e) return { ok: false, reason: 'expired' };
       state.gifts.redeemed.push(payload.n);
       if (payload.t === 'admin') {
         state.admin.infiniteGems = true;
@@ -659,8 +662,9 @@ export function createGame({
       const gems = Math.floor(payload.g);
       state.gems += gems;
       state.stats.gemsGifted += gems;
-      emit('gift', { type: 'gift', gems });
-      return { ok: true, type: 'gift', gems };
+      const label = payload.l ?? null;
+      emit('gift', { type: 'gift', gems, label });
+      return { ok: true, type: 'gift', gems, label };
     },
 
     // ——— Reklam ödülü (TEST SİMÜLASYONU) ———

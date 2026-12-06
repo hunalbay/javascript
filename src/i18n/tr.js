@@ -207,7 +207,7 @@ export const tr = {
   },
   gifts: {
     title: 'Hediye kodu',
-    hint: 'Sana verilen hediye kodunu buraya yapıştır. Kodlar yalnızca senin oyuncu kodunla çalışır.',
+    hint: 'Duyurulan veya sana verilen hediye kodunu buraya yapıştır. Her kod bir kez kullanılır.',
     playerId: 'Oyuncu kodun',
     copy: 'Kopyala',
     copied: 'Kopyalandı',
@@ -215,6 +215,8 @@ export const tr = {
     redeem: 'Kullan',
     checking: 'Kontrol ediliyor…',
     gemsAdded: '{gems} elmas eklendi!',
+    gemsAddedLabel: '{label}: {gems} elmas eklendi!',
+    expired: 'Bu kodun süresi dolmuş.',
     adminOn: 'Yönetici modu açıldı: elmasların sınırsız.',
     wrongPlayer: 'Bu kod başka bir oyuncu için üretilmiş.',
     used: 'Bu kod daha önce kullanılmış.',

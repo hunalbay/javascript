@@ -130,6 +130,30 @@ describe('kodu oyunda kullanma', () => {
     expect(game.state.shop.levels.bereket).toBe(1);
   });
 
+  it('herkese açık kod her oyuncuda bir kez çalışır ve adıyla görünür', async () => {
+    const code = await signGiftCode({ type: 'gift', playerId: '*', gems: 1000, label: 'ONUR1993' }, keys.privateJwk);
+    const a = setup();
+    const b = createGame({ state: { ...createInitialState(1), player: { id: 'ZZZZ-2222' } }, now: () => 1 });
+    expect(await redeemGiftCode(a, code, opts())).toMatchObject({ ok: true, gems: 1000, message: 'ONUR1993: 1000 elmas eklendi!' });
+    expect(await redeemGiftCode(b, code, opts())).toMatchObject({ ok: true, gems: 1000 });
+    expect(await redeemGiftCode(a, code, opts())).toMatchObject({ ok: false, message: 'Bu kod daha önce kullanılmış.' });
+    expect(a.state.gems).toBe(1000);
+    expect(b.state.gems).toBe(1000);
+  });
+
+  it('süresi dolmuş kod çalışmaz', async () => {
+    const code = await signGiftCode({ type: 'gift', playerId: '*', gems: 50, expiresAt: 1000 }, keys.privateJwk);
+    const late = createGame({ state: createInitialState(1), now: () => 2000 });
+    expect(await redeemGiftCode(late, code, opts())).toMatchObject({ ok: false, message: 'Bu kodun süresi dolmuş.' });
+    const early = createGame({ state: createInitialState(1), now: () => 500 });
+    expect(await redeemGiftCode(early, code, opts())).toMatchObject({ ok: true, gems: 50 });
+  });
+
+  it('yönetici kodu herkese açık üretilemez; geçersiz ad reddedilir', async () => {
+    await expect(signGiftCode({ type: 'admin', playerId: '*' }, keys.privateJwk)).rejects.toThrow();
+    await expect(signGiftCode({ type: 'gift', playerId: '*', gems: 5, label: 'x'.repeat(30) }, keys.privateJwk)).rejects.toThrow();
+  });
+
   it('kullanılmış kodlar ve yönetici modu kayıtta korunur', () => {
     const s = createInitialState(1);
     s.gifts.redeemed = ['abcdefgh1', 'abcdefgh1', 42];
