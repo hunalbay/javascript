@@ -12,6 +12,9 @@ import { incomePerSecond } from '../src/economy/income.js';
 import { isUnlocked } from '../src/economy/unlocks.js';
 import { stageStatuses } from '../src/economy/stages.js';
 import { simulate } from '../tools/balance.js';
+import { CONFIG as CFG_S } from '../src/data/config.js';
+import { getStage as STAGE_S } from '../src/data/stages/index.js';
+const S = CFG_S.incomeScale * STAGE_S('ulke').economy.incomeMultiplier; // gelir ölçeği × aşama çarpanı
 
 const ulke = getStage('ulke');
 const T = ulke.unlock.of.find((c) => c.type === 'totalEarned').value;
@@ -74,7 +77,7 @@ describe('Ülke kuralları', () => {
     const before = incomePerSecond(s);
     s.units.baraj = 1;
     const k = ulke.units.find((u) => u.id === 'baraj');
-    expect(incomePerSecond(s) / (before * (1 + k.effects[0].perLevel) + k.baseIncome)).toBeCloseTo(1, 9);
+    expect(incomePerSecond(s) / (before * (1 + k.effects[0].perLevel) + k.baseIncome * S)).toBeCloseTo(1, 9);
   });
 
   it('Holding Başkanı yalnızca Ülke birimlerini güçlendirir', () => {
@@ -82,7 +85,7 @@ describe('Ülke kuralları', () => {
     Object.assign(s.units, { plaza: 1, muhendis: 1 });
     const before = incomePerSecond(s);
     s.units.holding = 1;
-    expect((incomePerSecond(s) - before) / (ulke.units[0].baseIncome * 0.1)).toBeCloseTo(1, 6);
+    expect((incomePerSecond(s) - before) / (ulke.units[0].baseIncome * S * 0.1)).toBeCloseTo(1, 6);
   });
 });
 

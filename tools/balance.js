@@ -16,8 +16,8 @@ import { STAGES } from '../src/data/stages/index.js';
 import { UPGRADES } from '../src/data/upgrades/index.js';
 import { QUESTS } from '../src/data/quests/index.js';
 import { prestigeReset } from '../src/economy/prestige.js';
-import { computeOffline } from '../src/economy/offline.js';
-import { effectiveSecondsBetween, offlineMaxSeconds } from '../src/economy/shop.js';
+import { offlineFromState } from '../src/economy/offline.js';
+import { extraBoostSeconds, offlineMaxSeconds } from '../src/economy/shop.js';
 import { stageStatuses } from '../src/economy/stages.js';
 import { formatNumber } from '../src/economy/numbers.js';
 
@@ -87,11 +87,8 @@ export function simulate({ profile = 'ref', days = 10, clicksPerSecond, seed = 1
   }
   function grantOffline(until) {
     const from = state.lastSeen;
-    const elapsed = (until - from) / 1000;
-    const maxSeconds = offlineMaxSeconds(state, CONFIG);
-    const end = from + Math.min(elapsed, maxSeconds) * 1000;
-    const effectiveSeconds = effectiveSecondsBetween(state, from, end, CONFIG);
-    game.grantOffline(computeOffline(elapsed, game.baseIncomePerSecond(), CONFIG, 0, { maxSeconds, effectiveSeconds }).amount);
+    const fullSeconds = offlineMaxSeconds(state, CONFIG);
+    game.grantOffline(offlineFromState(state, game, from, until, CONFIG, { fullSeconds, extraBoostSeconds }).amount);
   }
   const opened = {}; // aşama kimliği → açıldığı an (ms)
   const checkStages = () => {

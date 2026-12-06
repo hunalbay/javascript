@@ -22,9 +22,23 @@ export const CONFIG = Object.freeze({
   // Satın alma miktarı seçenekleri ('max' = paranın yettiği kadar)
   buyModes: Object.freeze([1, 10, 100, 'max']),
   // Çevrimdışı kazanç: sayfa kapalıyken geçen süre için.
+  // Gelir ölçeği: bütün birim gelirleri × bu (bütün fiyatları aynı oranda büyütmekle eşdeğer).
+  // Çevrimdışı üretim cömert olduğu için tempo (36 gün) bununla korunur.
+  incomeScale: 0.46,
+  // Çevrimdışı kazanç: üretim hiç durmaz ama patron yokken işler yavaşlar.
+  //   0 – fullSeconds          : %100 (Uzun Mesai bu süreyi uzatır)
+  //   sonrası                  : reducedEfficiency
+  //   disorderStartSeconds'tan : iç karışıklık, saat başı disorderPerHour düşüş (Kâhya varken yok)
+  //   her pestEverySeconds'ta  : bir haşere grubu birikir (pests.maxGroups'a kadar, grup başına pests.incomePenaltyPerGroup)
+  //   verim hiçbir zaman floor'un altına inmez. Olayla duran birim de çevrimdışında floor oranında üretir.
   offline: Object.freeze({
-    maxSeconds: 2 * 60 * 60, // en fazla 2 saat sayılır
-    efficiency: 0.5, // normal gelirin %50'si
+    fullSeconds: 2 * 60 * 60,
+    reducedEfficiency: 0.5,
+    disorderStartSeconds: 6 * 60 * 60,
+    disorderPerHour: 0.03,
+    pestEverySeconds: 3 * 60 * 60,
+    floor: 0.25,
+    stepSeconds: 60, // hesap adımı (sayısal toplama)
     minNoticeSeconds: 60, // bundan kısa sürelerde kazanç sessizce eklenir, pencere açılmaz
   }),
   save: Object.freeze({

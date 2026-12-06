@@ -5,6 +5,11 @@ import { createGame } from '../src/core/game.js';
 import { createInitialState } from '../src/core/state.js';
 import { findUpgrade } from '../src/data/upgrades/index.js';
 import { formatMoney } from '../src/economy/numbers.js';
+import { CONFIG as CFG_K } from '../src/data/config.js';
+import { koy as KOY_K } from '../src/data/stages/koy.js';
+import { formatMoney as FM_K, formatRate as FR_K } from '../src/economy/numbers.js';
+const K = CFG_K.incomeScale * KOY_K.economy.incomeMultiplier; // gelir ölçeği × Köy çarpanı
+
 
 describe('görev, yükseltme ve reklam arayüzü', () => {
   let root;
@@ -86,7 +91,7 @@ describe('görev, yükseltme ve reklam arayüzü', () => {
       row('keskin-orak').querySelector('.unit__buy').click();
       expect(app.game.state.upgrades).toEqual(['keskin-orak']);
       expect(app.game.state.money).toBe(100);
-      const before = 25 * 0.5 * 2; // 25 seviye, 25'te dönüm noktası ×2
+      const before = 25 * 0.5 * 2 * K; // 25 seviye, 25'te dönüm noktası ×2
       expect(row('keskin-orak').classList.contains('is-purchased')).toBe(true);
       const list = [...root.querySelectorAll('[data-upgrade]')];
       expect(list.at(-1).dataset.upgrade).toBe('keskin-orak');
@@ -126,8 +131,8 @@ describe('görev, yükseltme ve reklam arayüzü', () => {
       expect($('.ad-btn').classList.contains('is-active')).toBe(true);
       expect($('.ad-btn__title').textContent).toBe('×2 AKTİF');
       expect($('.ad-btn__sub').textContent).toBe('1:00:00');
-      expect($('.hud__rate').textContent).toBe('+10 /sn');
-      expect($('[data-unit="irgat"] .unit__income').textContent).toBe('+15 / 1,5 sn');
+      expect($('.hud__rate').textContent).toBe(`+${FR_K(10 * K)} /sn`);
+      expect($('[data-unit="irgat"] .unit__income').textContent).toBe(`+${FM_K(15 * K)} / 1,5 sn`);
 
       t += 25 * 60_000 + 7000;
       app.render();
@@ -136,7 +141,7 @@ describe('görev, yükseltme ve reklam arayüzü', () => {
       t += 35 * 60_000;
       app.render();
       expect($('.ad-btn').classList.contains('is-active')).toBe(false);
-      expect($('.hud__rate').textContent).toBe('+5 /sn');
+      expect($('.hud__rate').textContent).toBe(`+${FR_K(5 * K)} /sn`);
     });
 
     it('çark ×3 çıkarsa gelir üç katı; aktifken düğme çarkı açar, uzatma çarpanı korur', () => {
@@ -147,7 +152,7 @@ describe('görev, yükseltme ve reklam arayüzü', () => {
       press('Ödülü al');
       press('Tamam');
       expect($('.ad-btn__title').textContent).toBe('×3 AKTİF');
-      expect($('.hud__rate').textContent).toBe('+15 /sn');
+      expect($('.hud__rate').textContent).toBe(`+${FR_K(15 * K)} /sn`);
 
       wheelPick = slice(1); // uzatma çarkı çevirmemeli
       $('.ad-btn').click();
@@ -225,10 +230,10 @@ describe('görev, yükseltme ve reklam arayüzü', () => {
       $('.courier').click();
       expect($('.courier')).toBeNull();
       expect($('.modal').textContent).toContain('Kasabadan acil sipariş geldi');
-      expect($('.modal').textContent).toContain('+900');
+      expect($('.modal').textContent).toContain(`+${FM_K(900 * K)}`);
       const before = app.game.state.money;
       press('Ödülü al');
-      expect(app.game.state.money - before).toBeCloseTo(900);
+      expect(app.game.state.money - before).toBeCloseTo(900 * K);
       expect([...root.querySelectorAll('.toast')].some((t) => t.textContent.includes('Acil sipariş teslim edildi'))).toBe(true);
     });
 

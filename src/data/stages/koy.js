@@ -18,7 +18,7 @@ export const koy = {
   scene: 'koy', // assets/scenes içindeki sahne anahtarı
   economy: {
     costGrowth: 1.2, // her seviyede fiyat %20 artar
-    incomeMultiplier: 1, // aşamanın tüm gelirine uygulanan denge çarpanı
+    incomeMultiplier: 1.5, // aşamanın tüm gelirine uygulanan denge çarpanı
   },
   units: [
     {

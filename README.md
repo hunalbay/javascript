@@ -75,6 +75,7 @@ tests/                  Vitest testleri
 | 25 | Haşereler daha sık; elmas olasılıklı ve daha nadir; her haşere altın verir; yönetici ayarları (altın, elmas şansı, sıklık) | ✅ |
 | 26 | Destek birimleri (doğrudan üretmeyen) her 25 seviyede büyür: ×2, ×3, ×4… | ✅ |
 | 27 | Yönetici: postacı ödülü süresi (5 dk–2 saat, elle dakika, şimdi çağır); tıklama görevleri kısaltıldı | ✅ |
+| 28 | Çevrimdışı üretim hiç durmaz (2 sa tam, sonra %50, haşere/karışıklık, alt sınır %25), esprili karşılama; tek dosyalık yönetici sayfası; açık anahtar eklendi | ✅ |
 
 ## Yeni aşama eklemek
 
@@ -423,8 +424,17 @@ aranın ortasında biterse yalnızca kalan kısım çarpılır. Gerçek reklam S
   okunamayan kayıt silinmez, `fabrika-tycoon:save:recovery` anahtarında saklanır.
 - Kayıtta sürüm numarası vardır. Durum yapısı değişirse `STATE_VERSION` artırılır ve
   `src/systems/migrations.js` içine dönüştürücü eklenir. Daha yeni bir sürümden gelen kayıt reddedilir.
-- Çevrimdışı kazanç: en fazla 2 saat, %50 verim (`src/data/config.js` → `offline`).
+- Çevrimdışı kazanç: üretim hiç durmaz (`src/data/config.js` → `offline`, hesap `src/economy/offline.js`):
+  - ilk 2 saat %100 (Uzun Mesai bunu 4 saate çıkarır), sonrası %50;
+  - her 3 saatte bir haşere grubu birikir (en fazla 3, grup başına −%4); oyuncu dönünce sahnede olurlar;
+  - 6 saatten sonra iç karışıklık: saat başı −3 puan (Kâhya süresince başlamaz);
+  - verim hiçbir zaman %25'in altına inmez; olayla duran birim de çevrimdışında %25 üretir;
+  - reklam/iksir yalnızca sürdükleri kadar sayılır.
+  Dönüşte "Tekrar hoş geldin" penceresi süreye göre esprili bir cümle, kazanç, ortalama verim ve nedenleri gösterir.
   Saat geri alınmışsa kazanç verilmez. 60 saniyeden kısa aralarda kazanç sessizce eklenir.
+- Gelir ölçeği: cömert çevrimdışı üretim nedeniyle bütün birim gelirleri `incomeScale` (0,46) ile çarpılır,
+  aşama çarpanları (Köy 1,5 · İlçe 0,9 · Bölge 1,1 · Ülke 0,95 · Dünya 0,9) temponun aşama aşama tutması içindir.
+  Örnek oyuncu 36. gün akşamı bitirir (hızlı ~36, yavaş ~37,5).
 - Sekme açık ama arka plandayken geçen süre normal gelirle (%100) eklenir.
 
 ### Güvenlik sınırları (bilinçli olarak kabul edilenler)

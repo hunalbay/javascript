@@ -32,7 +32,7 @@ export function permanentIncomeMultiplier(state) {
 export function offlineMaxSeconds(state, config = CONFIG) {
   let extra = 0;
   for (const item of byType('offlineHours')) extra += item.effect.hours * 3600 * shopLevel(state, item.id);
-  return config.offline.maxSeconds + extra;
+  return config.offline.fullSeconds + extra; // %100 verimli çevrimdışı süre
 }
 
 const potionItem = () => byType('potion')[0];

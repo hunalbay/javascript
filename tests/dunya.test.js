@@ -18,6 +18,9 @@ import { stageStatuses } from '../src/economy/stages.js';
 import { formatNumber } from '../src/economy/numbers.js';
 import { sanitizeState } from '../src/systems/save.js';
 import { simulate } from '../tools/balance.js';
+import { CONFIG as CFG_S } from '../src/data/config.js';
+import { getStage as STAGE_S } from '../src/data/stages/index.js';
+const S = CFG_S.incomeScale * STAGE_S('dunya').economy.incomeMultiplier; // gelir ölçeği × aşama çarpanı
 
 const dunya = getStage('dunya');
 const T = dunya.unlock.of.find((c) => c.type === 'totalEarned').value;
@@ -95,7 +98,7 @@ describe('Dünya kuralları', () => {
     const before = incomePerSecond(s);
     s.units.kargo = 1;
     const k = dunya.units.find((u) => u.id === 'kargo');
-    expect(incomePerSecond(s) / (before * (1 + k.effects[0].perLevel) + k.baseIncome)).toBeCloseTo(1, 9);
+    expect(incomePerSecond(s) / (before * (1 + k.effects[0].perLevel) + k.baseIncome * S)).toBeCloseTo(1, 9);
   });
 
   it('Küresel Patron yalnızca Dünya birimlerini güçlendirir', () => {
@@ -103,7 +106,7 @@ describe('Dünya kuralları', () => {
     Object.assign(s.units, { diplomat: 1, plaza: 1 });
     const before = incomePerSecond(s);
     s.units.patron = 1;
-    expect((incomePerSecond(s) - before) / (dunya.units[0].baseIncome * 0.1)).toBeCloseTo(1, 6);
+    expect((incomePerSecond(s) - before) / (dunya.units[0].baseIncome * S * 0.1)).toBeCloseTo(1, 6);
   });
 });
 

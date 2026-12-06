@@ -360,9 +360,19 @@ export const tr = {
     title: 'Tekrar hoş geldin!',
     away: '{time} boyunca uzaktaydın.',
     earned: 'Fabrikan sen yokken üretmeye devam etti:',
-    capped: 'Çevrimdışı kazanç en fazla {max} için hesaplanır.',
-    rule: 'Çevrimdışıyken gelirin %{pct} verimle işler.',
+    rule: 'İlk {full} tam verim, sonrası %{reduced}. Ortalama verim: %{avg}.',
+    pests: 'Sen yokken {n} grup haşere fabrikayı sardı. Temizlemeyi unutma!',
+    disorder: 'Patron yokken iç karışıklık büyüdü, üretim yavaşladı. (Kâhya varken bu olmaz.)',
+    floor: 'Üretim en düşük seviyeye (%{floor}) indi ama hiç durmadı.',
+    stopped: 'Çözülmemiş bir sorun yüzünden bir birim çok yavaş çalıştı.',
     collect: 'Topla',
+    // Uzakta kalınan süreye göre esprili karşılama (en az bu kadar saniye → cümleler)
+    quips: [
+      [0, ['Kısa bir mola… işçiler fark etmedi bile.', 'Çaylar demlenmeden döndün!']],
+      [2 * 3600, ['Sen yokken çay ocağı fabrikanın en verimli bölümü oldu.', 'İşçiler öğle arasını biraz uzatmış… birkaç saat kadar.']],
+      [8 * 3600, ['Patron yokken herkes müdür! Ama üretim yine de durmadı.', 'Fareler toplantı yapmış, gündem: senin ambarın.']],
+      [24 * 3600, ['Neredeyse kayıp ilanı verecektik! Fabrika yarım yamalak da olsa döndü.', 'Bekçi bile uyumuş, ama makineler sadık çıktı.']],
+    ],
   },
   load: {
     recoveredFromBackup: 'Ana kayıt okunamadı; son yedekten devam ediliyor.',

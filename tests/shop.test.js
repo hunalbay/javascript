@@ -6,6 +6,11 @@ import { CONFIG } from '../src/data/config.js';
 import { findShopItem } from '../src/data/shop/index.js';
 import { effectiveSecondsBetween, offlineMaxSeconds, permanentIncomeMultiplier } from '../src/economy/shop.js';
 import { sanitizeState } from '../src/systems/save.js';
+import { CONFIG as CFG_K } from '../src/data/config.js';
+import { koy as KOY_K } from '../src/data/stages/koy.js';
+import { computeOffline as CO_K } from '../src/economy/offline.js';
+const K = CFG_K.incomeScale * KOY_K.economy.incomeMultiplier; // gelir ölçeği × Köy çarpanı
+
 
 const item = (id) => findShopItem(id);
 
@@ -89,9 +94,9 @@ describe('market satın alma', () => {
 
   it('uzun mesai çevrimdışı süreyi uzatır', () => {
     const { game, state } = setup();
-    expect(offlineMaxSeconds(state)).toBe(CONFIG.offline.maxSeconds);
+    expect(offlineMaxSeconds(state)).toBe(CONFIG.offline.fullSeconds);
     game.buyShopItem('uzun-mesai');
-    expect(offlineMaxSeconds(state)).toBe(CONFIG.offline.maxSeconds + 2 * 3600);
+    expect(offlineMaxSeconds(state)).toBe(CONFIG.offline.fullSeconds + 2 * 3600);
     expect(game.buyShopItem('uzun-mesai')).toMatchObject({ ok: false, reason: 'max' });
   });
 
@@ -155,10 +160,10 @@ describe('market ve kayıt', () => {
     const store = { load: () => ({ state: structuredClone(state), source: 'main' }) };
     const now = t0 + 10 * 3600_000; // 10 saat
     const { offline } = bootGame({ saveStore: store, now, clock: () => now });
-    const counted = 4 * 3600;
-    expect(offline.seconds).toBe(counted);
-    expect(offline.maxSeconds).toBe(counted);
-    expect(offline.amount).toBeCloseTo((counted + 600 * 2) * ips * CONFIG.offline.efficiency);
+    const full = 4 * 3600; // Uzun Mesai: 4 saat tam verim
+    expect(offline.maxSeconds).toBe(full);
+    const plain = CO_K(10 * 3600, ips, CONFIG, { fullSeconds: full }).amount;
+    expect(offline.amount).toBeCloseTo(plain + 600 * 2 * ips, -1); // ilk 10 dk iksir ×3
   });
 
   it('görev elmas ödülü verir', () => {

@@ -8,6 +8,9 @@ import { STAGES, findUnit } from '../src/data/stages/index.js';
 import { koy } from '../src/data/stages/koy.js';
 import { CONFIG } from '../src/data/config.js';
 
+// Gelir ölçeği × Köy çarpanı: aşağıdaki "ham" değerler bununla çarpılır
+const K = CONFIG.incomeScale * koy.economy.incomeMultiplier;
+
 const withUnits = (units, extra = {}) => {
   const s = createInitialState(0);
   Object.assign(s.units, units);
@@ -48,22 +51,22 @@ describe('gelir hesabı', () => {
   });
 
   it('doğrudan üretim: taban gelir × seviye', () => {
-    expect(incomePerSecond(withUnits({ irgat: 10 }))).toBeCloseTo(5);
-    expect(incomePerSecond(withUnits({ ciftci: 3 }))).toBeCloseTo(12);
+    expect(incomePerSecond(withUnits({ irgat: 10 }))).toBeCloseTo(5 * K);
+    expect(incomePerSecond(withUnits({ ciftci: 3 }))).toBeCloseTo(12 * K);
   });
 
   it('dönüm noktası (25. seviye) geliri ikiye katlar', () => {
-    expect(incomePerSecond(withUnits({ irgat: 24 }))).toBeCloseTo(12);
-    expect(incomePerSecond(withUnits({ irgat: 25 }))).toBeCloseTo(25);
+    expect(incomePerSecond(withUnits({ irgat: 24 }))).toBeCloseTo(12 * K);
+    expect(incomePerSecond(withUnits({ irgat: 25 }))).toBeCloseTo(25 * K);
   });
 
   it('Öküz Arabaları yalnızca Çiftçileri seviye başına %2 artırır', () => {
     const base = incomePerSecond(withUnits({ ciftci: 10, irgat: 10 }));
     const boosted = incomePerSecond(withUnits({ ciftci: 10, irgat: 10, okuz: 5 }));
-    const okuzOwn = 1600 * 5;
+    const okuzOwn = 1600 * 5 * K;
     // Çiftçi geliri 40 → 40 × 1,10 = 44; Irgat değişmez (5)
-    expect(boosted - okuzOwn).toBeCloseTo(44 + 5);
-    expect(base).toBeCloseTo(45);
+    expect(boosted - okuzOwn).toBeCloseTo((44 + 5) * K);
+    expect(base).toBeCloseTo(45 * K);
   });
 
   it('Köy Ağası doğrudan üretmez, bütün Köy birimlerini seviye başına %10 artırır', () => {
@@ -74,20 +77,20 @@ describe('gelir hesabı', () => {
 
   it('bonuslar çarpımsal birleşir', () => {
     // ciftci 10: 40 × (1 + 0,02·5) × (1 + 0,1·2) = 52,8 ; okuz 5: 8000 × 1,2 = 9600
-    expect(incomePerSecond(withUnits({ ciftci: 10, okuz: 5, aga: 2 }))).toBeCloseTo(52.8 + 9600);
+    expect(incomePerSecond(withUnits({ ciftci: 10, okuz: 5, aga: 2 }))).toBeCloseTo((52.8 + 9600) * K);
   });
 
   it('aşama gelir çarpanı uygulanır', () => {
     const stage = { ...koy, economy: { ...koy.economy, incomeMultiplier: 3 } };
-    expect(incomePerSecond(withUnits({ irgat: 10 }), CONFIG, [stage])).toBeCloseTo(15);
+    expect(incomePerSecond(withUnits({ irgat: 10 }), CONFIG, [stage])).toBeCloseTo(15 * CONFIG.incomeScale);
   });
 });
 
 describe('tıklama değeri', () => {
   it('Irgatlar tıklamayı seviye başına %2 artırır', () => {
-    const s = withUnits({ irgat: 10 }); // ips = 5
+    const s = withUnits({ irgat: 10 }); // ips = 5 × K
     expect(computeModifiers(s).clickMultiplier).toBeCloseTo(1.2);
-    expect(clickValue(s)).toBeCloseTo((1 + 0.05 * 5) * 1.2);
+    expect(clickValue(s)).toBeCloseTo((1 + 0.05 * 5 * K) * 1.2);
   });
 });
 
@@ -193,9 +196,9 @@ describe('satın alma', () => {
   it('satın alma sonrası saniyelik gelir artar ve tick ile para birikir', () => {
     const g = rich(10);
     g.buy('irgat', 1);
-    expect(g.incomePerSecond()).toBeCloseTo(0.5);
-    g.tick(10);
-    expect(g.state.money).toBeCloseTo(5);
+    expect(g.incomePerSecond()).toBeCloseTo(0.5 * K);
+    g.tick(10.5); // 7 tam döngü (1,5 sn)
+    expect(g.state.money).toBeCloseTo(10.5 * 0.5 * K);
   });
 });
 

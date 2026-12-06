@@ -1,6 +1,11 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { createApp } from '../src/ui/app.js';
 import { createGame } from '../src/core/game.js';
+import { CONFIG as CFG_K } from '../src/data/config.js';
+import { koy as KOY_K } from '../src/data/stages/koy.js';
+import { formatMoney as FM_K, formatRate as FR_K } from '../src/economy/numbers.js';
+const K = CFG_K.incomeScale * KOY_K.economy.incomeMultiplier; // gelir ölçeği × Köy çarpanı
+
 
 describe('uygulama', () => {
   let root;
@@ -96,8 +101,8 @@ describe('uygulama', () => {
       expect(app.game.state.units.irgat).toBe(1);
       expect(app.game.state.money).toBe(0);
       expect(row('irgat').querySelector('.unit__level').textContent).toBe('Sv. 1');
-      expect(row('irgat').querySelector('.unit__income').textContent).toBe('+0,7 / 1,5 sn') // döngü başına ödeme: 0,5/sn × 1,5 sn;
-      expect(root.querySelector('.hud__rate').textContent).toBe('+0,5 /sn');
+      expect(row('irgat').querySelector('.unit__income').textContent).toBe(`+${FM_K(0.5 * K * 1.5)} / 1,5 sn`); // döngü başına ödeme
+      expect(root.querySelector('.hud__rate').textContent).toBe(`+${FR_K(0.5 * K)} /sn`);
       expect(row('irgat').querySelector('.unit__buy-cost').textContent).toBe('12'); // 10 × 1,2
     });
 

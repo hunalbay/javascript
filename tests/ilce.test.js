@@ -13,6 +13,9 @@ import { sceneFor } from '../src/assets/scenes/index.js';
 import { incomePerSecond } from '../src/economy/income.js';
 import { isUnlocked } from '../src/economy/unlocks.js';
 import { simulate } from '../tools/balance.js';
+import { CONFIG as CFG_S } from '../src/data/config.js';
+import { getStage as STAGE_S } from '../src/data/stages/index.js';
+const S = CFG_S.incomeScale * STAGE_S('ilce').economy.incomeMultiplier; // gelir ölçeği × aşama çarpanı
 
 const ilce = getStage('ilce');
 const ILCE_T = ilce.unlock.of.find((c) => c.type === 'totalEarned').value;
@@ -99,7 +102,7 @@ describe('İlçe kuralları', () => {
     s.units.irgat = 10;
     const before = incomePerSecond(s);
     s.units.cirak = 1;
-    expect(incomePerSecond(s)).toBeCloseTo(before + ilce.units[0].baseIncome, 3);
+    expect(incomePerSecond(s)).toBeCloseTo(before + ilce.units[0].baseIncome * S, 3);
   });
 
   it('Traktörler Köy\'deki Çiftçileri güçlendirir', () => {
@@ -109,7 +112,7 @@ describe('İlçe kuralları', () => {
     s.units.traktor = 1;
     const traktor = ilce.units.find((u) => u.id === 'traktor');
     const ciftciGain = before * traktor.effects[0].perLevel; // yalnızca Çiftçi geliri vardı
-    expect(incomePerSecond(s)).toBeCloseTo(before + ciftciGain + traktor.baseIncome, 3);
+    expect(incomePerSecond(s)).toBeCloseTo(before + ciftciGain + traktor.baseIncome * S, 3);
   });
 
   it('Kaymakam yalnızca İlçe birimlerini güçlendirir', () => {
@@ -118,7 +121,7 @@ describe('İlçe kuralları', () => {
     s.units.irgat = 1;
     const before = incomePerSecond(s);
     s.units.kaymakam = 1;
-    expect(incomePerSecond(s) - before).toBeCloseTo(ilce.units[0].baseIncome * 0.1, 3);
+    expect(incomePerSecond(s) - before).toBeCloseTo(ilce.units[0].baseIncome * S * 0.1, 3);
   });
 
   it('İlçe görüntülenirken İlçe haşereleri çıkar', () => {
