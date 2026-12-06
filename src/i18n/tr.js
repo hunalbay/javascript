@@ -176,6 +176,17 @@ export const tr = {
     },
     ago: '{time} önce',
   },
+  adminTuning: {
+    title: 'Yönetici ayarları: haşereler',
+    hint: 'Yalnızca yönetici kodu kullanılan bu oyunda geçerlidir. ×1 varsayılan değerdir.',
+    gold: 'Altın ödülü',
+    gemChance: 'Elmas şansı',
+    frequency: 'Çıkma sıklığı',
+    reset: 'Varsayılana dön',
+    every: '{min}–{max} sn\'de bir haşere',
+    chanceOf: '{name} elması {pct}',
+    chanceSwarm: '{name} sürüsü elması {pct}',
+  },
   gifts: {
     title: 'Hediye kodu',
     hint: 'Sana verilen hediye kodunu buraya yapıştır. Kodlar yalnızca senin oyuncu kodunla çalışır.',

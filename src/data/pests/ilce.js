@@ -31,7 +31,7 @@ export const ilcePests = [
     speed: 1.4,
     swarm: 4,
     reward: { incomeSeconds: 5, clicks: 2 },
-    swarmBonus: { gemChance: 0.3, gems: 1 },
+    swarmBonus: { gemChance: 0.15, gems: 1 },
   },
   altinBocek,
 ];

@@ -11,7 +11,7 @@ describe('haşere ve olay arayüzü', () => {
     root = document.getElementById('app');
     const state = createInitialState(0);
     state.units.irgat = 10;
-    const game = createGame({ state, now: () => 1_000_000, rng: () => 0.5 });
+    const game = createGame({ state, now: () => 1_000_000, rng: () => 0.3 }); // 0.3 < altın böceğin elmas olasılığı
     app = createApp(root, { game, autoStart: false, now: () => 1_000_000 });
   });
   const $ = (sel) => root.querySelector(sel);

@@ -72,6 +72,7 @@ tests/                  Vitest testleri
 | 22 | Prestij sonrası tekrar görevleri; prestij dengesi market taşınarak yeniden ölçüldü | ✅ |
 | 23 | Günlük giriş ödülü (7 günlük seri) ve 32 başarım; denge yeniden ölçüldü (36 gün korunur) | ✅ |
 | 24 | Üretim döngüleri: birimler parayı döngü sonunda öder, sarı döngü çubuğu, tam hızda çizgili çubuk | ✅ |
+| 25 | Haşereler daha sık; elmas olasılıklı ve daha nadir; her haşere altın verir; yönetici ayarları (altın, elmas şansı, sıklık) | ✅ |
 
 ## Yeni aşama eklemek
 
@@ -238,15 +239,17 @@ formüller `src/economy/prestige.js`; testler `tests/prestige.test.js`.
 
 ## Haşereler
 
-Sahnede rastgele aralıklarla (40–100 sn) haşereler çıkar ve gezinir. Dokunarak temizlenir.
+Sahnede rastgele aralıklarla (22–55 sn, aynı anda en fazla 3 grup) haşereler çıkar ve gezinir. Dokunarak temizlenir.
 Temizlenmeyen haşere bir süre sonra kaçar. Sahnedeki her haşere grubu otomatik geliri %4 düşürür (en fazla %20).
+**Her haşere altın (para) verir:** aşağıdaki ödül × altın çarpanı (varsayılan 0,6), gelir yokken bile en az 5 altın.
+Elmaslar olasılıklıdır.
 
 | Haşere | Dokunuş | Ödül |
 |---|---|---|
 | Böcek | 1 | 8 sn gelir + 4 tıklama |
 | Fare | 3 | 45 sn gelir + 20 tıklama |
-| Çekirge sürüsü (4 tane) | 1'er | her biri 5 sn gelir + 2 tıklama; sürünün tamamı %30 olasılıkla 1 elmas |
-| Altın böcek (nadir) | 1 | 10 sn gelir + 5 tıklama + 1 elmas |
+| Çekirge sürüsü (4 tane) | 1'er | her biri 5 sn gelir + 2 tıklama; sürünün tamamı %15 olasılıkla 1 elmas |
+| Altın böcek (nadir) | 1 | 10 sn gelir + 5 tıklama + %50 olasılıkla 1 elmas |
 
 İlçe'de kendi haşereleri çıkar: hamam böceği (1 dokunuş), lağım faresi (4 dokunuş, 60 sn gelir),
 güve sürüsü (Köy'deki çekirge gibi) ve altın böcek. İl'de karasinek sürüsü (5 tane), yarasa (2 dokunuş, hızlı),
@@ -256,7 +259,14 @@ iri fare (5 dokunuş, 75 sn gelir) ve altın böcek çıkar. Bölge'de sivrisine
 virüsü (8 dokunuş, 120 sn gelir) çıkar.
 
 Haşereler yalnızca Fabrika sekmesinde, oynanabilir bir aşama görüntülenirken çıkar ve kaydedilmez.
-Ayarlar: `src/data/config.js` → `pests`; türler: `src/data/pests/`.
+Ayarlar: `src/data/config.js` → `pests` (`goldMultiplier`, `gemChanceScale`, `frequency`, `minGold`); türler: `src/data/pests/`.
+
+**Yönetici ayarları:** Yönetici kodu kullanılmış oyunda Daha Fazla sekmesinde "Yönetici ayarları: haşereler"
+kartı çıkar: altın ödülü (×0–20), elmas şansı (×0–5, olasılık en fazla %100) ve çıkma sıklığı (×0,25–4)
+kaydırıcıları; o aşamadaki gerçek olasılıklar altta yazar. Değerler varsayılanların çarpanıdır, yalnızca o oyuncunun
+kaydına yazılır (`admin.tuning`). Sunucu olmadığı için bütün oyuncuların varsayılanı `config.js`'ten değişir.
+
+Denge: daha sık haşere toplam altını artırdığı için altın çarpanı 0,6 seçildi; örnek oyuncu yine 36. gün.
 
 ## Olaylar
 

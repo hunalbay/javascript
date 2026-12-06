@@ -9,6 +9,7 @@ import { SHOP } from '../data/shop/index.js';
 import { timedKey } from '../economy/shop.js';
 import { isPlayerId } from './giftCodes.js';
 import { dayIndex } from '../economy/daily.js';
+import { TUNING_LIMITS } from '../economy/pests.js';
 import { findAchievement } from '../data/achievements.js';
 
 // Kayıt biçimi (localStorage'da JSON):
@@ -47,6 +48,12 @@ export function sanitizeState(raw, now = Date.now(), config = CONFIG) {
     .filter((n) => typeof n === 'string' && n.length <= 32)
     .slice(-500);
   s.admin.infiniteGems = raw.admin?.infiniteGems === true;
+  // Yönetici haşere ayarları: yalnızca bilinen anahtarlar, sınırlar içinde
+  s.admin.tuning = {};
+  for (const [key, lim] of Object.entries(TUNING_LIMITS)) {
+    const v = raw.admin?.tuning?.[key];
+    if (typeof v === 'number' && Number.isFinite(v)) s.admin.tuning[key] = Math.min(lim.max, Math.max(lim.min, v));
+  }
 
   for (const id of Object.keys(s.units)) {
     s.units[id] = Math.floor(nonNegative(raw.units?.[id]));

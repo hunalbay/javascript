@@ -13,7 +13,7 @@ export function createInitialState(now = Date.now()) {
     version: STATE_VERSION,
     player: { id: createPlayerId() }, // oyuncu kodu (hediye kodları bu koda bağlanır)
     gifts: { redeemed: [] }, // kullanılmış hediye/yönetici kodlarının tekil kimlikleri
-    admin: { infiniteGems: false }, // yönetici kodu ile açılır: elmas harcanınca azalmaz
+    admin: { infiniteGems: false, tuning: {} }, // yönetici kodu ile açılır: elmas azalmaz; tuning: haşere ayarları (çarpan)
     money: 0,
     totalEarned: 0,
     gems: 0, // elmas (oyun içinde kazanılır; gerçek parayla satın alma yok)

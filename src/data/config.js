@@ -56,9 +56,14 @@ export const CONFIG = Object.freeze({
   }),
   // Haşereler: sahnede gezen, dokunarak temizlenen canlılar (tür verisi: data/pests).
   pests: Object.freeze({
-    firstSpawnSeconds: 20, // oyuna girdikten sonra ilk haşereye kadar
-    spawnDelaySeconds: Object.freeze([40, 100]), // sonraki haşereler arası rastgele bekleme (en az, en çok)
-    maxGroups: 2, // sahnede aynı anda en fazla bu kadar haşere grubu (sürü = 1 grup)
+    firstSpawnSeconds: 12, // oyuna girdikten sonra ilk haşereye kadar
+    spawnDelaySeconds: Object.freeze([22, 55]), // sonraki haşereler arası rastgele bekleme (en az, en çok)
+    maxGroups: 3, // sahnede aynı anda en fazla bu kadar haşere grubu (sürü = 1 grup)
+    // Ayar düğmeleri (yönetici modunda oyun içinden de değiştirilebilir, bkz. state.admin.tuning):
+    goldMultiplier: 0.6, // her haşerenin altın (para) ödülü × bu
+    gemChanceScale: 1, // her türün elmas olasılığı × bu (olasılık en fazla %100)
+    frequency: 1, // haşere çıkma sıklığı × bu (2 = iki kat sık)
+    minGold: 5, // gelir yokken bile her haşere en az bu kadar altın verir
     incomePenaltyPerGroup: 0.04, // sahnedeki her grup otomatik geliri %4 düşürür
     maxIncomePenalty: 0.2, // toplam düşüş en fazla %20
     escapeSeconds: 1.2, // ömrünün son bu kadar saniyesinde haşere kaçmaya başlar (görsel)
