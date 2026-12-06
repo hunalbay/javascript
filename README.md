@@ -81,6 +81,7 @@ tests/                  Vitest testleri
 | 31 | Destek birimleri açılınca +%100, her seviyede +%25 (aşama çarpanlarıyla denge korundu) | ✅ |
 | 32 | Prestij "Yeni Ülkede Başla": tecrübe puanları katlanır, her ülke öncekinden hızlı (36→28→22→19→16 gün…); böcek ödülü büyük ve altın simgeli yazıyla | ✅ |
 | 33 | Haşereler ve postacı diğer açık aşamalarda da çıkar; aşama noktası ve okta uyarı | ✅ |
+| 34 | Çark etkisi görünür: gelir yazısının yanında ×çarpan rozeti, çark penceresinde "+çarksız → +çarkla" gelir | ✅ |
 
 ## Yeni aşama eklemek
 

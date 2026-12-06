@@ -1,7 +1,7 @@
 import { h } from '../dom.js';
 import { tr } from '../../i18n/tr.js';
 import { fill } from '../../i18n/format.js';
-import { formatClock, formatNumber } from '../../economy/numbers.js';
+import { formatClock, formatNumber, formatRate } from '../../economy/numbers.js';
 import { openModal } from './modal.js';
 
 // Bereket Çarkı penceresi: çark, aktif çarpan, kalan süre; "Süreyi uzat" ve "Yeniden çevir" (ikisi de reklamla).
@@ -49,6 +49,9 @@ export function showWheelDialog(host, { game, spin = null, onExtend, onRespin, o
     h('div', { class: 'wheel__cell' }, [h('span', { text: tr.wheel.multiplier }), multValue]),
     h('div', { class: 'wheel__cell' }, [h('span', { text: tr.wheel.remaining }), timeValue]),
   ]);
+  // Etkinin kanıtı: çarksız ve çarkla saniyelik gelir (dönüş bitince görünür)
+  const gain = h('p', { class: 'wheel__gain' });
+  result.append(gain);
 
   const angleOf = (i) => -(i * 360) / n;
   const current = game.wheelIndex() ?? 0;
@@ -57,6 +60,9 @@ export function showWheelDialog(host, { game, spin = null, onExtend, onRespin, o
   function refresh() {
     multValue.textContent = multText(game.adMultiplier());
     timeValue.textContent = formatClock(game.boostRemainingSeconds());
+    const now = game.incomePerSecond();
+    const without = now / game.adMultiplier();
+    gain.textContent = game.boostRemainingSeconds() > 0 ? fill(tr.wheel.gain, { from: formatRate(without), to: formatRate(now) }) : '';
   }
 
   const actions = [];

@@ -92,3 +92,26 @@ describe('arayüz', () => {
     expect(root.querySelector('.courier')).not.toBeNull();
   });
 });
+
+describe('çark etkisi görünür', () => {
+  let root;
+  beforeEach(() => {
+    document.body.innerHTML = '<div id="app"></div>';
+    root = document.getElementById('app');
+  });
+
+  it('çark aktifken gelir yazısının yanında çarpan rozeti çıkar ve gelir gerçekten katlanır', () => {
+    const s = createInitialState(0);
+    s.units.irgat = 10;
+    const game = createGame({ state: s, now: () => T, rng: () => 0.3 }); // çark dilimi 2 → ×3
+    const app = createApp(root, { game, autoStart: false, now: () => T });
+    app.render();
+    const before = game.incomePerSecond();
+    expect(root.querySelector('.hud__boost').hidden).toBe(true);
+    const r = game.watchAd();
+    app.render();
+    expect(game.incomePerSecond()).toBeCloseTo(before * r.multiplier);
+    expect(root.querySelector('.hud__boost').hidden).toBe(false);
+    expect(root.querySelector('.hud__boost').textContent).toBe(`×${String(r.multiplier).replace('.', ',')}`);
+  });
+});

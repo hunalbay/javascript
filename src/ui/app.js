@@ -342,7 +342,13 @@ export function createApp(
   function render() {
     announce();
     const { state } = game;
-    hud.update({ money: formatMoney(state.money), perSecond: formatRate(game.incomePerSecond()), gems: state.admin.infiniteGems ? '∞' : formatGems(state.gems) });
+    const boost = game.boostMultiplier();
+    hud.update({
+      money: formatMoney(state.money),
+      perSecond: formatRate(game.incomePerSecond()),
+      gems: state.admin.infiniteGems ? '∞' : formatGems(state.gems),
+      boost: boost > 1 ? `×${formatNumber(boost)}` : null,
+    });
     factory.produce.setValue(formatMoney(game.clickValue()));
     factory.update();
     quests.update();

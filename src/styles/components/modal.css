@@ -283,8 +283,22 @@
   color: var(--c-gold);
 }
 
-.wheel__result.is-spinning .wheel__mult {
+.wheel__result.is-spinning .wheel__mult,
+.wheel__result.is-spinning .wheel__gain {
   visibility: hidden;
+}
+
+.wheel__gain {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: var(--fs-sm);
+  font-weight: 800;
+  color: var(--c-green);
+  text-align: center;
+}
+
+.wheel__gain:empty {
+  display: none;
 }
 
 .wheel__result.is-revealed .wheel__mult {
