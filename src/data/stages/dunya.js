@@ -16,7 +16,7 @@ export const dunya = {
   scene: 'dunya',
   economy: {
     costGrowth: 1.2,
-    incomeMultiplier: 0.9,
+    incomeMultiplier: 1.0,
   },
   units: [
     {
@@ -78,7 +78,7 @@ export const dunya = {
       baseCost: 8e36,
       costGrowth: 1.6,
       baseIncome: 0,
-      effects: [{ type: 'stageBoost', perLevel: 0.1 }],
+      effects: [{ type: 'stageBoost', base: 1, perLevel: 0.25 }],
       unlock: { type: 'totalEarned', value: 3.6e38 },
     },
   ],

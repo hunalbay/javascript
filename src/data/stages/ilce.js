@@ -16,7 +16,7 @@ export const ilce = {
   scene: 'ilce',
   economy: {
     costGrowth: 1.2,
-    incomeMultiplier: 0.9, // aşama denge çarpanı (çevrimdışı tempo ayarı)
+    incomeMultiplier: 0.6, // aşama denge çarpanı (çevrimdışı tempo ayarı)
   },
   units: [
     {
@@ -79,7 +79,7 @@ export const ilce = {
       baseCost: 2e15,
       costGrowth: 1.6,
       baseIncome: 0,
-      effects: [{ type: 'stageBoost', perLevel: 0.1 }],
+      effects: [{ type: 'stageBoost', base: 1, perLevel: 0.25 }],
       unlock: { type: 'totalEarned', value: 5e14 },
     },
   ],

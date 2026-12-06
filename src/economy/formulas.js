@@ -57,6 +57,9 @@ export function nextMilestone(level, milestones) {
 
 // ——— Destek birimleri (doğrudan üretmeyen) ———
 // Her `every` seviyede bir adım; bonus çarpanı = 1 + step × adım.
+/** Etki bonusu: ilk seviye `base` (yoksa perLevel), sonraki her seviye perLevel; boost destek çarpanıdır. */
+export const effectAmount = (e, level, boost = 1) => (level > 0 ? ((e.base ?? e.perLevel) + e.perLevel * (level - 1)) * boost : 0);
+
 export const supportSteps = (level, support) => Math.floor(level / support.every);
 export const supportMultiplier = (level, support) => 1 + support.step * supportSteps(level, support);
 

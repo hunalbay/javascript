@@ -69,15 +69,15 @@ describe('gelir hesabı', () => {
     expect(base).toBeCloseTo(45 * K);
   });
 
-  it('Köy Ağası doğrudan üretmez, bütün Köy birimlerini seviye başına %10 artırır', () => {
+  it('Köy Ağası doğrudan üretmez, bütün Köy birimlerini açılınca %100, sonra her seviye %25 artırır', () => {
     expect(incomePerSecond(withUnits({ aga: 3 }))).toBe(0);
     const base = incomePerSecond(withUnits({ irgat: 10, esek: 2 }));
-    expect(incomePerSecond(withUnits({ irgat: 10, esek: 2, aga: 3 }))).toBeCloseTo(base * 1.3);
+    expect(incomePerSecond(withUnits({ irgat: 10, esek: 2, aga: 3 }))).toBeCloseTo(base * 2.5); // 1 + 1 + 0,25·2
   });
 
   it('bonuslar çarpımsal birleşir', () => {
-    // ciftci 10: 40 × (1 + 0,02·5) × (1 + 0,1·2) = 52,8 ; okuz 5: 8000 × 1,2 = 9600
-    expect(incomePerSecond(withUnits({ ciftci: 10, okuz: 5, aga: 2 }))).toBeCloseTo((52.8 + 9600) * K);
+    // ciftci 10: 40 × (1 + 0,02·5) × (1 + 1 + 0,25) = 99 ; okuz 5: 8000 × 2,25 = 18000
+    expect(incomePerSecond(withUnits({ ciftci: 10, okuz: 5, aga: 2 }))).toBeCloseTo((99 + 18000) * K);
   });
 
   it('aşama gelir çarpanı uygulanır', () => {

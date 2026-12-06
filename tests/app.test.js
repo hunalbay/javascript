@@ -157,7 +157,7 @@ describe('uygulama', () => {
       app.game.state.units.aga = 2;
       app.render();
       expect(row('aga').querySelector('.unit__income').textContent).toBe('Doğrudan üretmez');
-      expect(row('aga').querySelector('.unit__effect').textContent).toBe('Tüm Köy +%20');
+      expect(row('aga').querySelector('.unit__effect').textContent).toBe('Tüm Köy +%125');
     });
 
     it('seviye yokken bonus, seviye başına değer olarak gösterilir', () => {

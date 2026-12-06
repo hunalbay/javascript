@@ -34,7 +34,7 @@ describe('İlçe verisi', () => {
     expect(ilce.units.map((u) => u.id)).toEqual(['cirak', 'demirci', 'marangoz', 'degirmen', 'traktor', 'kaymakam']);
     const k = ilce.units.at(-1);
     expect(k.baseIncome).toBe(0);
-    expect(k.effects).toEqual([{ type: 'stageBoost', perLevel: 0.1 }]);
+    expect(k.effects).toEqual([{ type: 'stageBoost', base: 1, perLevel: 0.25 }]);
   });
 
   it('birim fiyatları ve açılma eşikleri sırayla artar; ilk birim Köy\'ün son birimlerinden pahalı', () => {
@@ -121,7 +121,7 @@ describe('İlçe kuralları', () => {
     s.units.irgat = 1;
     const before = incomePerSecond(s);
     s.units.kaymakam = 1;
-    expect(incomePerSecond(s) - before).toBeCloseTo(ilce.units[0].baseIncome * S * 0.1, 3);
+    expect(incomePerSecond(s) - before).toBeCloseTo(ilce.units[0].baseIncome * S * 1, 3);
   });
 
   it('İlçe görüntülenirken İlçe haşereleri çıkar', () => {

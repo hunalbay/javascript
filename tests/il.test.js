@@ -30,7 +30,7 @@ const openState = () => {
 describe('İl verisi', () => {
   it('6 birim; Vali üretmez ama bütün İl\'i güçlendirir', () => {
     expect(il.units.map((u) => u.id)).toEqual(['isci', 'tekstil', 'konserve', 'kamyon', 'santral', 'vali']);
-    expect(il.units.at(-1)).toMatchObject({ baseIncome: 0, effects: [{ type: 'stageBoost', perLevel: 0.1 }] });
+    expect(il.units.at(-1)).toMatchObject({ baseIncome: 0, effects: [{ type: 'stageBoost', base: 1, perLevel: 0.25 }] });
   });
 
   it('fiyatlar ve eşikler sırayla artar; ilk birim İlçe\'nin en iyi üreticisinden çok kazandırır', () => {
@@ -77,7 +77,7 @@ describe('İl kuralları', () => {
     const before = incomePerSecond(s);
     s.units.santral = 1;
     const santral = il.units.find((u) => u.id === 'santral');
-    expect(incomePerSecond(s)).toBeCloseTo(before * (1 + santral.effects[0].perLevel) + santral.baseIncome * S, -3);
+    expect(incomePerSecond(s)).toBeCloseTo(before * (1 + (santral.effects[0].base ?? santral.effects[0].perLevel)) + santral.baseIncome * S, -3);
   });
 
   it('Vali yalnızca İl birimlerini güçlendirir', () => {
@@ -85,7 +85,7 @@ describe('İl kuralları', () => {
     Object.assign(s.units, { isci: 1, cirak: 1 });
     const before = incomePerSecond(s);
     s.units.vali = 1;
-    expect((incomePerSecond(s) - before) / (il.units[0].baseIncome * S * 0.1)).toBeCloseTo(1, 6);
+    expect((incomePerSecond(s) - before) / (il.units[0].baseIncome * S * 1)).toBeCloseTo(1, 6);
   });
 });
 

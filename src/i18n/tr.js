@@ -134,6 +134,7 @@ export const tr = {
     },
     // Henüz seviye yokken gösterilir: "Tıklama +%2 / seviye"
     perLevelSuffix: ' / seviye',
+    thenPerLevelSuffix: ', sonra +%{value} / seviye',
     clickCappedSuffix: ' · sınırda',
     clickCappedHint: 'Bir tıklama en fazla 1 saniyelik gelir kazandırabilir; tıklama bonusu şu an sınırda.',
   },

@@ -78,6 +78,7 @@ tests/                  Vitest testleri
 | 28 | Çevrimdışı üretim hiç durmaz (2 sa tam, sonra %50, haşere/karışıklık, alt sınır %25), esprili karşılama; tek dosyalık yönetici sayfası; açık anahtar eklendi | ✅ |
 | 29 | Herkese açık hediye kodları: kod adı, geçerlilik süresi; her kayıtta bir kez | ✅ |
 | 30 | Döngü süresi her seviyede kısalır; tam hıza 50–200. seviyede ulaşılır | ✅ |
+| 31 | Destek birimleri açılınca +%100, her seviyede +%25 (aşama çarpanlarıyla denge korundu) | ✅ |
 
 ## Yeni aşama eklemek
 
@@ -319,11 +320,13 @@ erkene çektiği için Bereket fiyatları 30/50/80/130/200 → 30/70/120/190/300
 ## Destek birimleri
 
 Doğrudan üretmeyen birimler (Köy Ağası, Kaymakam, Vali, Ajans, Holding, Küresel Patron) aşamadaki bütün
-birimlere seviye başına %10 bonus verir. Bu bonus her 25 seviyede büyür: 25. seviyede ×2, 50'de ×3, 75'te ×4,
+birimleri **açıldığı anda %100**, sonraki **her seviyede %25 daha** güçlendirir (1. sv. +%100, 2. sv. +%125,
+5. sv. +%200, 10. sv. +%325; birim verisinde `effects: [{ type: 'stageBoost', base: 1, perLevel: 0.25 }]`).
+Bu bonus ayrıca her 25 seviyede büyür: 25. seviyede ×2, 50'de ×3, 75'te ×4,
 100'de ×5… (çarpan = 1 + taban(seviye / 25)). Yıldız rozeti ulaşılan adım sayısıdır; panel etiketi sıradaki adımı
 gösterir (ör. `50. sv. ×3`), adıma ulaşınca bildirim çıkar. Gelirli birimlerin dönüm noktaları (25, 50, 100, 150…
 geliri ×2) aynen sürer. Ayar: `src/data/config.js` → `support` (`every`, `step`).
-Denge: örnek oyuncu 37. gün sabahı (önce 36. gün akşamı), hızlı 32,5, yavaş 38. gün.
+Denge: güçlü destek bonusu aşama çarpanlarıyla dengelendi; örnek oyuncu 36. gün akşamı, hızlı ~35, yavaş ~37,5. gün.
 
 ## Üretim döngüleri
 
@@ -444,7 +447,7 @@ aranın ortasında biterse yalnızca kalan kısım çarpılır. Gerçek reklam S
   Dönüşte "Tekrar hoş geldin" penceresi süreye göre esprili bir cümle, kazanç, ortalama verim ve nedenleri gösterir.
   Saat geri alınmışsa kazanç verilmez. 60 saniyeden kısa aralarda kazanç sessizce eklenir.
 - Gelir ölçeği: cömert çevrimdışı üretim nedeniyle bütün birim gelirleri `incomeScale` (0,46) ile çarpılır,
-  aşama çarpanları (Köy 1,5 · İlçe 0,9 · Bölge 1,1 · Ülke 0,95 · Dünya 0,9) temponun aşama aşama tutması içindir.
+  aşama çarpanları (Köy 1,5 · İlçe 0,6 · İl 0,82 · Bölge 0,92 · Ülke 0,95 · Dünya 1) temponun aşama aşama tutması içindir.
   Örnek oyuncu 36. gün akşamı bitirir (hızlı ~36, yavaş ~37,5).
 - Sekme açık ama arka plandayken geçen süre normal gelirle (%100) eklenir.
 
