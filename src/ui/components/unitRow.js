@@ -171,14 +171,15 @@ export function createUnitRow(view, { onBuy, onIncident = () => null }) {
     stars.hidden = !v.stars;
     if (v.stars) {
       setText(starCount, String(v.stars));
-      stars.setAttribute('aria-label', fill(tr.units.starsAria, { stars: v.stars, mult: formatNumber(2 ** v.stars, { smallDecimals: 0 }) }));
+      const multStars = v.support ? v.supportMultiplier : 2 ** v.stars;
+      stars.setAttribute('aria-label', fill(v.support ? tr.units.starsAriaSupport : tr.units.starsAria, { stars: v.stars, mult: formatNumber(multStars, { smallDecimals: 0 }) }));
     }
 
     nextLabel.hidden = !v.milestone; // son yıldızdan sonra boş etiket kalmasın
     if (v.milestone) {
       milestone.hidden = false;
       milestoneFill.style.width = `${Math.round(v.milestone.progress * 100)}%`;
-      milestone.title = fill(tr.units.nextMilestone, { level: v.milestone.level, mult: v.milestone.multiplier });
+      milestone.title = fill(v.support ? tr.units.nextSupport : tr.units.nextMilestone, { level: v.milestone.level, mult: v.milestone.multiplier });
       setText(nextLabel, fill(tr.units.nextMilestoneShort, { level: v.milestone.level, mult: v.milestone.multiplier }));
     } else {
       milestone.hidden = true;
