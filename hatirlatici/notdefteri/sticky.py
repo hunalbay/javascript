@@ -21,7 +21,7 @@ ALPHA_MIN, ALPHA_MAX = 5, 100
 WIDTH = 300
 MIN_W, MAX_W = 200, 1000  # kenardan boyutlandırma sınırları (piksel)
 MIN_H = 90
-GRIP = 6                  # tutulabilir kenar kalınlığı
+GRIP = 8                  # tutulabilir kenar kalınlığı
 FONT_DEF, FONT_MIN, FONT_MAX = 10, 7, 14  # not başlığının yazı boyutu (punto)
 COUNT = 3                 # varsayılan gösterilecek not sayısı
 COUNT_MIN, COUNT_MAX = 1, 50
@@ -312,29 +312,46 @@ class StickyNote(tk.Toplevel):
     def _start_resize(self, e, side):
         self._resize = (side, e.x_root, e.y_root, self.winfo_x(), self.winfo_y(),
                         self.winfo_width(), self.winfo_height())
+        self._resize_at = (e.x_root, e.y_root)
+        self._resize_job = None
 
     def _resize_move(self, e):
+        """Fare her kıpırdadığında pencereyi hemen çizmek Windows'ta birikip geride kalıyordu.
+        Sadece son fare konumu saklanır, pencere saniyede ~60 kez o konuma göre ayarlanır."""
+        if not self._resize:
+            return
+        self._resize_at = (e.x_root, e.y_root)
+        if not self._resize_job:
+            self._resize_job = self.after(16, self._apply_resize)
+
+    def _apply_resize(self):
+        self._resize_job = None
         if not self._resize:
             return
         side, x0, y0, wx, wy, w0, h0 = self._resize
-        dx, dy = e.x_root - x0, e.y_root - y0
+        dx, dy = self._resize_at[0] - x0, self._resize_at[1] - y0
         w, h, x = w0, h0, wx
         if "e" in side:
             w = self._clamp_w(w0 + dx)
         if "w" in side:
             w = self._clamp_w(w0 - dx)
-            x = wx + (w0 - w)
+            x = wx + (w0 - w)  # sağ kenar yerinde kalsın
         if "s" in side:
             h = max(MIN_H, min(self.winfo_screenheight() * 2, h0 + dy))
-        self.width = w
-        if "s" in side:
             self.settings["sticky_height"] = h
+        self.width = w
         self.pos = [x, wy]
         self.geometry("%dx%d+%d+%d" % (w, h, x, wy))
+        self.update_idletasks()  # kenar fareyle birlikte gitsin
 
     def _end_resize(self, e=None):
         if not self._resize:
             return
+        if e is not None:
+            self._resize_at = (e.x_root, e.y_root)
+        if self._resize_job:
+            self.after_cancel(self._resize_job)
+        self._apply_resize()  # bırakılan son konum
         self._resize = None
         self.settings["sticky_width"] = self.width
         self.settings["sticky_pos"] = list(self.pos)
