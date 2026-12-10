@@ -159,3 +159,18 @@ Programı ekranda baştan sona deneyen kapsamlı kontrol (73 adım):
 ```bash
 python tests/kapsamli_kontrol.py
 ```
+
+## Sürüm 1.5 yenilikleri
+
+- **Biçimli not:** Not alanının üstündeki araç çubuğuyla yazı tipi ve boyutu, kalın (Ctrl+B), italik (Ctrl+I),
+  altı çizili (Ctrl+U), üstü çizili, yazı rengi, boya (vurgu), madde/numaralı liste ve girinti.
+  **Biçimi temizle** seçili yazıyı düz hale getirir.
+- **Tablo (Excel hücresi gibi):** **▦ Tablo ekle** ya da Excel'den kopyalanan hücreleri nota yapıştırın.
+  Hücrelerde Tab / Enter / ok tuşlarıyla gezilir; son satırda Enter yeni satır açar. Sağ tık menüsü: satır/sütun
+  ekle-sil, başlık satırı, **Toplam satırı (Σ)** (sağa yaslı tutar sütunlarını toplar), tabloyu Excel için kopyala.
+- **Tarih ve saat:** Sadece rakam yazılır, noktalar sabittir; ortadan düzeltince rakamlar kaymaz. Kutuya tıklayınca
+  Türkçe takvim (tatiller işaretli, Bugün/Yarın/Haftaya/Ay sonu) ve 15 dakikalık saat listesi açılır.
+  Hatalı tarih (ör. 31.02) kırmızıyla gösterilir.
+- **Tab sırası:** Başlık → Not → Gün → Saat → Kaydet (Shift+Tab geri). Not içinde sekme boşluğu için Ctrl+Tab.
+
+Liste, arama, yapışkan not, pop-up ve Excel'e aktarma notun düz metnini kullanır; tablo hücreleri de aranır.
