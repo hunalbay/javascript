@@ -58,7 +58,8 @@ class DetailView(tk.Frame):
 
         tf = tk.Frame(inner, bg=CARD)
         tf.pack(fill="both", expand=True)
-        self.text = tk.Text(tf, wrap="word", relief="flat", bg="#fafbfc", fg=TEXT, font=(FONT, 11),
+        from .richtext import RichText
+        self.text = RichText(tf, readonly=True, wrap="word", relief="flat", bg="#fafbfc", fg=TEXT, font=(FONT, 11),
                             highlightthickness=1, highlightbackground=BORDER, padx=12, pady=10, height=6,
                             cursor="arrow", spacing1=2, spacing3=2)
         sb = ttk.Scrollbar(tf, orient="vertical", command=self.text.yview)
@@ -102,12 +103,15 @@ class DetailView(tk.Frame):
             self._chip("↻ " + rep)
 
         body = (note.get("body") or "").strip("\n")
-        self.text.delete("1.0", "end")
-        if body:
+        self.text.clear()
+        if note.get("rich"):
+            self.text.set_rich(note["rich"], body)  # biçimli not: renkler, yazı tipleri, tablolar
+        elif body:
             self.text.insert("1.0", body)
         else:
             self.text.insert("1.0", "(Bu notta başlık dışında içerik yok)", "empty")
         lines = int(self.text.index("end-1c").split(".")[0])
+        lines += sum(len(t.rows) + t.total for t in self.text.tables.values())  # tablolar birden çok satır
         self.text.configure(height=max(3, min(lines + 1, 14)))  # kısa notta alan da küçük olsun
 
         meta = []

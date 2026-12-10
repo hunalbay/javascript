@@ -602,10 +602,14 @@ class App:
         tf = tk.Frame(work, bg=CARD)
         tf.pack(side="left", fill="both", expand=True)
         section_label(tf, "NOT").pack(anchor="w", pady=(0, 4))
-        self.body_text = tk.Text(tf, height=6, width=30, wrap="word", relief="flat", bg="#fafbfc", fg=TEXT,
-                                 font=(FONT, 10), undo=True, highlightthickness=1, highlightbackground=BORDER,
-                                 highlightcolor=ACCENT, padx=10, pady=8, insertbackground=TEXT)
-        self.body_text.pack(fill="both", expand=True)
+        from .richtext import RichEditor
+        self.rich_editor = RichEditor(tf, flash=lambda m: self.flash_status(m),
+                                      height=6, width=30, wrap="word", relief="flat", bg="#fafbfc", fg=TEXT,
+                                      font=(FONT, 10), undo=True, highlightthickness=1,
+                                      highlightbackground=BORDER, highlightcolor=ACCENT, padx=10, pady=8,
+                                      insertbackground=TEXT)
+        self.rich_editor.pack(fill="both", expand=True)
+        self.body_text = self.rich_editor.text
 
         section_label(side, "ÖNEM DERECESİ").pack(anchor="w", pady=(0, 4))
         pr = tk.Frame(side, bg=CARD)
@@ -696,7 +700,9 @@ class App:
         tk.Label(self.interval_frame, text="de bir", bg=CARD, fg=MUTED).pack(side="left", padx=6)
 
 
-        RoundButton(ft, "Kaydet", kind="primary", bold=True, padx=22, pady=7, command=self.save).pack(side="left")
+        self.save_btn = RoundButton(ft, "Kaydet", kind="primary", bold=True, padx=22, pady=7, command=self.save)
+        self.save_btn.pack(side="left")
+        self._setup_tab_order()
         self.clear_btn = RoundButton(ft, "Vazgeç", kind="ghost", pady=7, command=self.close_editor)
         self.clear_btn.pack(side="left", padx=(6, 0))
         self.skip_btn = RoundButton(ft, "✓  Bu seferki yapıldı", kind="secondary", pady=7, command=self.skip_current)
@@ -864,8 +870,36 @@ class App:
             self.load_note(note)
 
     # ---------------------------------------------------- düzenleyici
+    def _setup_tab_order(self):
+        """Tab sırası: Başlık -> Not -> Gün -> Saat -> Kaydet (Shift+Tab geri)."""
+        order = [self.title_entry, self.body_text, self.date_entry, self.time_entry, self.save_btn]
+
+        def go(w):
+            w.focus_set()
+            if w is self.body_text:
+                self.body_text.see("insert")
+            return "break"
+
+        for i, w in enumerate(order):
+            nxt, prev = order[(i + 1) % len(order)], order[i - 1]
+            w.bind("<Tab>", lambda e, n=nxt: go(n))
+            for seq in ("<Shift-Tab>", "<ISO_Left_Tab>"):
+                w.bind(seq, lambda e, p=prev: go(p))
+        b = self.save_btn
+        b.configure(takefocus=1)
+
+        def ring(on):
+            b.delete("odak")
+            if on:  # klavyeyle gelindiğini göster
+                b.create_rectangle(1, 1, b.winfo_width() - 2, b.winfo_height() - 2, outline="#ffffff", dash=(2, 2),
+                                   tags="odak")
+        b.bind("<FocusIn>", lambda e: ring(True), add="+")
+        b.bind("<FocusOut>", lambda e: ring(False), add="+")
+        for seq in ("<Return>", "<KP_Enter>", "<space>"):
+            b.bind(seq, lambda e: self.save())
+
     def editor_state(self):
-        return (self.title_var.get(), self.body_text.get("1.0", "end-1c"), self.priority_var.get(),
+        return (self.title_var.get(), self.rich_editor.state(), self.priority_var.get(),
                 self.remind_var.get(), self.date_var.get(), self.time_var.get(), self.repeat_var.get(),
                 tuple(v.get() for v in self.day_vars), self.every_var.get(), self.unit_var.get())
 
@@ -874,7 +908,7 @@ class App:
             return True
         # Yeni notta başlık da not da boşsa kaydedilecek bir şey yok; sormadan kapat
         if self.current_id is None and not self.title_var.get().strip() \
-                and not self.body_text.get("1.0", "end-1c").strip():
+                and not self.rich_editor.plain().strip():
             return True
         ans = ask(self.root, APP_NAME, "Bu notta kaydedilmemiş değişiklikler var.\nKaydedilsin mi?",
                   [("save", "Kaydet"), ("discard", "Kaydetme"), (None, "İptal")], default="save")
@@ -894,9 +928,7 @@ class App:
     def _load_note(self, note):
         self.current_id = note["id"]
         self.title_var.set(note.get("title", ""))
-        self.body_text.delete("1.0", "end")
-        self.body_text.insert("1.0", note.get("body", ""))
-        self.body_text.edit_reset()
+        self.rich_editor.load(note)
         self.priority_var.set(note.get("priority", "normal"))
         self.remind_var.set(bool(note.get("remind")))
         base = core.from_iso(note.get("remind_at"))
@@ -1217,6 +1249,9 @@ class App:
         self.list.highlight(self.current_id)  # düzenlenen not listede seçili kalsın
 
     def hide_editor(self):
+        from .datefield import MaskedField
+        for f in list(MaskedField.open_fields):
+            f.close_picker()
         if self.editor_shown:
             self.paned.forget(self.editor_card)
             self.editor_shown = False
@@ -1292,7 +1327,8 @@ class App:
 
     def save(self):
         title = self.title_var.get().strip()
-        body = self.body_text.get("1.0", "end-1c").rstrip()
+        body = self.rich_editor.plain().rstrip()
+        rich = self.rich_editor.rich()
         if not title and not body:
             messagebox.showwarning(APP_NAME, "Kaydetmek için bir başlık veya not yazın.", parent=self.root)
             return False
@@ -1302,6 +1338,10 @@ class App:
         existing = self.store.get(self.current_id) if self.current_id else None
         note = dict(existing) if existing else core.new_note()
         note.update(title=title, body=body, priority=self.priority_var.get(), remind=self.remind_var.get())
+        if rich:
+            note["rich"] = rich
+        else:
+            note.pop("rich", None)  # biçimsiz not eski düz biçimde kalsın
 
         typ = self.repeat_type()
         try:

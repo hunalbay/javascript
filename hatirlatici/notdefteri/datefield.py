@@ -29,6 +29,7 @@ def _setup_styles(widget):
 
 class MaskedField(ttk.Entry):
     """kind: "date" (gg.aa.yyyy) ya da "time" (ss:dd)."""
+    open_fields = set()
 
     def __init__(self, parent, var, kind, on_complete=None, picker=True, **kw):
         self.kind = kind
@@ -57,6 +58,7 @@ class MaskedField(ttk.Entry):
         self.bind("<ButtonRelease-1>", lambda e: self.open_picker(), add="+")
         self.bind("<Configure>", lambda e: self._update_hint(), add="+")
         self.bind("<Destroy>", lambda e: self.close_picker(), add="+")
+        self.bind("<Unmap>", lambda e: self.close_picker(), add="+")
         self._from_var()
 
     # ------------------------------------------------------------ durum
@@ -303,10 +305,15 @@ class MaskedField(ttk.Entry):
     def open_picker(self):
         if not self.use_picker or self.picker is not None or str(self.cget("state")) == "disabled":
             return
+        for other in list(MaskedField.open_fields):  # aynı anda tek açılır pencere
+            if other is not self:
+                other.close_picker()
         cls = DatePicker if self.kind == "date" else TimePicker
         self.picker = cls(self)
+        MaskedField.open_fields.add(self)
 
     def close_picker(self):
+        MaskedField.open_fields.discard(self)
         p, self.picker = self.picker, None
         if p is not None:
             try:
