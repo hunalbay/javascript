@@ -40,9 +40,12 @@ def clamp_count(v):
     return max(COUNT_MIN, min(COUNT_MAX, v))
 
 
-def upcoming(notes, count=COUNT):
-    """Önce hatırlatması olanlar (en yakın önce), sonra hatırlatması olmayan notlar (en son düzenlenen önce)."""
+def upcoming(notes, count=COUNT, only_timed=False):
+    """Önce hatırlatması olanlar (en yakın önce), sonra hatırlatması olmayan notlar (en son düzenlenen önce).
+    only_timed=True: sadece hatırlatması bekleyen notlar."""
     timed = sorted((n for n in notes if n.get("next_at") and not n.get("done")), key=lambda n: n["next_at"])
+    if only_timed:
+        return timed[:count]
     plain = sorted((n for n in notes if not n.get("next_at") and not n.get("done")),
                    key=lambda n: n.get("updated") or "", reverse=True)
     return (timed + plain)[:count]
@@ -200,10 +203,12 @@ class StickyNote(tk.Toplevel):
         body.pack(fill="both", expand=True, padx=12, pady=(8, 4))
         self._draggable(body)
         st = self.app.store.settings
-        notes = upcoming([n for n in self.app.store.notes if not core.hidden_in_list(n, st)], clamp_count(self.settings.get("sticky_count", COUNT)))
+        only = bool(self.settings.get("sticky_only_remind", True))
+        notes = upcoming([n for n in self.app.store.notes if not core.hidden_in_list(n, st)],
+                         clamp_count(self.settings.get("sticky_count", COUNT)), only_timed=only)
         now = datetime.now()
         if not notes:
-            tk.Label(body, text="Not yok", bg=bg, fg=muted, font=self.small_font,
+            tk.Label(body, text="Hatırlatmalı not yok" if only else "Not yok", bg=bg, fg=muted, font=self.small_font,
                      pady=18).pack(fill="x")
         for i, n in enumerate(notes):
             if i:
@@ -268,6 +273,9 @@ class StickyNote(tk.Toplevel):
             col.add_command(label=("● " if name == self.settings.get("sticky_theme", "Sarı") else "   ") + name,
                             command=lambda n=name: self.set_option("sticky_theme", n))
         m.add_cascade(label="Renk", menu=col)
+        only = tk.BooleanVar(value=bool(self.settings.get("sticky_only_remind", True)))
+        m.add_checkbutton(label="Sadece hatırlatmalı notları göster", variable=only,
+                          command=lambda: self.set_option("sticky_only_remind", only.get()))
         top = tk.BooleanVar(value=bool(self.settings.get("sticky_topmost", True)))
         m.add_checkbutton(label="Her zaman üstte", variable=top,
                           command=lambda: self.set_option("sticky_topmost", top.get()))

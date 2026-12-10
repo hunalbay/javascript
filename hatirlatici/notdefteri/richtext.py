@@ -581,6 +581,7 @@ class RichEditor(tk.Frame):
         self._build_toolbar()
         t = self.text
         t.bind("<KeyPress>", self._key)
+        t._tr_insert = self._insert_typed  # Türkçe harf düzeltmesi yazı stilini korusun
         t.bind("<Return>", self._enter)
         t.bind("<KP_Enter>", self._enter)
         t.bind("<<Paste>>", self._paste)
