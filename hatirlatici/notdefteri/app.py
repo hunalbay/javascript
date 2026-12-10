@@ -1699,6 +1699,14 @@ class App:
         self.set_sticky(True)
         self.flash_status("Yapışkan not ekranın sağ üst köşesine getirildi.")
 
+    def view_note_by_id(self, note_id):
+        """Yapışkan nottan tıklama: pencereyi açar, notu düzenlemeden (salt okunur) gösterir."""
+        self.show()
+        if self.detail_shown and self.detail.note_id == note_id:
+            self.list.see(note_id)  # zaten açık: kapatma, sadece öne getir
+            return
+        self.open_detail(note_id)
+
     def open_note_by_id(self, note_id):
         self.show()
         note = self.store.get(note_id)

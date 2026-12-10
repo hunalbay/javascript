@@ -258,8 +258,8 @@ class StickyNote(tk.Toplevel):
             color = core.REMAIN_COLORS[level]
             tk.Label(sl, text=text, bg=mix(color, bg, 0.85), fg=color, font=(FONT, 8, "bold"),
                      padx=5).pack(side="left", padx=(6, 0))
-        for w in (row, txt, t, sl, s):  # tıklayınca notu aç, basılı tutup çekince notu taşı
-            self._draggable(w, click=lambda i=n["id"]: self.app.open_note_by_id(i))
+        for w in (row, txt, t, sl, s):  # tıklayınca notu göster (düzenleme açılmaz), basılı tutup çekince notu taşı
+            self._draggable(w, click=lambda i=n["id"]: self.app.view_note_by_id(i))
 
     # ------------------------------------------------------------- menü
     def open_menu(self, event):
