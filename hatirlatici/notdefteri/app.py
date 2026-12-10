@@ -208,6 +208,13 @@ def autostart_enabled():
 
 # ------------------------------------------------- tarih ve saat kutuları
 
+def MaskedField_close_all():
+    """Açık takvim / saat seçicilerini kapatır."""
+    from .datefield import MaskedField
+    for f in list(MaskedField.open_fields):
+        f.close_picker()
+
+
 def date_entry(parent, var, **kw):
     """Sadece rakam; ayraçlar sabit; tıklayınca Türkçe takvim açılır."""
     from .datefield import MaskedField
@@ -429,7 +436,9 @@ class App:
     def build_ui(self):
         root = self.root
         root.bind_all("<Control-n>", lambda e: self.open_new_note())
-        root.bind("<Escape>", lambda e: self.close_detail() if self.detail_shown else self.close_editor())
+        root.bind("<Escape>", lambda e: self.close_settings() if self.settings_page is not None and
+                  self.settings_page.winfo_ismapped() else
+                  (self.close_detail() if self.detail_shown else self.close_editor()))
         root.bind_all("<Control-s>", lambda e: self.save() if self.editor_shown else None)
 
         # Üst başlık çubuğu
@@ -458,45 +467,19 @@ class App:
         RoundButton(hr, "⇩  Excel'e aktar", kind="ghost", pady=8, command=self.export_excel).pack(side="right")
         RoundButton(hr, "⏻  Tamamen kapat", kind="danger", pady=8, command=self.quit).pack(side="right")
 
-        self.settings_menu = tk.Menu(root, tearoff=0)
         self.autostart_var = tk.BooleanVar(value=autostart_enabled())
-        self.settings_menu.add_checkbutton(label="Windows açılınca otomatik başlat", variable=self.autostart_var,
-                                           command=self.toggle_autostart)
         self.minimized_var = tk.BooleanVar(value=bool(self.store.settings.get("start_minimized", False)))
-        self.settings_menu.add_checkbutton(label="Açılışta sadece simge olarak başlasın (pencere açılmasın)",
-                                           variable=self.minimized_var, command=self.toggle_start_minimized)
         self.sticky_var = tk.BooleanVar(value=bool(self.store.settings.get("sticky_enabled")))
-        self.settings_menu.add_checkbutton(label="Masaüstünde yapışkan not göster", variable=self.sticky_var,
-                                           command=lambda: self.set_sticky(self.sticky_var.get()))
         self.sticky_startup_var = tk.BooleanVar(value=bool(self.store.settings.get("sticky_on_startup")))
-        self.settings_menu.add_checkbutton(label="Açılışta yapışkan notu da aç", variable=self.sticky_startup_var,
-                                           command=lambda: self.set_sticky_on_startup(self.sticky_startup_var.get()))
-        self.settings_menu.add_command(label="Yapışkan notu sıfırla ve ekrana getir", command=self.reset_sticky)
         self.desktop_var = tk.BooleanVar(value=self.store.settings.get("desktop_shortcut", True))
-        self.settings_menu.add_checkbutton(label="Masaüstünde kısayol olsun", variable=self.desktop_var,
-                                           command=self.toggle_desktop_shortcut)
         self.summary_var = tk.BooleanVar(value=self.store.settings.get("summary_daily", True))
-        self.settings_menu.add_checkbutton(label="Her gün günün özetini göster", variable=self.summary_var,
-                                           command=self.toggle_summary_daily)
-        self.settings_menu.add_command(label="Günün özetini şimdi göster", command=self.show_summary)
-        self.settings_menu.add_separator()
-        self.settings_menu.add_command(label="Mali takvim ve resmi tatiller…", command=self.open_mali)
         self.mali_list_var = tk.BooleanVar(value=bool(self.store.settings.get("mali_in_list", False)))
-        self.settings_menu.add_checkbutton(label="Mali takvim notlarını listede göster", variable=self.mali_list_var,
-                                           command=lambda: self.set_mali_in_list(self.mali_list_var.get()))
         self.holidays_var = tk.BooleanVar(value=bool(self.store.settings.get("show_holidays", True)))
-        self.settings_menu.add_checkbutton(label="Resmi tatilleri takvimde göster", variable=self.holidays_var,
-                                           command=lambda: self.set_show_holidays(self.holidays_var.get()))
-        self.settings_menu.add_separator()
-        self.settings_menu.add_command(label="Excel'e aktar…", command=self.export_excel)
-        self.settings_menu.add_command(label="Veri klasörünü aç", command=self.open_data_dir)
-        self.settings_menu.add_command(label="Hakkında", command=self.about)
-        self.settings_menu.add_separator()
-        self.settings_menu.add_command(label="Pencereyi gizle (arka planda çalışsın)", command=self.hide)
-        self.settings_menu.add_command(label="Tamamen kapat", command=self.quit)
 
         body = tk.Frame(root, bg=BG)
         body.pack(fill="both", expand=True, padx=20, pady=(14, 6))
+        self.main_body = body
+        self.settings_page = None
 
         # Arama ve filtreler
         tb = tk.Frame(body, bg=BG)
@@ -779,9 +762,27 @@ class App:
         return core.fold(self.search_var.get().strip())
 
     def open_settings(self):
-        b = self.settings_btn
+        """Ayarlar sayfasını açar; açıksa notlara döner."""
+        if self.settings_page is not None and self.settings_page.winfo_ismapped():
+            self.close_settings()
+            return
+        from .settings_view import SettingsView
         self.autostart_var.set(autostart_enabled())
-        self.settings_menu.tk_popup(b.winfo_rootx(), b.winfo_rooty() + b.winfo_height() + 4)
+        if self.settings_page is None:
+            self.settings_page = SettingsView(self.root, self, on_back=self.close_settings)
+        else:
+            self.settings_page.refresh()
+        MaskedField_close_all()
+        self.settings_page.pack(fill="both", expand=True, padx=20, pady=(14, 6), before=self.main_body)
+        self.main_body.pack_forget()
+        self.settings_btn.set_text("✕  Ayarları kapat")
+
+    def close_settings(self):
+        if self.settings_page is None or not self.settings_page.winfo_ismapped():
+            return
+        self.main_body.pack(fill="both", expand=True, padx=20, pady=(14, 6), before=self.settings_page)
+        self.settings_page.pack_forget()
+        self.settings_btn.set_text("Ayarlar")
 
     # -------------------------------------------------------- liste
     def refresh_list(self):
