@@ -33,6 +33,7 @@ class MaskedField(ttk.Entry):
 
     def __init__(self, parent, var, kind, on_complete=None, picker=True, **kw):
         self.kind = kind
+        self._tr_skip = True  # sadece rakam alır
         self.mask = MASKS[kind]
         self.slots = [i for i, ch in enumerate(self.mask) if ch not in SEPARATORS]
         self.digits = [None] * len(self.slots)

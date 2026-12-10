@@ -659,9 +659,14 @@ class App:
                     msg = f.problem()
             if msg:
                 self.dt_hint.configure(text="⚠ " + msg, fg=DANGER)
+            elif self._snooze_hint and self._loaded_sched and self._sched_key()[:2] == self._loaded_sched[:2]:
+                self.dt_hint.configure(text=self._snooze_hint, fg=ACCENT)
             else:
                 self.dt_hint.configure(text="Sadece rakam yazın, noktalar kendiliğinden gelir (ör. 15112026  1430)",
                                        fg=SUBTLE)
+        self._snooze_hint = None
+        self._loaded_sched = None
+        self._show_dt_hint = show_dt_problem
         self.date_entry.on_change.append(show_dt_problem)
         self.time_entry.on_change.append(show_dt_problem)
         show_dt_problem()
@@ -926,6 +931,12 @@ class App:
         finally:
             self._loading = False
 
+    def _sched_key(self):
+        """Hatırlatma zamanını belirleyen alanlar; değişmediyse kayıtta ertelenen saat korunur."""
+        return (self.date_var.get().strip(), self.time_var.get().strip(), bool(self.remind_var.get()),
+                self.repeat_var.get(), tuple(v.get() for v in self.day_vars), self.every_var.get(),
+                self.unit_var.get())
+
     def _load_note(self, note):
         self.current_id = note["id"]
         self.title_var.set(note.get("title", ""))
@@ -933,6 +944,12 @@ class App:
         self.priority_var.set(note.get("priority", "normal"))
         self.remind_var.set(bool(note.get("remind")))
         base = core.from_iso(note.get("remind_at"))
+        nxt = core.from_iso(note.get("next_at")) if not note.get("done") else None
+        self._snooze_hint = None
+        if nxt and base and nxt != base and not core.is_repeating(note):
+            # Ertelenmiş not: ilk saat değil, ertelendiği saat gösterilsin
+            self._snooze_hint = "⏰ Ertelendi · ilk hatırlatma %s" % base.strftime("%d.%m.%Y %H:%M")
+            base = nxt
         self.date_var.set(base.strftime("%d.%m.%Y") if base else "")
         self.time_var.set(base.strftime("%H:%M") if base else "")
         rep = note.get("repeat") or core.default_repeat()
@@ -957,6 +974,10 @@ class App:
         else:
             self.skip_btn.pack_forget()
         self.update_repeat_ui()
+        self._loaded_sched = self._sched_key()
+        if core.is_repeating(note) and nxt and base and nxt != base and self.store.get(note["id"]):
+            self._snooze_hint = "⏰ Sonraki hatırlatma %s (değiştirmezseniz korunur)" % nxt.strftime("%d.%m.%Y %H:%M")
+        self._show_dt_hint()
         self.loaded_state = self.editor_state()
         self.edit_badge.configure(text="DÜZENLENİYOR   ✕" if self.store.get(note["id"]) else "YENİ NOT   ✕")
         self.list.highlight(note["id"] if self.store.get(note["id"]) else None)
@@ -1358,6 +1379,7 @@ class App:
         else:
             note["repeat"] = {"type": typ, "days": days, "every": every, "unit": unit}
 
+        same_time = bool(existing) and self._loaded_sched == self._sched_key()
         if note.get("mali"):
             pass
         elif note["remind"]:
@@ -1368,7 +1390,7 @@ class App:
                 messagebox.showerror(APP_NAME, "Hatırlatma günü veya saati hatalı.\n%s\n"
                                      "Rakamla yazın, örnek: 15112026  1430" % why, parent=self.root)
                 return False
-            if typ == "none" and dt < datetime.now() - timedelta(minutes=1):
+            if typ == "none" and not same_time and dt < datetime.now() - timedelta(minutes=1):
                 if ask(self.root, APP_NAME, "Seçilen zaman geçmişte kaldı. Kaydedilirse hemen hatırlatılır.\n"
                        "Yine de kaydedilsin mi?", [("yes", "Evet, kaydet"), (None, "Vazgeç")],
                        default="yes") != "yes":
@@ -1378,6 +1400,9 @@ class App:
             note["remind_at"] = None
 
         core.schedule_on_save(note)
+        if same_time and not note.get("done") and note.get("remind"):
+            # Saat değiştirilmediyse ertelenmiş / sıradaki hatırlatma olduğu gibi kalsın
+            note["next_at"] = existing.get("next_at")
         self.store.upsert(note)
         self.close_popup(note["id"])
         self.last_saved_id = note["id"]
@@ -1731,6 +1756,8 @@ def main():
     if not try_become_main_instance(lambda: early.put("show"), lambda: early.put("force_quit")):
         return  # zaten açık olan pencere öne getirildi
 
+    from . import trklavye
+    trklavye.install()  # Ş, İ, Ğ, ı, ş, ğ Windows'ta doğru yazılsın
     store = core.Store()
     root = tk.Tk()
 
