@@ -659,7 +659,7 @@ class RichEditor(tk.Frame):
         }
         self._sep()
         self.fg_btn = self._color_btn("A", "fg", "Yazı rengi")
-        self.bg_btn = self._color_btn("🖍", "bg", "Boya (vurgu)")
+        self.bg_btn = self._color_btn("ab", "bg", "Boya (vurgu)")
         self._sep()
         self._btn("☰", self.toggle_bullets, "Madde işaretli liste", 2)
         self._btn("1.", self.toggle_numbers, "Numaralı liste", 2)
