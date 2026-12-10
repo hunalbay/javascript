@@ -177,6 +177,23 @@ class SettingsView(tk.Frame):
             round_rect(c, 5, 5, 25, 25, 6, fill=bg, outline=head, width=2)
             c.bind("<Button-1>", lambda e, n=name: (self._setting("sticky_theme", n), self.refresh()))
             _tip_name(c, name)
+        from .sticky import FONT_DEF, FONT_MAX, FONT_MIN, clamp_font
+        size = clamp_font(st.get("sticky_font", FONT_DEF))
+        right = self._row(box, "Yazı boyutu", "Yapışkan nottaki yazıların büyüklüğü (varsayılan %d)." % FONT_DEF)
+
+        def set_size(v):
+            self._setting("sticky_font", clamp_font(v))
+            self.refresh()
+        RoundButton(right, "A−", kind="secondary", pady=5, padx=10,
+                    command=lambda: set_size(size - 1)).pack(side="left")
+        tk.Label(right, text=str(size), bg=CARD, fg=TEXT, font=(FONT, 11, "bold"), width=3).pack(side="left")
+        RoundButton(right, "A+", kind="secondary", pady=5, padx=10,
+                    command=lambda: set_size(size + 1)).pack(side="left")
+        if size != FONT_DEF:
+            RoundButton(right, "Varsayılan", kind="ghost", pady=5, padx=10,
+                        command=lambda: set_size(FONT_DEF)).pack(side="left", padx=(6, 0))
+        tk.Label(right, text="%d – %d" % (FONT_MIN, FONT_MAX), bg=CARD, fg=SUBTLE,
+                 font=(FONT, 8)).pack(side="left", padx=(8, 0))
         right = self._row(box, "Konum ve boyut", "Yapışkan not ekranda kaybolduysa veya boyutu bozulduysa.")
         RoundButton(right, "Boyutu sıfırla", kind="secondary", pady=6, padx=12,
                     command=self._reset_size).pack(side="left", padx=(0, 6))

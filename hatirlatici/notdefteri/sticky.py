@@ -22,6 +22,7 @@ WIDTH = 300
 MIN_W, MAX_W = 200, 1000  # kenardan boyutlandırma sınırları (piksel)
 MIN_H = 90
 GRIP = 6                  # tutulabilir kenar kalınlığı
+FONT_DEF, FONT_MIN, FONT_MAX = 10, 7, 14  # not başlığının yazı boyutu (punto)
 COUNT = 3                 # varsayılan gösterilecek not sayısı
 COUNT_MIN, COUNT_MAX = 1, 50
 
@@ -33,6 +34,14 @@ def clamp_alpha(v):
     except (TypeError, ValueError):
         return 92
     return max(ALPHA_MIN, min(ALPHA_MAX, v))
+
+
+def clamp_font(v):
+    try:
+        v = int(v)
+    except (TypeError, ValueError):
+        return FONT_DEF
+    return max(FONT_MIN, min(FONT_MAX, v))
 
 
 def clamp_count(v):
@@ -179,8 +188,17 @@ class StickyNote(tk.Toplevel):
         self.refresh()
 
     # ------------------------------------------------------------ çizim
+    def font_sizes(self):
+        """(başlık, alt satır, küçük etiket) yazı boyutları; ayardaki not başlığı boyutuna göre."""
+        t = clamp_font(self.settings.get("sticky_font", FONT_DEF))
+        return t, max(6, t - 1), max(6, t - 2)
+
     def refresh(self):
         bg, head_bg, fg = self.theme()
+        t_size, s_size, b_size = self.font_sizes()
+        self.title_font.configure(size=t_size)
+        self.small_font.configure(size=s_size)
+        self.badge_size = b_size
         muted = mix(fg, bg, 0.45)
         for w in self.winfo_children():
             if not isinstance(w, (tk.Menu, tk.Toplevel)):  # açık ayar pencereleri kapanmasın
@@ -191,7 +209,7 @@ class StickyNote(tk.Toplevel):
 
         head = tk.Frame(box, bg=head_bg, cursor="fleur")
         head.pack(fill="x")
-        tl = tk.Label(head, text="Notlarım", bg=head_bg, fg=fg, font=(FONT, 9, "bold"),
+        tl = tk.Label(head, text="Notlarım", bg=head_bg, fg=fg, font=(FONT, s_size, "bold"),
                       padx=12, pady=6, cursor="fleur")
         tl.pack(side="left")
         close = tk.Label(head, text="✕", bg=head_bg, fg=muted, font=(FONT, 10), padx=10, cursor="hand2")
@@ -227,7 +245,7 @@ class StickyNote(tk.Toplevel):
 
         more = len([n for n in self.app.store.notes if not n.get("done")]) - shown
         link = tk.Label(foot, text="Tümünü aç" + ("  (+%d)" % more if more > 0 else ""), bg=bg, fg=muted,
-                        font=(FONT, 8, "underline"), cursor="hand2")
+                        font=(FONT, b_size, "underline"), cursor="hand2")
         link.pack(side="right")
         link.bind("<Button-1>", lambda e: self.app.show())
         self._add_grips()
@@ -337,10 +355,12 @@ class StickyNote(tk.Toplevel):
         row = tk.Frame(parent, bg=bg, cursor="hand2")
         row.pack(fill="x", pady=3)
 
-        chk = tk.Canvas(row, width=20, height=20, bg=bg, highlightthickness=0, cursor="hand2")
+        d = max(14, round(20 * self.title_font.cget("size") / FONT_DEF))  # daire yazıyla birlikte büyür/küçülür
+        chk = tk.Canvas(row, width=d, height=d, bg=bg, highlightthickness=0, cursor="hand2")
         chk.pack(side="left", padx=(0, 8), anchor="n", pady=2)
-        chk.create_oval(2, 2, 18, 18, outline=color, width=1.8)
-        chk.bind("<Enter>", lambda e: chk.create_text(10, 10, text="✓", fill=color, font=(FONT, 9, "bold"), tags="t"))
+        chk.create_oval(2, 2, d - 2, d - 2, outline=color, width=1.8)
+        chk.bind("<Enter>", lambda e: chk.create_text(d / 2, d / 2, text="✓", fill=color,
+                                                      font=(FONT, self.small_font.cget("size"), "bold"), tags="t"))
         chk.bind("<Leave>", lambda e: chk.delete("t"))
         chk.bind("<Button-1>", lambda e, i=n["id"]: self.app.toggle_from_list(i))
 
@@ -362,7 +382,7 @@ class StickyNote(tk.Toplevel):
         if nxt:
             text, level = core.remaining(nxt, now)
             color = core.REMAIN_COLORS[level]
-            tk.Label(sl, text=text, bg=mix(color, bg, 0.85), fg=color, font=(FONT, 8, "bold"),
+            tk.Label(sl, text=text, bg=mix(color, bg, 0.85), fg=color, font=(FONT, self.badge_size, "bold"),
                      padx=5).pack(side="left", padx=(6, 0))
         for w in (row, txt, t, sl, s):  # tıklayınca notu göster (düzenleme açılmaz), basılı tutup çekince notu taşı
             self._draggable(w, click=lambda i=n["id"]: self.app.view_note_by_id(i))
@@ -380,6 +400,12 @@ class StickyNote(tk.Toplevel):
             col.add_command(label=("● " if name == self.settings.get("sticky_theme", "Sarı") else "   ") + name,
                             command=lambda n=name: self.set_option("sticky_theme", n))
         m.add_cascade(label="Renk", menu=col)
+        fnt = tk.Menu(m, tearoff=0)
+        cur = clamp_font(self.settings.get("sticky_font", FONT_DEF))
+        for size in range(FONT_MIN, FONT_MAX + 1):
+            fnt.add_command(label=("● " if size == cur else "   ") + str(size) + (" (varsayılan)" if size == FONT_DEF else ""),
+                            command=lambda v=size: self.set_option("sticky_font", v))
+        m.add_cascade(label="Yazı boyutu (şu an %d)" % cur, menu=fnt)
         only = tk.BooleanVar(value=bool(self.settings.get("sticky_only_remind", True)))
         m.add_checkbutton(label="Sadece hatırlatmalı notları göster", variable=only,
                           command=lambda: self.set_option("sticky_only_remind", only.get()))
@@ -392,7 +418,7 @@ class StickyNote(tk.Toplevel):
         m.add_command(label="Boyutu sıfırla", command=self.reset_size)
         m.add_separator()
         m.add_command(label="Yapışkan notu kapat", command=lambda: self.app.set_sticky(False))
-        self.menu = (m, col, top, startup)  # referanslar kaybolmasın
+        self.menu = (m, col, fnt, top, startup)  # referanslar kaybolmasın
         m.tk_popup(event.x_root, event.y_root)
 
     def open_count_dialog(self):
