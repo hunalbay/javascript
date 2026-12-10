@@ -19,6 +19,9 @@ THEMES = {
 }
 ALPHA_MIN, ALPHA_MAX = 5, 100
 WIDTH = 300
+MIN_W, MAX_W = 200, 1000  # kenardan boyutlandırma sınırları (piksel)
+MIN_H = 90
+GRIP = 6                  # tutulabilir kenar kalınlığı
 COUNT = 3                 # varsayılan gösterilecek not sayısı
 COUNT_MIN, COUNT_MAX = 1, 50
 
@@ -86,7 +89,8 @@ class StickyNote(tk.Toplevel):
             self.scale = max(1.0, self.winfo_fpixels("1i") / 96.0)
         except tk.TclError:
             self.scale = 1.0
-        self.width = int(WIDTH * self.scale)
+        self.width = self._clamp_w(self.settings.get("sticky_width") or int(WIDTH * self.scale))
+        self._resize = None
         self.apply_window_options()
         self.pos = list(self.settings.get("sticky_pos") or self.default_pos())
         self.refresh()  # boyutu hesaplar ve notu ekranın görünür alanına sığdırır
@@ -140,7 +144,7 @@ class StickyNote(tk.Toplevel):
 
     def fit_on_screen(self):
         """Notu tamamen ekranın görünür alanına sığdırır; tutma çubuğu hep görünür kalır."""
-        w, h = self.width, max(40, self.winfo_reqheight())
+        w, h = self.width, self.target_height()
         x, y = self.pos
         left, top, right, bottom = self.work_area(x + w // 2, y + 10)
         x = max(left + 4, min(x, right - w - 4))
@@ -199,6 +203,9 @@ class StickyNote(tk.Toplevel):
         for w in (box, head, tl):
             self._draggable(w)
 
+        foot = tk.Frame(box, bg=bg)
+        foot.pack(side="bottom", fill="x", padx=12, pady=(0, 8))
+        self._draggable(foot)
         body = tk.Frame(box, bg=bg)
         body.pack(fill="both", expand=True, padx=12, pady=(8, 4))
         self._draggable(body)
@@ -210,21 +217,120 @@ class StickyNote(tk.Toplevel):
         if not notes:
             tk.Label(body, text="Hatırlatmalı not yok" if only else "Not yok", bg=bg, fg=muted, font=self.small_font,
                      pady=18).pack(fill="x")
+        rows = []
         for i, n in enumerate(notes):
-            if i:
-                tk.Frame(body, bg=mix(head_bg, bg, 0.3), height=1).pack(fill="x", pady=2)
-            self._row(body, n, now, bg, fg, muted)
+            sep = tk.Frame(body, bg=mix(head_bg, bg, 0.3), height=1) if i else None
+            if sep:
+                sep.pack(fill="x", pady=2)
+            rows.append((sep, self._row(body, n, now, bg, fg, muted)))
+        shown = self._fit_rows(box, body, rows)
 
-        foot = tk.Frame(box, bg=bg)
-        foot.pack(fill="x", padx=12, pady=(0, 8))
-        self._draggable(foot)
-        more = len([n for n in self.app.store.notes if not n.get("done")]) - len(notes)
+        more = len([n for n in self.app.store.notes if not n.get("done")]) - shown
         link = tk.Label(foot, text="Tümünü aç" + ("  (+%d)" % more if more > 0 else ""), bg=bg, fg=muted,
                         font=(FONT, 8, "underline"), cursor="hand2")
         link.pack(side="right")
         link.bind("<Button-1>", lambda e: self.app.show())
+        self._add_grips()
         self.update_idletasks()
         self.fit_on_screen()
+
+    # ---------------------------------------------------- boyutlandırma
+    def _clamp_w(self, w):
+        try:
+            w = int(w)
+        except (TypeError, ValueError):
+            w = int(WIDTH * self.scale)
+        return max(MIN_W, min(MAX_W, w))
+
+    def user_height(self):
+        """Kullanıcının kenardan verdiği yükseklik; None ise içeriğe göre otomatik."""
+        h = self.settings.get("sticky_height")
+        try:
+            return max(MIN_H, int(h)) if h else None
+        except (TypeError, ValueError):
+            return None
+
+    def target_height(self):
+        return self.user_height() or max(40, self.winfo_reqheight())
+
+    def _fit_rows(self, box, body, rows):
+        """Yükseklik elle verildiyse sığmayan notları sondan gizler; gösterilen not sayısını döndürür."""
+        h = self.user_height()
+        if not h or not rows:
+            return len(rows)
+        rows = list(rows)
+        self.update_idletasks()
+        while len(rows) > 1 and box.winfo_reqheight() + 2 > h:
+            sep, row = rows.pop()
+            if sep:
+                sep.destroy()
+            row.destroy()
+            self.update_idletasks()
+        return len(rows)
+
+    def _add_grips(self):
+        """Sağ, sol, alt kenar ve alt köşelerden tutup boyutlandırma."""
+        spec = [  # (yön, place ayarları, imleç)
+            ("e", dict(relx=1.0, x=-GRIP, y=0, width=GRIP, relheight=1.0, height=-GRIP * 2), "sb_h_double_arrow"),
+            ("w", dict(x=0, y=0, width=GRIP, relheight=1.0, height=-GRIP * 2), "sb_h_double_arrow"),
+            ("s", dict(x=GRIP * 2, rely=1.0, y=-GRIP, relwidth=1.0, width=-GRIP * 4, height=GRIP), "sb_v_double_arrow"),
+            ("se", dict(relx=1.0, rely=1.0, x=-GRIP * 2, y=-GRIP * 2, width=GRIP * 2, height=GRIP * 2),
+             "bottom_right_corner"),
+            ("sw", dict(x=0, rely=1.0, y=-GRIP * 2, width=GRIP * 2, height=GRIP * 2), "bottom_left_corner"),
+        ]
+        bg = self.theme()[0]  # notun zemin rengiyle aynı: kenarda şerit görünmesin
+        for side, place, cursor in spec:
+            g = tk.Frame(self, bg=bg, highlightthickness=0, bd=0)
+            try:
+                g.configure(cursor=cursor)
+            except tk.TclError:
+                pass
+            g.place(**place)
+            g.bind("<ButtonPress-1>", lambda e, d=side: self._start_resize(e, d))
+            g.bind("<B1-Motion>", self._resize_move)
+            g.bind("<ButtonRelease-1>", self._end_resize)
+            g.bind("<Double-Button-1>", lambda e: self.reset_size())
+
+    def _start_resize(self, e, side):
+        self._resize = (side, e.x_root, e.y_root, self.winfo_x(), self.winfo_y(),
+                        self.winfo_width(), self.winfo_height())
+
+    def _resize_move(self, e):
+        if not self._resize:
+            return
+        side, x0, y0, wx, wy, w0, h0 = self._resize
+        dx, dy = e.x_root - x0, e.y_root - y0
+        w, h, x = w0, h0, wx
+        if "e" in side:
+            w = self._clamp_w(w0 + dx)
+        if "w" in side:
+            w = self._clamp_w(w0 - dx)
+            x = wx + (w0 - w)
+        if "s" in side:
+            h = max(MIN_H, min(self.winfo_screenheight() * 2, h0 + dy))
+        self.width = w
+        if "s" in side:
+            self.settings["sticky_height"] = h
+        self.pos = [x, wy]
+        self.geometry("%dx%d+%d+%d" % (w, h, x, wy))
+
+    def _end_resize(self, e=None):
+        if not self._resize:
+            return
+        self._resize = None
+        self.settings["sticky_width"] = self.width
+        self.settings["sticky_pos"] = list(self.pos)
+        self.app.store.save()
+        self.after_idle(self.refresh)  # yazılar yeni genişliğe göre kısaltılsın, sığan notlar gösterilsin
+
+    def reset_size(self):
+        """Kenara çift tıklama veya menü: varsayılan genişlik, yükseklik içeriğe göre."""
+        self._resize = None
+        self.settings.pop("sticky_width", None)
+        self.settings.pop("sticky_height", None)
+        self.width = self._clamp_w(int(WIDTH * self.scale))
+        self.app.store.save()
+        self.refresh()
 
     def _row(self, parent, n, now, bg, fg, muted):
         color = core.PRIORITY_COLOR.get(n.get("priority"), "#1c7ed6")
@@ -260,6 +366,7 @@ class StickyNote(tk.Toplevel):
                      padx=5).pack(side="left", padx=(6, 0))
         for w in (row, txt, t, sl, s):  # tıklayınca notu göster (düzenleme açılmaz), basılı tutup çekince notu taşı
             self._draggable(w, click=lambda i=n["id"]: self.app.view_note_by_id(i))
+        return row
 
     # ------------------------------------------------------------- menü
     def open_menu(self, event):
@@ -282,6 +389,7 @@ class StickyNote(tk.Toplevel):
         startup = tk.BooleanVar(value=bool(self.settings.get("sticky_on_startup")))
         m.add_checkbutton(label="Bilgisayar açılınca otomatik aç", variable=startup,
                           command=lambda: self.app.set_sticky_on_startup(startup.get()))
+        m.add_command(label="Boyutu sıfırla", command=self.reset_size)
         m.add_separator()
         m.add_command(label="Yapışkan notu kapat", command=lambda: self.app.set_sticky(False))
         self.menu = (m, col, top, startup)  # referanslar kaybolmasın
