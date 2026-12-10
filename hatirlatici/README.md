@@ -174,3 +174,13 @@ python tests/kapsamli_kontrol.py
 - **Tab sırası:** Başlık → Not → Gün → Saat → Kaydet (Shift+Tab geri). Not içinde sekme boşluğu için Ctrl+Tab.
 
 Liste, arama, yapışkan not, pop-up ve Excel'e aktarma notun düz metnini kullanır; tablo hücreleri de aranır.
+
+## Sürüm 1.6 yenilikleri
+
+- **Türkçe harfler:** Windows İngilizce, klavye Türkçe olduğunda Ş, İ, Ğ, ş, ı, ğ harfleri
+  Þ, Ý, Ð, þ, ý, ð olarak çıkıyordu. Artık yazıldıkları anda doğru harfe çevriliyor (tüm yazı alanlarında).
+- **Ertelenmiş notu düzenleme:** Gün ve saat alanında ertelendiği zaman görünür ("Ertelendi · ilk hatırlatma …").
+  Saate dokunmadan kaydedilirse ertelenen (tekrarlı notlarda sıradaki) hatırlatma korunur.
+- **Yapışkan not:** Varsayılan olarak sadece hatırlatması bekleyen notları gösterir.
+  "…" menüsündeki **Sadece hatırlatmalı notları göster** ile değiştirilebilir.
+- Açılışta bir hata olursa program sessizce kapanmaz; uyarı gösterir ve `veriler\hata_kaydi.txt` dosyasına yazar.
