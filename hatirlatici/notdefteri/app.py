@@ -883,8 +883,9 @@ class App:
         for i, w in enumerate(order):
             nxt, prev = order[(i + 1) % len(order)], order[i - 1]
             w.bind("<Tab>", lambda e, n=nxt: go(n))
-            for seq in ("<Shift-Tab>", "<ISO_Left_Tab>"):
-                w.bind(seq, lambda e, p=prev: go(p))
+            w.bind("<Shift-Tab>", lambda e, p=prev: go(p))
+            from .richtext import safe_bind
+            safe_bind(w, "<ISO_Left_Tab>", lambda e, p=prev: go(p))
         b = self.save_btn
         b.configure(takefocus=1)
 

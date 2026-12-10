@@ -13,6 +13,15 @@ from tkinter import ttk
 
 from .widgets import ACCENT, ACCENT_SOFT, BORDER, CARD, FONT, MUTED, SUBTLE, TEXT, mix
 
+
+def safe_bind(widget, seq, func):
+    """Bazı tuş adları (ör. ISO_Left_Tab) yalnızca Linux'ta var;
+    Windows'ta Tk hata verir. Tanınmayan tuşu sessizce atla."""
+    try:
+        widget.bind(seq, func)
+    except tk.TclError:
+        pass
+
 FAMILIES = ["Segoe UI", "Calibri", "Arial", "Tahoma", "Verdana", "Times New Roman", "Georgia", "Consolas",
             "Courier New"]
 SIZES = [8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28]
@@ -202,7 +211,7 @@ class Table(tk.Frame):
     def _bind_cell(self, e, r, c):
         e.bind("<Tab>", lambda ev: self._move(r, c, 1))
         e.bind("<Shift-Tab>", lambda ev: self._move(r, c, -1))
-        e.bind("<ISO_Left_Tab>", lambda ev: self._move(r, c, -1))
+        safe_bind(e, "<ISO_Left_Tab>", lambda ev: self._move(r, c, -1))
         e.bind("<Return>", lambda ev: self._down(r, c, add=True))
         e.bind("<KP_Enter>", lambda ev: self._down(r, c, add=True))
         e.bind("<Down>", lambda ev: self._down(r, c))
