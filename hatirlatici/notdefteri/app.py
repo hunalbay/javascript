@@ -1746,5 +1746,15 @@ def main():
 
     root.report_callback_exception = report
     hidden = "--gizli" in sys.argv or ("--otomatik" in sys.argv and store.settings.get("start_minimized", False))
-    App(root, store, start_hidden=hidden, requests=early)
+    try:
+        App(root, store, start_hidden=hidden, requests=early)
+    except Exception:
+        # Açılışta hata olursa sessizce kapanmasın: kaydet ve göster.
+        exc, val, tb = sys.exc_info()
+        report(exc, val, tb)
+        try:
+            root.destroy()
+        except tk.TclError:
+            pass
+        return
     root.mainloop()
