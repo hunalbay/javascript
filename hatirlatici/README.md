@@ -1,0 +1,161 @@
+# Hatırlatıcı Not Defteri
+
+Windows'ta arka planda çalışan, önem dereceli ve tekrarlanabilir hatırlatıcılı not defteri.
+**Kurulum gerektirmez.** Bilgisayarda Python olması yeterli; ek paket (`pip install`) yok.
+
+Bu program Onur Gülçiçek tarafından geliştirilmiştir.
+
+![Ana pencere](docs/ana_pencere.png)
+![Hatırlatma pop-up'ları](docs/popuplar.png)
+![Masaüstü yapışkan not](docs/yapiskan_not.png)
+![Takvim görünümü](docs/takvim.png)
+
+## Kurulum (önerilen): tek dosya
+
+**`HatirlaticiNotDefteri_Kurulum.exe`** dosyasına çift tıklayın. Python'u olan da olmayan da aynı dosyayı
+kullanır (Python içinde gelir), yönetici izni gerekmez.
+- Kurulum yeri önerisi `C:\HatirlaticiNotDefteri` (Gözat ile değiştirilebilir; yazma izni yoksa kullanıcı klasörü).
+- Seçenekler: masaüstü kısayolu, Başlat menüsü, Windows açılınca otomatik başlat.
+- Aynı yere tekrar kurmak = güncelleme: açık program kendisi kapatılır, notlar korunur.
+- Kaldırma: **Ayarlar > Uygulamalar > Hatırlatıcı Not Defteri** (notların silinip silinmeyeceği sorulur).
+- Dosya dijital imzalı olmadığı için Windows "bilgisayarınızı korudu" diyebilir: **Ek bilgi → Yine de çalıştır**.
+- Oluşturmak için: `python kurulum/exe_olustur.py` (NSIS / makensis gerekir; çıktı `dist/`).
+
+## Kurulum: Python kurulu bilgisayarlar için .pyw sihirbazı
+
+1. **`HatirlaticiNotDefteri_Kurulum.pyw`** dosyasına çift tıklayın (yönetici izni gerekmez).
+2. Kurulum yeri önerisi `C:\HatirlaticiNotDefteri` (değiştirmek için **Değiştir…**; oraya yazma izni yoksa
+   kendi kullanıcı klasörünüz önerilir). Seçenekleri işaretleyin:
+   masaüstüne kısayol, Başlat menüsü, Windows açılınca otomatik başlat, kurulum bitince programı aç.
+3. Daha önce kullandıysanız **Önceki kurulumdan notları aktar…** ile eski `veriler\notlar.json` dosyasını seçin.
+4. **Kur**'a basın.
+
+![Kurulum](docs/kurulum.png)
+
+- **Güncelleme:** yeni kurulum dosyasını aynı yere kurun; program açıksa kendisi kapatılır, notlar korunur.
+- **Kaldırma:** kurulan klasördeki **`Kaldir.pyw`**; notların silinip silinmeyeceğini sorar.
+- Kurulum dosyası şununla oluşturulur: `python kurulum/olustur.py` (çıktı: `dist/`).
+
+## Python'u olmayan bilgisayarlar: taşınabilir paket
+
+**`HatirlaticiNotDefteri_Tasinabilir.zip`** içinde kurulumsuz çalışan Python 3.12 de gelir (yaklaşık 13 MB).
+1. Zip'e sağ tıklayıp **Özellikler** → en altta **Engellemeyi kaldır** varsa işaretleyin (Windows internetten/e-postadan
+   gelen dosyaları engeller). Sonra **Tümünü ayıkla** deyin (zip'in içinden doğrudan çalıştırmayın).
+2. Açılan klasördeki **`Kurulum.bat`** dosyasına çift tıklayın; aynı kurulum sihirbazı açılır.
+   Sorun olursa açılan siyah pencerede sebebi ve ne yapılacağı yazar.
+3. Program, Python'u ile birlikte seçilen yere kurulur. Kaldırmak için kurulan klasördeki **`Kaldir.bat`**.
+
+Not: bilgi işlem kullanıcı klasörlerinden program (.exe) çalıştırmayı engellediyse bu paket de çalışmaz;
+o durumda bilgi işlemden Python kurulmasını isteyin.
+Paket şununla oluşturulur: `python kurulum/tasinabilir_olustur.py` (Python, python-build-standalone
+projesinin resmi sürümünden indirilir ve SHA-256 ile doğrulanır).
+
+## Kurulum dosyası olmadan başlatma
+
+Klasörü kopyalayıp **`NotDefteri.pyw`** dosyasına çift tıklamak da yeterlidir (açılmazsa **`Baslat.bat`**).
+Program açılınca kendi klasörüne ve masaüstüne mavi simgeli kısayol koyar.
+
+## Arka planda çalışma
+
+- Pencerenin **X** düğmesine basınca program kapanmaz, arka plana geçer.
+- Saatin yanındaki bildirim alanında programın simgesi durur:
+  - **Çift tıklayın:** pencere açılır.
+  - **Sağ tıklayın:** Aç, Yeni not, Yapışkan notu aç / kapat, Tamamen kapat.
+  - Windows 11'de simge ilk başta **^** okunun altındaki gizli simgeler arasında olabilir;
+    sürükleyip görev çubuğuna bırakabilirsiniz.
+- Programı tamamen kapatmak için üstteki **Tamamen kapat** düğmesi veya simge menüsü kullanılır.
+- Bilgisayar kapalıyken kaçırılan hatırlatmalar, program açılınca hemen gösterilir.
+
+## Kullanım
+
+- Ana ekranda sadece kayıtlı notlar listelenir. **+ Yeni not** (sağ üst) not yazma alanını altta açar;
+  **Kaydet** ile not eklenir ve alan kapanır. **Vazgeç**, **✕** veya **Esc** kaydetmeden kapatır.
+- Bir **nota tıklayınca** altta notun tamamı görünür (salt okunur; tekrar tıklayınca veya Esc ile kapanır).
+- Listede her notun başlığının yanında içeriği görünür. Değiştirmek veya silmek için nota tıklayın; açılan
+  alandaki **✎ Düzenle** ve **Sil** düğmelerini kullanın (silmeden önce onay sorulur).
+- **Önem derecesi:** Düşük, Normal, Yüksek, Kritik. Kritik hatırlatmalar ekranın ortasında,
+  diğerleri sağ altta açılır.
+- **Hatırlatma:** gün veya saat yazınca **Hatırlat** anahtarı kendiliğinden açılır. Sadece saat yazarsanız
+  gün bugün (geçtiyse yarın), sadece gün yazarsanız saat 09:00 alınır. Sadece rakam yazmanız yeterli,
+  noktalar kendiliğinden gelir (`15112026` → `15.11.2026`, `930` → `09:30`).
+  Hızlı düğmeler: +15 dk, +1 saat, +4 saat, Yarın 09:00.
+- **Kalan süre:** hatırlatmanın yanında renkli olarak yazar ve dakikada bir güncellenir:
+  yeşil (1 günden fazla), mavi (1 gün – 2 saat), turuncu (2 saat – 15 dk), kırmızı (son 15 dk ve gecikenler).
+- **Tekrar:** Her gün, hafta içi her gün, haftanın seçili günleri, her ay veya belirli aralıkla.
+- **Zamanından önce tamamlama:** listede notun başındaki yuvarlak işarete tıklayın.
+  Tekrarlanan notlarda sadece o seferki tamamlanır.
+- **Pop-up'tan erteleme:** 15 dk, 1 saat, 4 saat ya da istediğiniz gün ve saat.
+  Pop-up'ı köşedeki X ile kapatırsanız 15 dakika sonra tekrar gelir.
+
+## Takvim görünümü
+
+Arama kutusunun yanındaki **▦ Takvim** ile Outlook takvimi gibi aylık görünüme geçilir (**☰ Liste** ile geri dönülür).
+- Her günde o günün hatırlatmaları saatiyle görünür; tekrarlanan notlar her tekrar gününde çıkar.
+- **‹ ›** ile aylar arasında gezin, **Bugün** ile bu aya dönün.
+- Bir nota tıklayınca altta notun tamamı görünür; bir günün **⊕** işareti o güne yeni not açar.
+- Bir notu basılı tutup başka bir güne sürükleyince tarihi değişir (saat aynı kalır). Tekrarlanan notlar
+  sürüklenmez; onları **✎ Düzenle** ile değiştirin.
+- Bir günde 3'ten fazla not varsa **+N daha**'ya tıklayınca hepsi listelenir.
+
+## Mali takvim ve resmi tatiller
+
+**Ayarlar → Mali takvim ve resmi tatiller…** (ya da takvimdeki **Mali takvim** düğmesi) ile Türkiye'deki düzenli
+vergi / SGK son günleri kendiliğinden tekrarlanan hatırlatıcı olarak eklenir:
+Muhtasar ve Prim Hizmet, Damga Vergisi (26'sı), KDV (28'i), SGK primi ve Ba-Bs (ay sonu), Geçici Vergi
+(17 Şubat/Mayıs/Ağustos/Kasım), Yıllık Gelir Vergisi ve taksitleri, Kurumlar Vergisi, MTV ve Emlak Vergisi.
+- Son gün hafta sonuna veya resmi tatile denk gelirse ilk iş gününe kayar (VUK). Hatırlatma, son günden
+  seçilen gün kadar önce (o gün tatilse bir önceki iş günü) ve isterseniz son gün sabahı gelir.
+- Takvimde her zaman **⚑** işaretiyle son günlerinde görünürler. Listede (ve yapışkan notta) görünmeleri
+  isteğe bağlıdır: **Ayarlar → Mali takvim notlarını listede göster** (varsayılan kapalı). Pop-up
+  hatırlatmaları ve günün özeti her durumda çalışır.
+- Pencereyi tekrar açınca eklenenler işaretli gelir; işareti kaldırıp **Kaydet**'e basınca o hatırlatıcı silinir.
+- **Resmi tatiller** takvimde renkli görünür; isterseniz tatilden önceki iş günü hatırlatılır.
+
+Kaynaklar: GİB Vergi Takvimi ve Beyanname Verme ve Ödeme Süreleri, 5510 sayılı Kanun (SGK), 197 sayılı MTV ve
+1319 sayılı Emlak Vergisi kanunları, 2429 sayılı Ulusal Bayram ve Genel Tatiller Hakkında Kanun, Diyanet İşleri
+Başkanlığı dini günler listesi.
+
+**Yıl değişince:** Vergi/SGK son günleri ve sabit tarihli tatiller kurala göre her yıl kendiliğinden hesaplanır.
+Ramazan ve Kurban Bayramı tarihleri 2026–2035 için Diyanet'in resmi listesinden programa kayıtlıdır. Sonraki
+yıllar son Diyanet tarihlerinden ortalama hicri yılla hesaplanır; takvimde **≈** işaretiyle ("tahmini")
+görünür ve 1 gün sapabilir. Liste bitmeye yaklaşınca (2034'ten itibaren) program yılda bir kez haber verir.
+Yasa değişiklikleri ve GİB süre uzatmaları kendiliğinden gelmez; pencere içindeki bağlantıdan kontrol edin.
+
+## Günün özeti
+
+Her gün programın ilk açılışında (bilgisayar açık kaldıysa sabah 07:00'den sonra) gecikmiş, bugünkü ve
+yarınki hatırlatmaları gösteren kısa bir özet açılır. Bir nota tıklayınca o not açılır.
+Kapatmak için özetteki **Her gün göster** işaretini kaldırın ya da **Ayarlar → Her gün günün özetini göster**.
+İstediğiniz an: **Ayarlar → Günün özetini şimdi göster**.
+
+## Excel'e aktarma
+
+Üstteki **⇩ Excel'e aktar** düğmesi notları `.xlsx` dosyasına kaydeder (başlık, not, önem, durum, sonraki
+hatırlatma, tekrar, tarihler). Başlık satırında filtre düğmeleri vardır; yazdırınca yatay sayfaya sığar.
+
+## Masaüstü yapışkan not
+
+**Ayarlar → Masaüstünde yapışkan not göster** ile açılır. Önce en yakın hatırlatmaları, sonra hatırlatması olmayan notları gösterir (kaç tane olacağını siz seçersiniz).
+- Herhangi bir yerinden tutup istediğiniz yere sürükleyin (yeri hatırlanır, ekran dışına taşmaz).
+- **⋯** menüsünden: gösterilecek not sayısı (1 – 50, varsayılan 3), saydamlık (%5 – %100 arası, kendiniz girersiniz), renk (Sarı, Mavi, Yeşil, Pembe, Beyaz, Koyu), her zaman üstte.
+- Bilgisayar açılınca kendiliğinden açılsın: **Ayarlar → Açılışta yapışkan notu da aç**
+  (veya notun **⋯** menüsünden **Bilgisayar açılınca otomatik aç**).
+- Görünmüyorsa: **Ayarlar → Yapışkan notu sıfırla ve ekrana getir**.
+- Nottaki yuvarlak işaretle hatırlatmayı erkenden tamamlayabilir, nota tıklayıp açabilirsiniz.
+
+## Veriler
+
+Notlar programın yanındaki `veriler\notlar.json` dosyasında durur (bir de `notlar.json.yedek`).
+Bilgisayardan dışarı hiçbir şey gönderilmez. Klasör yazılamazsa `%APPDATA%\HatirlaticiNotDefteri` kullanılır.
+
+## Geliştirici
+
+```bash
+python -m unittest discover -s tests
+```
+
+Programı ekranda baştan sona deneyen kapsamlı kontrol (73 adım):
+
+```bash
+python tests/kapsamli_kontrol.py
+```
