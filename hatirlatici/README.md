@@ -184,3 +184,12 @@ Liste, arama, yapışkan not, pop-up ve Excel'e aktarma notun düz metnini kulla
 - **Yapışkan not:** Varsayılan olarak sadece hatırlatması bekleyen notları gösterir.
   "…" menüsündeki **Sadece hatırlatmalı notları göster** ile değiştirilebilir.
 - Açılışta bir hata olursa program sessizce kapanmaz; uyarı gösterir ve `veriler\hata_kaydi.txt` dosyasına yazar.
+
+## Sürüm 1.7 yenilikleri
+
+- **Ayarlar sayfası:** Ayarlar artık açılır menü değil, program içinde bölümlü bir sayfa
+  (Genel, Yapışkan not, Günün özeti, Mali takvim, Veriler, Hakkında). Değişiklikler hemen kaydedilir;
+  **← Notlara dön**, **Ayarları kapat** veya **Esc** ile notlara dönülür.
+- **Yapışkan not boyutu:** Sağ, sol, alt kenar ve alt köşelerden tutup boyutlandırılabilir; boyut hatırlanır.
+  Kenara çift tıklama veya **Boyutu sıfırla** ile eski boyuta döner. Kısaltılınca sığmayan notlar "Tümünü aç (+n)" içinde sayılır.
+- **Yapışkan nottan açma:** Bir nota tıklayınca not düzenleme açılmadan "Notu görüntüle" alanında gösterilir.
