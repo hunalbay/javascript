@@ -193,3 +193,10 @@ Liste, arama, yapışkan not, pop-up ve Excel'e aktarma notun düz metnini kulla
 - **Yapışkan not boyutu:** Sağ, sol, alt kenar ve alt köşelerden tutup boyutlandırılabilir; boyut hatırlanır.
   Kenara çift tıklama veya **Boyutu sıfırla** ile eski boyuta döner. Kısaltılınca sığmayan notlar "Tümünü aç (+n)" içinde sayılır.
 - **Yapışkan nottan açma:** Bir nota tıklayınca not düzenleme açılmadan "Notu görüntüle" alanında gösterilir.
+
+## Sürüm 1.8 yenilikleri
+
+- **Yapışkan not yazı boyutu:** 7 - 14 arası (varsayılan 10). Ayarlar > Yapışkan not > Yazı boyutu (A− / A+)
+  veya yapışkan notun "…" menüsü > Yazı boyutu.
+- **Boyutlandırma düzeltmesi:** Kenar veya köşeden hızlı çekerken pencere fareyi geriden takip etmiyor,
+  bırakılan yere oturuyor. Kenarda tutma alanı genişletildi.

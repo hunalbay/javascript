@@ -26,7 +26,7 @@ from .widgets import (ACCENT, ACCENT_SOFT, BG, BORDER, CARD, DANGER, FONT, IS_WI
                       RoundButton, Switch, mix, round_rect, setup_style)
 
 APP_NAME = "Hatırlatıcı Not Defteri"
-APP_VERSION = "1.7"
+APP_VERSION = "1.8"
 DEVELOPER = "Onur Gülçiçek"
 CREDIT = "Bu program %s tarafından geliştirilmiştir." % DEVELOPER
 SINGLE_PORT = 47613           # aynı anda tek kopya çalışsın diye
