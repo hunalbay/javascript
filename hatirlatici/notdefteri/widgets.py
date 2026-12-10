@@ -140,8 +140,18 @@ class Switch(tk.Canvas):
         self.var = variable
         self.command = command
         self.bind("<Button-1>", self._toggle)
-        variable.trace_add("write", lambda *a: self.draw())
+        self._trace = variable.trace_add("write", lambda *a: self.draw())
+        self.bind("<Destroy>", self._untrace, add="+")
         self.draw()
+
+    def _untrace(self, e=None):
+        """Sayfa kapanınca değişkene bağlı kalmasın (aynı ayar başka yerde de kullanılıyor)."""
+        if self._trace:
+            try:
+                self.var.trace_remove("write", self._trace)
+            except tk.TclError:
+                pass
+            self._trace = None
 
     def draw(self):
         self.delete("all")

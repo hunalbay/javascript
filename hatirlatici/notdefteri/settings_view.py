@@ -1,0 +1,259 @@
+"""Ayarlar sayfası: program içinde, solda bölümler sağda ayarlar."""
+
+import tkinter as tk
+
+from .widgets import (ACCENT, ACCENT_SOFT, BG, BORDER, CARD, FONT, MUTED, SUBTLE, TEXT, RoundButton, Switch,
+                      round_rect)
+
+SECTIONS = [
+    ("genel", "⚙", "Genel"),
+    ("yapiskan", "▤", "Yapışkan not"),
+    ("ozet", "☀", "Günün özeti"),
+    ("mali", "▦", "Mali takvim"),
+    ("veriler", "⇩", "Veriler"),
+    ("hakkinda", "ⓘ", "Hakkında"),
+]
+
+
+def _card(parent):
+    return tk.Frame(parent, bg=CARD, highlightthickness=1, highlightbackground=BORDER, highlightcolor=BORDER)
+
+
+class SettingsView(tk.Frame):
+    def __init__(self, parent, app, on_back):
+        super().__init__(parent, bg=BG)
+        self.app = app
+        self.current = None
+        self.nav = {}
+
+        top = tk.Frame(self, bg=BG)
+        top.pack(fill="x", pady=(0, 12))
+        RoundButton(top, "←  Notlara dön", kind="ghost", pady=6, padx=12, command=on_back).pack(side="left")
+        tk.Label(top, text="Ayarlar", bg=BG, fg=TEXT, font=(FONT, 13, "bold")).pack(side="left", padx=(12, 0))
+        tk.Label(top, text="Değişiklikler hemen uygulanır ve kaydedilir.", bg=BG, fg=SUBTLE,
+                 font=(FONT, 9)).pack(side="left", padx=(12, 0), pady=(3, 0))
+
+        main = tk.Frame(self, bg=BG)
+        main.pack(fill="both", expand=True)
+
+        side = _card(main)
+        side.pack(side="left", fill="y")
+        tk.Frame(side, bg=CARD, width=210, height=1).pack()  # sabit genişlik
+        tk.Label(side, text="BÖLÜMLER", bg=CARD, fg=SUBTLE, font=(FONT, 8, "bold"), anchor="w",
+                 padx=18).pack(fill="x", pady=(14, 6))
+        for key, icon, name in SECTIONS:
+            self.nav[key] = self._nav_item(side, key, icon, name)
+
+        self.content = _card(main)
+        self.content.pack(side="left", fill="both", expand=True, padx=(14, 0))
+        self.show("genel")
+
+    # ------------------------------------------------------------ gezinme
+    def _nav_item(self, parent, key, icon, name):
+        row = tk.Frame(parent, bg=CARD, cursor="hand2")
+        row.pack(fill="x", padx=8, pady=1)
+        bar = tk.Frame(row, bg=CARD, width=3)
+        bar.pack(side="left", fill="y")
+        ic = tk.Label(row, text=icon, bg=CARD, fg=MUTED, font=(FONT, 11), width=2, padx=6, pady=8)
+        ic.pack(side="left")
+        lb = tk.Label(row, text=name, bg=CARD, fg=TEXT, font=(FONT, 10), anchor="w")
+        lb.pack(side="left", fill="x", expand=True)
+        parts = (row, ic, lb)
+        for w in parts:
+            w.bind("<Button-1>", lambda e, k=key: self.show(k))
+            w.bind("<Enter>", lambda e, k=key: self._hover(k, True))
+            w.bind("<Leave>", lambda e, k=key: self._hover(k, False))
+        return parts + (bar,)
+
+    def _paint(self, key):
+        row, ic, lb, bar = self.nav[key]
+        sel = key == self.current
+        bg = ACCENT_SOFT if sel else CARD
+        for w in (row, ic, lb):
+            w.configure(bg=bg)
+        ic.configure(fg=ACCENT if sel else MUTED)
+        lb.configure(fg=ACCENT if sel else TEXT, font=(FONT, 10, "bold" if sel else "normal"))
+        bar.configure(bg=ACCENT if sel else bg)
+
+    def _hover(self, key, on):
+        if key == self.current:
+            return
+        row, ic, lb, bar = self.nav[key]
+        bg = "#f6f7f9" if on else CARD
+        for w in (row, ic, lb, bar):
+            w.configure(bg=bg)
+
+    def show(self, key):
+        self.current = key
+        for k in self.nav:
+            self._paint(k)
+        for w in self.content.winfo_children():
+            w.destroy()
+        box = tk.Frame(self.content, bg=CARD)
+        box.pack(fill="both", expand=True, padx=28, pady=22)
+        getattr(self, "_sec_" + key)(box)
+
+    def refresh(self):
+        if self.current:
+            self.show(self.current)
+
+    # -------------------------------------------------------- yardımcılar
+    def _head(self, box, title, desc):
+        tk.Label(box, text=title, bg=CARD, fg=TEXT, font=(FONT, 14, "bold"), anchor="w").pack(fill="x")
+        if desc:
+            tk.Label(box, text=desc, bg=CARD, fg=MUTED, font=(FONT, 9), anchor="w", justify="left").pack(
+                fill="x", pady=(2, 10))
+
+    def _row(self, box, title, desc=None, first=False):
+        """Bir ayar satırı: solda başlık ve açıklama, sağda denetim. Sağ taraf için çerçeve döner."""
+        if not first:
+            tk.Frame(box, bg=BORDER, height=1).pack(fill="x")
+        row = tk.Frame(box, bg=CARD)
+        row.pack(fill="x", pady=12)
+        right = tk.Frame(row, bg=CARD)
+        right.pack(side="right", padx=(16, 0))
+        txt = tk.Frame(row, bg=CARD)
+        txt.pack(side="left", fill="x", expand=True)
+        tk.Label(txt, text=title, bg=CARD, fg=TEXT, font=(FONT, 10, "bold"), anchor="w").pack(fill="x")
+        if desc:
+            tk.Label(txt, text=desc, bg=CARD, fg=MUTED, font=(FONT, 9), anchor="w", justify="left",
+                     wraplength=520).pack(fill="x", pady=(1, 0))
+        return right
+
+    def _switch(self, box, title, desc, var, command, first=False):
+        Switch(self._row(box, title, desc, first), var, command=command).pack()
+
+    def _button(self, box, title, desc, label, command, kind="secondary", first=False):
+        RoundButton(self._row(box, title, desc, first), label, kind=kind, pady=6, padx=14,
+                    command=command).pack()
+
+    def _setting(self, key, value):
+        """Yapışkan not ayarı: not açıksa hemen yeniden çizilir."""
+        st = self.app.store.settings
+        sticky = getattr(self.app, "sticky", None)
+        if sticky:
+            sticky.set_option(key, value)
+        else:
+            st[key] = value
+            self.app.store.save()
+
+    # ----------------------------------------------------------- bölümler
+    def _sec_genel(self, box):
+        a = self.app
+        self._head(box, "Genel", "Programın Windows ile nasıl açılacağı ve masaüstü kısayolu.")
+        self._switch(box, "Windows açılınca otomatik başlat",
+                     "Bilgisayar açıldığında program arka planda kendiliğinden çalışır, hatırlatmalar kaçmaz.",
+                     a.autostart_var, a.toggle_autostart, first=True)
+        self._switch(box, "Açılışta sadece simge olarak başlasın",
+                     "Pencere açılmaz; program saatin yanındaki simgede bekler.",
+                     a.minimized_var, a.toggle_start_minimized)
+        self._switch(box, "Masaüstünde kısayol olsun", "Masaüstüne “Hatırlatıcı Not Defteri” kısayolu konur.",
+                     a.desktop_var, a.toggle_desktop_shortcut)
+        self._button(box, "Pencereyi gizle", "Program kapanmaz, arka planda çalışmaya ve hatırlatmaya devam eder.",
+                     "Gizle", a.hide)
+
+    def _sec_yapiskan(self, box):
+        a = self.app
+        st = a.store.settings
+        self._head(box, "Yapışkan not", "Masaüstünde duran küçük not penceresi. Kenarından ve köşesinden "
+                                        "tutup boyutunu değiştirebilirsiniz.")
+        self._switch(box, "Masaüstünde yapışkan not göster", None, a.sticky_var,
+                     lambda: a.set_sticky(a.sticky_var.get()), first=True)
+        self._switch(box, "Açılışta yapışkan notu da aç", "Program her açıldığında yapışkan not da gelir.",
+                     a.sticky_startup_var, lambda: a.set_sticky_on_startup(a.sticky_startup_var.get()))
+        self.only_var = tk.BooleanVar(value=bool(st.get("sticky_only_remind", True)))
+        self._switch(box, "Sadece hatırlatmalı notları göster",
+                     "Kapatılırsa hatırlatması olmayan notlar da yapışkan notta görünür.",
+                     self.only_var, lambda: self._setting("sticky_only_remind", self.only_var.get()))
+        # renk
+        right = self._row(box, "Renk", "Yapışkan notun rengi.")
+        from .sticky import THEMES
+        cur = st.get("sticky_theme", "Sarı")
+        for name, (bg, head, fg) in THEMES.items():
+            c = tk.Canvas(right, width=30, height=30, bg=CARD, highlightthickness=0, cursor="hand2")
+            c.pack(side="left", padx=2)
+            if name == cur:
+                round_rect(c, 1, 1, 29, 29, 8, fill="", outline=ACCENT, width=2)
+            round_rect(c, 5, 5, 25, 25, 6, fill=bg, outline=head, width=2)
+            c.bind("<Button-1>", lambda e, n=name: (self._setting("sticky_theme", n), self.refresh()))
+            _tip_name(c, name)
+        right = self._row(box, "Konum ve boyut", "Yapışkan not ekranda kaybolduysa veya boyutu bozulduysa.")
+        RoundButton(right, "Boyutu sıfırla", kind="secondary", pady=6, padx=12,
+                    command=self._reset_size).pack(side="left", padx=(0, 6))
+        RoundButton(right, "Ekrana getir", kind="soft", pady=6, padx=12, command=a.reset_sticky).pack(side="left")
+
+    def _reset_size(self):
+        sticky = getattr(self.app, "sticky", None)
+        if sticky:
+            sticky.reset_size()
+        else:
+            for k in ("sticky_width", "sticky_height"):
+                self.app.store.settings.pop(k, None)
+            self.app.store.save()
+        self.app.flash_status("Yapışkan notun boyutu sıfırlandı.")
+
+    def _sec_ozet(self, box):
+        a = self.app
+        self._head(box, "Günün özeti", "Gün içinde yapılacakları ve yaklaşan hatırlatmaları gösteren pencere.")
+        self._switch(box, "Her gün günün özetini göster", "Günün ilk açılışında özet penceresi gelir.",
+                     a.summary_var, a.toggle_summary_daily, first=True)
+        self._button(box, "Günün özeti", "Özeti şimdi açar.", "Şimdi göster", a.show_summary, kind="soft")
+
+    def _sec_mali(self, box):
+        a = self.app
+        self._head(box, "Mali takvim ve resmi tatiller",
+                   "Beyanname ve ödeme son günleri (GİB, SGK) ile resmi tatil ve bayramlar.")
+        self._button(box, "Mali takvim", "Hangi beyanname ve ödemelerin hatırlatılacağını seçin.",
+                     "Mali takvimi aç…", a.open_mali, kind="soft", first=True)
+        self._switch(box, "Mali takvim notlarını listede göster",
+                     "Kapalıyken bu notlar sadece hatırlatma zamanı gelince görünür.",
+                     a.mali_list_var, lambda: a.set_mali_in_list(a.mali_list_var.get()))
+        self._switch(box, "Resmi tatilleri takvimde göster", None, a.holidays_var,
+                     lambda: a.set_show_holidays(a.holidays_var.get()))
+
+    def _sec_veriler(self, box):
+        a = self.app
+        self._head(box, "Veriler", "Notlarınız sadece bu bilgisayarda saklanır; hiçbir yere gönderilmez.")
+        right = self._row(box, "Not dosyası", a.store.path, first=True)
+        RoundButton(right, "Klasörü aç", kind="soft", pady=6, padx=14, command=a.open_data_dir).pack()
+        self._button(box, "Excel'e aktar", "Notlarınızı Excel dosyası olarak kaydeder.", "Excel'e aktar…",
+                     a.export_excel)
+
+    def _sec_hakkinda(self, box):
+        from .app import APP_NAME, APP_VERSION, CREDIT
+        self._head(box, "Hakkında", "")
+        top = tk.Frame(box, bg=CARD)
+        top.pack(fill="x", pady=(4, 14))
+        logo = tk.Canvas(top, width=56, height=56, bg=CARD, highlightthickness=0)
+        logo.pack(side="left", padx=(0, 14))
+        round_rect(logo, 1, 1, 55, 55, 14, fill=ACCENT, outline="")
+        for y in (18, 28, 38):
+            logo.create_line(16, y, 40 if y < 38 else 30, y, fill="white", width=4, capstyle="round")
+        t = tk.Frame(top, bg=CARD)
+        t.pack(side="left")
+        tk.Label(t, text=APP_NAME, bg=CARD, fg=TEXT, font=(FONT, 13, "bold"), anchor="w").pack(fill="x")
+        tk.Label(t, text="Sürüm " + APP_VERSION, bg=CARD, fg=MUTED, font=(FONT, 9), anchor="w").pack(fill="x")
+        tk.Frame(box, bg=BORDER, height=1).pack(fill="x")
+        tk.Label(box, text=CREDIT, bg=CARD, fg=TEXT, font=(FONT, 10), anchor="w").pack(fill="x", pady=(12, 4))
+        tk.Label(box, text="Hatırlatmalar, mali takvim ve resmi tatiller bu bilgisayarda, internet "
+                           "bağlantısı olmadan çalışır.", bg=CARD, fg=MUTED, font=(FONT, 9), anchor="w",
+                 justify="left", wraplength=560).pack(fill="x")
+
+
+def _tip_name(widget, text):
+    """Renk kutusunun üzerine gelince adını gösterir."""
+    tip = {}
+
+    def enter(e):
+        w = tk.Toplevel(widget)
+        w.overrideredirect(True)
+        tk.Label(w, text=text, bg="#1f2328", fg="#ffffff", font=(FONT, 8), padx=6, pady=2).pack()
+        w.geometry("+%d+%d" % (e.x_root + 8, e.y_root + 14))
+        tip["w"] = w
+
+    def leave(e):
+        w = tip.pop("w", None)
+        if w:
+            w.destroy()
+    widget.bind("<Enter>", enter, add="+")
+    widget.bind("<Leave>", leave, add="+")
