@@ -1,0 +1,1710 @@
+"""Hatırlatıcı Not Defteri - ana pencere, pop-up uyarılar ve arka plan zamanlayıcısı.
+
+Sadece Python standart kütüphanesi (tkinter) kullanılır; ek kurulum gerekmez.
+"""
+
+import os
+import queue
+import socket
+import subprocess
+import sys
+import threading
+import traceback
+from datetime import datetime, timedelta
+
+import tkinter as tk
+from tkinter import messagebox, ttk
+
+from . import core
+from .calendar_view import CalendarView
+from .detail_view import DetailView
+from .summary import SummaryWindow
+from .sticky import StickyNote
+from .tray import TrayIcon
+from .widgets import ask
+from .widgets import (ACCENT, ACCENT_SOFT, BG, BORDER, CARD, DANGER, FONT, IS_WIN, MUTED, SUBTLE, TEXT, NoteList,
+                      RoundButton, Switch, mix, round_rect, setup_style)
+
+APP_NAME = "Hatırlatıcı Not Defteri"
+APP_VERSION = "1.5"
+DEVELOPER = "Onur Gülçiçek"
+CREDIT = "Bu program %s tarafından geliştirilmiştir." % DEVELOPER
+SINGLE_PORT = 47613           # aynı anda tek kopya çalışsın diye
+TICK_MS = 10 * 1000           # hatırlatmalar 10 saniyede bir kontrol edilir
+MAX_POPUPS = 6
+FILTERS = ["Aktif", "Hatırlatmalı", "Tamamlanan", "Tümü"]
+
+
+# --------------------------------------------------------------- tek kopya
+
+def try_become_main_instance(on_show, on_quit=None):
+    """Program zaten açıksa ona 'göster' der ve False döner.
+    'QUIT' mesajı (kurulum sihirbazı gönderir) programı kaydedip kapatır."""
+    srv = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    try:
+        srv.bind(("127.0.0.1", SINGLE_PORT))
+    except OSError:
+        srv.close()
+        try:
+            with socket.create_connection(("127.0.0.1", SINGLE_PORT), timeout=2) as c:
+                c.sendall(b"SHOW")
+        except OSError:
+            pass
+        return False
+    srv.listen(5)
+
+    def loop():
+        while True:
+            try:
+                conn, _ = srv.accept()
+                with conn:
+                    msg = conn.recv(16)
+                    if msg.startswith(b"SHOW"):
+                        on_show()
+                    elif msg.startswith(b"QUIT") and on_quit:
+                        on_quit()
+            except OSError:
+                return
+
+    threading.Thread(target=loop, daemon=True).start()
+    return True
+
+
+# ------------------------------------- kısayollar ve Windows ile başlatma
+
+SHORTCUT_NAME = "Hatırlatıcı Not Defteri.lnk"
+
+
+def startup_dir():
+    appdata = os.environ.get("APPDATA")
+    if not appdata:
+        return None
+    return os.path.join(appdata, "Microsoft", "Windows", "Start Menu", "Programs", "Startup")
+
+
+def startup_files():
+    """(yeni kısayol, eski .cmd) yolları"""
+    d = startup_dir()
+    if not d:
+        return None, None
+    return os.path.join(d, "HatirlaticiNotDefteri.lnk"), os.path.join(d, "HatirlaticiNotDefteri.cmd")
+
+
+def pythonw_path():
+    exe = sys.executable
+    d, name = os.path.split(exe)
+    if name.lower() == "python.exe" and os.path.exists(os.path.join(d, "pythonw.exe")):
+        return os.path.join(d, "pythonw.exe")
+    return exe
+
+
+def _ps(text):
+    return "'" + text.replace("'", "''") + "'"
+
+
+def desktop_dir():
+    """Kullanıcının masaüstü klasörü (OneDrive'a taşınmış olsa bile doğru yer)."""
+    if IS_WIN:
+        try:
+            import ctypes
+            buf = ctypes.create_unicode_buffer(260)
+            if ctypes.windll.shell32.SHGetFolderPathW(None, 0x10, None, 0, buf) == 0:  # CSIDL_DESKTOPDIRECTORY
+                return buf.value
+        except Exception:
+            pass
+    return os.path.join(os.path.expanduser("~"), "Desktop")
+
+
+def _shortcut_ps(folder, name, args="", portable=False):
+    """Bir .lnk kısayolu oluşturan PowerShell satırı.
+    portable=True: kısayol program klasöründe durur ve klasör taşınsa da çalışır
+    ('Başlangıç yeri' boş bırakılınca Windows kısayolun bulunduğu klasörü kullanır)."""
+    script = os.path.join(core.app_dir(), "NotDefteri.pyw")
+    icon = os.path.join(core.app_dir(), "assets", "icon.ico")
+    arguments = ('"NotDefteri.pyw" %s' % args) if portable else ('"%s" %s' % (script, args))
+    workdir = "" if portable else core.app_dir()
+    return ("$s = $sh.CreateShortcut((Join-Path %s %s)); $s.TargetPath = %s; $s.Arguments = %s; "
+            "$s.WorkingDirectory = %s; $s.IconLocation = %s; $s.Description = %s; $s.Save()") % (
+        _ps(folder), _ps(name), _ps(pythonw_path()), _ps(arguments.strip()), _ps(workdir),
+        _ps(icon + ",0"), _ps(APP_NAME))
+
+
+def run_powershell(lines):
+    if not IS_WIN or not lines:
+        return False
+    import base64
+    cmd = "$ErrorActionPreference = 'Stop'; $sh = New-Object -ComObject WScript.Shell; " + "; ".join(lines)
+    try:
+        r = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-EncodedCommand",
+                            base64.b64encode(cmd.encode("utf-16-le")).decode("ascii")],
+                           capture_output=True, timeout=30, creationflags=0x08000000)  # pencere açmadan
+        return r.returncode == 0
+    except (OSError, subprocess.SubprocessError):
+        return False
+
+
+def _make_lnk(folder, name, args="", portable=False):
+    """Kısayolu önce doğrudan Windows ile, olmazsa PowerShell ile oluşturur. Hata metni döner (yoksa None)."""
+    from .shortcut import create_lnk
+    script = os.path.join(core.app_dir(), "NotDefteri.pyw")
+    icon = os.path.join(core.app_dir(), "assets", "icon.ico")
+    arguments = ('"NotDefteri.pyw" %s' % args) if portable else ('"%s" %s' % (script, args))
+    try:
+        create_lnk(os.path.join(folder, name), pythonw_path(), arguments.strip(),
+                   "" if portable else core.app_dir(), icon, APP_NAME)
+        return None
+    except Exception as e:  # noqa: BLE001 - nedenini kayda yazacağız
+        first = "%s: %s" % (type(e).__name__, e)
+    if run_powershell([_shortcut_ps(folder, name, args, portable)]):
+        return None
+    return first + " (PowerShell ile de oluşturulamadı)"
+
+
+def refresh_shortcuts(desktop=True):
+    """Kısayolları programın şu anki yerine göre yeniden yazar (taşındıysa onarır, silindiyse geri getirir).
+    Hata listesini döner; boşsa her şey yolunda."""
+    jobs = [(core.app_dir(), SHORTCUT_NAME, "", True)]
+    if desktop:
+        jobs.append((desktop_dir(), SHORTCUT_NAME, "", False))
+    lnk, old_cmd = startup_files()
+    if lnk and autostart_enabled():
+        jobs.append((startup_dir(), os.path.basename(lnk), "--otomatik", False))
+    errors = []
+    for folder, name, args, portable in jobs:
+        err = _make_lnk(folder, name, args, portable)
+        if err:
+            errors.append("%s -> %s" % (os.path.join(folder, name), err))
+    if not errors and old_cmd and os.path.exists(old_cmd):
+        os.remove(old_cmd)  # eski .cmd yerine artık kısayol var
+    return errors
+
+
+def remove_desktop_shortcut():
+    p = os.path.join(desktop_dir(), SHORTCUT_NAME)
+    if os.path.exists(p):
+        os.remove(p)
+
+
+def set_autostart(enabled):
+    lnk, old_cmd = startup_files()
+    if not lnk:
+        raise OSError("Başlangıç klasörü bulunamadı (sadece Windows'ta çalışır).")
+    for p in (lnk, old_cmd):
+        if os.path.exists(p):
+            os.remove(p)
+    if not enabled:
+        return
+    if _make_lnk(startup_dir(), os.path.basename(lnk), "--otomatik") is None:
+        return
+    # PowerShell kullanılamıyorsa eski yöntem (.cmd dosyası)
+    script = os.path.join(core.app_dir(), "NotDefteri.pyw")
+    with open(old_cmd, "w", encoding="utf-8", newline="") as f:  # \r\n'ler olduğu gibi yazılsın
+        f.write('@echo off\r\nchcp 65001 >nul\r\nstart "" "%s" "%s" --otomatik\r\n' % (pythonw_path(), script))
+
+
+def autostart_enabled():
+    return any(p and os.path.exists(p) for p in startup_files())
+
+
+# ------------------------------------------------- tarih ve saat kutuları
+
+def date_entry(parent, var, **kw):
+    """Sadece rakam; ayraçlar sabit; tıklayınca Türkçe takvim açılır."""
+    from .datefield import MaskedField
+    return MaskedField(parent, var, "date", **kw)
+
+
+def time_entry(parent, var, **kw):
+    from .datefield import MaskedField
+    return MaskedField(parent, var, "time", **kw)
+
+
+# ------------------------------------------------------------------ yardımcı
+
+def section_label(parent, text):
+    return tk.Label(parent, text=text, bg=parent.cget("bg"), fg=MUTED, font=(FONT, 9, "bold"))
+
+
+def card(parent):
+    return tk.Frame(parent, bg=CARD, highlightthickness=1, highlightbackground=BORDER, highlightcolor=BORDER)
+
+
+# ------------------------------------------------------------------ pop-up
+
+class Popup(tk.Toplevel):
+    W = 420
+
+    def __init__(self, app, note):
+        super().__init__(app.root)
+        self.app = app
+        self.note_id = note["id"]
+        try:  # Windows ekran ölçeği (%125, %150...) için genişliği büyüt
+            self.W = int(Popup.W * max(1.0, self.winfo_fpixels("1i") / 96.0))
+        except tk.TclError:
+            pass
+        color = core.PRIORITY_COLOR.get(note.get("priority"), ACCENT)
+
+        self.title("Hatırlatma - " + (note.get("title") or "Not"))
+        self.configure(bg=BORDER)
+        self.resizable(False, False)
+        self.attributes("-topmost", True)
+        if IS_WIN:
+            self.attributes("-toolwindow", True)
+        self.protocol("WM_DELETE_WINDOW", lambda: self.snooze_minutes(15))
+
+        box = tk.Frame(self, bg=CARD)
+        box.pack(fill="both", expand=True, padx=1, pady=1)
+        tk.Frame(box, bg=color, height=5).pack(fill="x")
+        body = tk.Frame(box, bg=CARD)
+        body.pack(fill="both", expand=True, padx=20, pady=16)
+
+        h = tk.Frame(body, bg=CARD)
+        h.pack(fill="x")
+        tk.Label(h, text=core.PRIORITY_NAME.get(note.get("priority"), "Normal").upper(),
+                 bg=mix(color, CARD, 0.86), fg=color, font=(FONT, 8, "bold"), padx=8, pady=1).pack(side="left")
+        tk.Label(h, text=core.fmt_friendly(core.from_iso(note.get("next_at"))), bg=CARD, fg=MUTED,
+                 font=(FONT, 9)).pack(side="right")
+
+        tk.Label(body, text=note.get("title") or "(Başlıksız not)", bg=CARD, fg=TEXT, font=(FONT, 15, "bold"),
+                 wraplength=self.W - 44, justify="left", anchor="w").pack(fill="x", pady=(10, 2))
+        text = (note.get("body") or "").strip()
+        if len(text) > 400:
+            text = text[:400] + " ..."
+        if text:
+            tk.Label(body, text=text, bg=CARD, fg=MUTED, font=(FONT, 10), wraplength=self.W - 44,
+                     justify="left", anchor="w").pack(fill="x")
+        rep = core.describe_repeat(note.get("repeat"))
+        if rep:
+            nxt = core.first_occurrence(core.from_iso(note["remind_at"]), note["repeat"], datetime.now()) \
+                if note.get("remind_at") else None
+            if nxt:
+                rep += "  ·  sonraki: " + core.fmt_friendly(nxt)
+            tk.Label(body, text="↻ " + rep, bg=CARD, fg=SUBTLE, font=(FONT, 9), anchor="w").pack(fill="x", pady=(6, 0))
+
+        tk.Frame(body, bg="#eef0f2", height=1).pack(fill="x", pady=14)
+        section_label(body, "ERTELE").pack(anchor="w", pady=(0, 6))
+        s1 = tk.Frame(body, bg=CARD)
+        s1.pack(anchor="w")
+        for label, mins in (("15 dk", 15), ("1 saat", 60), ("4 saat", 240)):
+            RoundButton(s1, label, kind="secondary", pady=6, padx=12, minwidth=80,
+                        command=lambda m=mins: self.snooze_minutes(m)).pack(side="left", padx=(0, 8))
+
+        target = (datetime.now() + timedelta(hours=1)).replace(minute=0, second=0, microsecond=0)
+        self.date_var = tk.StringVar(value=target.strftime("%d.%m.%Y"))
+        self.time_var = tk.StringVar(value=target.strftime("%H:%M"))
+        s2 = tk.Frame(body, bg=CARD)
+        s2.pack(anchor="w", pady=(10, 0))
+        date_entry(s2, self.date_var).pack(side="left")
+        time_entry(s2, self.time_var).pack(side="left", padx=8)
+        RoundButton(s2, "Bu zamana ertele", kind="soft", pady=6, command=self.snooze_custom).pack(side="left")
+        s3 = tk.Frame(body, bg=CARD)
+        s3.pack(anchor="w", pady=(4, 0))
+        for label, days in (("Bugün", 0), ("Yarın", 1), ("Pazartesi", None)):
+            RoundButton(s3, label, kind="ghost", size=9, pady=2, padx=6,
+                        command=lambda d=days: self.set_day(d)).pack(side="left")
+
+        f = tk.Frame(body, bg=CARD)
+        f.pack(fill="x", pady=(16, 0))
+        RoundButton(f, "Notu aç", kind="ghost", pady=7, command=self.open_note).pack(side="left")
+        RoundButton(f, "Kapat", kind="primary", bold=True, pady=7, padx=20, command=self.dismiss).pack(side="right")
+        RoundButton(f, "Tekrarı bitir" if core.is_repeating(note) else "✓  Tamamlandı", kind="secondary", pady=7,
+                    command=self.complete).pack(side="right", padx=8)
+
+        self.centered = note.get("priority") == "kritik"
+        self.place_on_screen(app.popups.values())
+
+    def place_on_screen(self, others):
+        """Kritik olanlar ekranın ortasına, diğerleri sağ alttan yukarı doğru dizilir."""
+        self.update_idletasks()
+        w, h = max(self.W, self.winfo_reqwidth()), self.winfo_reqheight()
+        sw, sh = self.winfo_screenwidth(), self.winfo_screenheight()
+        if self.centered:
+            n = sum(1 for p in others if p.centered)
+            x = (sw - w) // 2 + n * 28
+            y = (sh - h) // 3 + n * 28
+        else:
+            x, y = sw - w - 16, sh - 70 - h
+            stacked = [p for p in others if not p.centered]
+            if stacked:
+                last = stacked[-1]
+                x, y = last.pos[0], last.pos[1] - h - 40
+                if y < 10:  # sütun doldu, sola yeni sütun
+                    x, y = last.pos[0] - w - 16, sh - 70 - h
+        self.pos = (x, y)
+        self.geometry("%dx%d+%d+%d" % (w, h, max(0, x), max(0, y)))
+        self.deiconify()
+        self.lift()
+
+    def set_day(self, days):
+        today = datetime.now()
+        if days is None:  # bir sonraki pazartesi
+            days = (7 - today.weekday()) % 7 or 7
+        self.date_var.set((today + timedelta(days=days)).strftime("%d.%m.%Y"))
+
+    def snooze_minutes(self, mins):
+        self.app.popup_action(self, "snooze", datetime.now().replace(second=0, microsecond=0) + timedelta(minutes=mins))
+
+    def snooze_custom(self):
+        dt = core.parse_dt(self.date_var.get(), self.time_var.get())
+        if dt is None:
+            messagebox.showerror("Hatalı tarih", "Gün ve saati rakamla yazın.\nÖrnek: 15112026  1430", parent=self)
+            return
+        if dt <= datetime.now():
+            messagebox.showerror("Geçmiş zaman", "Lütfen ileri bir gün ve saat seçin.", parent=self)
+            return
+        self.app.popup_action(self, "snooze", dt)
+
+    def dismiss(self):
+        self.app.popup_action(self, "dismiss")
+
+    def complete(self):
+        self.app.popup_action(self, "complete")
+
+    def open_note(self):
+        self.app.popup_action(self, "open")
+
+
+# ----------------------------------------------------------- ana pencere
+
+class App:
+    def __init__(self, root, store, start_hidden=False, use_tray=True, requests=None):
+        self.root = root
+        self.store = store
+        self.popups = {}
+        self.current_id = None
+        self.loaded_state = None
+        self.requests = requests or queue.Queue()   # simge ve ikinci açılıştan gelen istekler
+        self._flash_job = None
+
+        root.title(APP_NAME)
+        sw, sh = root.winfo_screenwidth(), root.winfo_screenheight()
+        try:  # Windows ekran ölçeği (%125, %150...) için pencereyi de büyüt
+            scale = max(1.0, root.winfo_fpixels("1i") / 96.0)
+        except tk.TclError:
+            scale = 1.0
+        w, h = min(int(1100 * scale), sw - 60), min(int(900 * scale), sh - 90)
+        root.geometry("%dx%d+%d+%d" % (w, h, (sw - w) // 2, max(0, (sh - h) // 2 - 20)))
+        root.minsize(min(int(900 * scale), sw - 60), min(int(640 * scale), sh - 90))
+        root.protocol("WM_DELETE_WINDOW", self.hide)
+        try:
+            self.icon = tk.PhotoImage(file=os.path.join(core.app_dir(), "assets", "icon.png"))
+            root.iconphoto(True, self.icon)
+        except tk.TclError:
+            pass
+        if IS_WIN:
+            try:
+                root.iconbitmap(default=os.path.join(core.app_dir(), "assets", "icon.ico"))
+            except tk.TclError:
+                pass
+
+        setup_style(root)
+        self.build_ui()
+        self.refresh_list()
+        self.reset_editor()  # not alanı başta kapalı; "+ Yeni not" ile açılır
+
+        self.sticky = None
+        self._last_minute = None
+        # "Açılışta yapışkan notu da aç" işaretliyse ya da en son açık bırakıldıysa
+        if self.store.settings.get("sticky_on_startup") or self.store.settings.get("sticky_enabled"):
+            self.set_sticky(True)
+
+        self.tray = None
+        if use_tray and TrayIcon.supported():
+            self.tray = TrayIcon(os.path.join(core.app_dir(), "assets", "icon.ico"), APP_NAME, self.requests.put)
+            if not self.tray.start():
+                self.tray = None
+        if start_hidden:
+            self.hide(quiet=True)
+            if self.tray:
+                self.tray.balloon("Hatırlatıcı başladı", "Arka planda çalışıyor. Açmak için saatin yanındaki "
+                                  "mavi not simgesine çift tıklayın.")
+        if IS_WIN:
+            threading.Thread(target=self._refresh_shortcuts, daemon=True).start()
+        root.after(1500, self.tick)
+        root.after(2500, self.maybe_show_summary)
+        root.after(4000, self.maybe_warn_holidays)
+        root.after(200, self.poll_requests)
+
+    # ---------------------------------------------------------- arayüz
+    def build_ui(self):
+        root = self.root
+        root.bind_all("<Control-n>", lambda e: self.open_new_note())
+        root.bind("<Escape>", lambda e: self.close_detail() if self.detail_shown else self.close_editor())
+        root.bind_all("<Control-s>", lambda e: self.save() if self.editor_shown else None)
+
+        # Üst başlık çubuğu
+        head = tk.Frame(root, bg=CARD)
+        head.pack(fill="x")
+        tk.Frame(root, bg=BORDER, height=1).pack(fill="x")
+        hl = tk.Frame(head, bg=CARD)
+        hl.pack(side="left", padx=20, pady=12)
+        logo = tk.Canvas(hl, width=34, height=34, bg=CARD, highlightthickness=0)
+        logo.pack(side="left", padx=(0, 10))
+        round_rect(logo, 1, 1, 33, 33, 9, fill=ACCENT, outline="")
+        for y in (11, 17, 23):
+            logo.create_line(10, y, 24 if y < 23 else 18, y, fill="white", width=2.5, capstyle="round")
+        tt = tk.Frame(hl, bg=CARD)
+        tt.pack(side="left")
+        tk.Label(tt, text="Notlarım", bg=CARD, fg=TEXT, font=(FONT, 15, "bold")).pack(anchor="w")
+        self.summary = tk.Label(tt, text="", bg=CARD, fg=MUTED, font=(FONT, 9))
+        self.summary.pack(anchor="w")
+
+        hr = tk.Frame(head, bg=CARD)
+        hr.pack(side="right", padx=20)
+        RoundButton(hr, "+  Yeni not", kind="primary", bold=True, padx=16, pady=8,
+                    command=self.open_new_note).pack(side="right")
+        self.settings_btn = RoundButton(hr, "Ayarlar", kind="ghost", pady=8, command=self.open_settings)
+        self.settings_btn.pack(side="right", padx=(8, 8))
+        RoundButton(hr, "⇩  Excel'e aktar", kind="ghost", pady=8, command=self.export_excel).pack(side="right")
+        RoundButton(hr, "⏻  Tamamen kapat", kind="danger", pady=8, command=self.quit).pack(side="right")
+
+        self.settings_menu = tk.Menu(root, tearoff=0)
+        self.autostart_var = tk.BooleanVar(value=autostart_enabled())
+        self.settings_menu.add_checkbutton(label="Windows açılınca otomatik başlat", variable=self.autostart_var,
+                                           command=self.toggle_autostart)
+        self.minimized_var = tk.BooleanVar(value=bool(self.store.settings.get("start_minimized", False)))
+        self.settings_menu.add_checkbutton(label="Açılışta sadece simge olarak başlasın (pencere açılmasın)",
+                                           variable=self.minimized_var, command=self.toggle_start_minimized)
+        self.sticky_var = tk.BooleanVar(value=bool(self.store.settings.get("sticky_enabled")))
+        self.settings_menu.add_checkbutton(label="Masaüstünde yapışkan not göster", variable=self.sticky_var,
+                                           command=lambda: self.set_sticky(self.sticky_var.get()))
+        self.sticky_startup_var = tk.BooleanVar(value=bool(self.store.settings.get("sticky_on_startup")))
+        self.settings_menu.add_checkbutton(label="Açılışta yapışkan notu da aç", variable=self.sticky_startup_var,
+                                           command=lambda: self.set_sticky_on_startup(self.sticky_startup_var.get()))
+        self.settings_menu.add_command(label="Yapışkan notu sıfırla ve ekrana getir", command=self.reset_sticky)
+        self.desktop_var = tk.BooleanVar(value=self.store.settings.get("desktop_shortcut", True))
+        self.settings_menu.add_checkbutton(label="Masaüstünde kısayol olsun", variable=self.desktop_var,
+                                           command=self.toggle_desktop_shortcut)
+        self.summary_var = tk.BooleanVar(value=self.store.settings.get("summary_daily", True))
+        self.settings_menu.add_checkbutton(label="Her gün günün özetini göster", variable=self.summary_var,
+                                           command=self.toggle_summary_daily)
+        self.settings_menu.add_command(label="Günün özetini şimdi göster", command=self.show_summary)
+        self.settings_menu.add_separator()
+        self.settings_menu.add_command(label="Mali takvim ve resmi tatiller…", command=self.open_mali)
+        self.mali_list_var = tk.BooleanVar(value=bool(self.store.settings.get("mali_in_list", False)))
+        self.settings_menu.add_checkbutton(label="Mali takvim notlarını listede göster", variable=self.mali_list_var,
+                                           command=lambda: self.set_mali_in_list(self.mali_list_var.get()))
+        self.holidays_var = tk.BooleanVar(value=bool(self.store.settings.get("show_holidays", True)))
+        self.settings_menu.add_checkbutton(label="Resmi tatilleri takvimde göster", variable=self.holidays_var,
+                                           command=lambda: self.set_show_holidays(self.holidays_var.get()))
+        self.settings_menu.add_separator()
+        self.settings_menu.add_command(label="Excel'e aktar…", command=self.export_excel)
+        self.settings_menu.add_command(label="Veri klasörünü aç", command=self.open_data_dir)
+        self.settings_menu.add_command(label="Hakkında", command=self.about)
+        self.settings_menu.add_separator()
+        self.settings_menu.add_command(label="Pencereyi gizle (arka planda çalışsın)", command=self.hide)
+        self.settings_menu.add_command(label="Tamamen kapat", command=self.quit)
+
+        body = tk.Frame(root, bg=BG)
+        body.pack(fill="both", expand=True, padx=20, pady=(14, 6))
+
+        # Arama ve filtreler
+        tb = tk.Frame(body, bg=BG)
+        tb.pack(fill="x", pady=(0, 12))
+        self.search_var = tk.StringVar()
+        self.search_var.trace_add("write", lambda *a: self.refresh_list())
+        se = ttk.Entry(tb, textvariable=self.search_var, width=34)
+        se.pack(side="left")
+        self._placeholder(se, self.search_var, "Notlarda ara...")
+        # Liste / Takvim görünümü
+        self.view = self.store.settings.get("view", "liste")
+        vw = tk.Frame(tb, bg=BG)
+        vw.pack(side="left", padx=(14, 0))
+        self.view_btns = {}
+        for key, label in (("liste", "☰  Liste"), ("takvim", "▦  Takvim")):
+            b = RoundButton(vw, label, kind="ghost", pady=6, padx=12, active_colors=(CARD, ACCENT, BORDER),
+                            command=lambda k=key: self.set_view(k))
+            b.pack(side="left", padx=2)
+            self.view_btns[key] = b
+        self.filter_var = tk.StringVar(value=FILTERS[0])
+        seg = tk.Frame(tb, bg=BG)
+        seg.pack(side="right")
+        self.filter_btns = {}
+        for f in FILTERS:
+            b = RoundButton(seg, f, kind="ghost", pady=6, padx=12, active_colors=(CARD, ACCENT, BORDER),
+                            command=lambda f=f: self.filter_var.set(f))
+            b.pack(side="left", padx=2)
+            self.filter_btns[f] = b
+        self.filter_var.trace_add("write", lambda *a: self._sync_filters())
+        self._sync_filters()
+
+        paned = ttk.PanedWindow(body, orient="vertical")
+        paned.pack(fill="both", expand=True)
+        self.paned = paned
+
+        # Liste kartı
+        lc = card(paned)
+        self.list = NoteList(lc, self.select_note, self.toggle_from_list, on_edit=self.edit_note,
+                             on_delete=self.delete_note_by_id, on_open=self.open_detail)
+        self.list.pack(fill="both", expand=True)
+        self.list_card = lc
+        cc = card(paned)
+        self.calendar = CalendarView(cc, on_edit=self.open_detail, on_new_at=self.new_note_at, on_move=self.move_note_to,
+                                     on_mali=self.open_mali)
+        self.calendar.show_holidays = bool(self.store.settings.get("show_holidays", True))
+        self.calendar.pack(fill="both", expand=True)
+        self.calendar_card = cc
+        top_card = cc if self.view == "takvim" else lc
+        paned.add(top_card, weight=1)
+        for k, b in self.view_btns.items():
+            b.set_active(k == self.view)
+
+        # Düzenleyici kartı
+        # Görüntüleme kartı: listede bir nota tıklayınca notun tamamı (salt okunur)
+        dc = card(paned)
+        self.detail = DetailView(dc, on_edit=self._edit_from_detail, on_done=self._done_from_detail,
+                                 on_skip=self._skip_from_detail, on_close=self.close_detail,
+                                 on_delete=self.delete_note_by_id)
+        self.detail.pack(fill="both", expand=True)
+        self.detail_card = dc
+        self.detail_shown = False
+
+        ec = card(paned)  # "+ Yeni not" / "Düzenle" ile açılır, kaydedince kapanır
+        self.editor_card = ec
+        self.editor_shown = False
+        inner = tk.Frame(ec, bg=CARD)
+        inner.pack(fill="both", expand=True, padx=20, pady=14)
+
+        tw = tk.Frame(inner, bg=CARD)
+        tw.pack(fill="x")
+        self.title_var = tk.StringVar()
+        self.title_entry = tk.Entry(tw, textvariable=self.title_var, bg=CARD, fg=TEXT, relief="flat",
+                                    font=(FONT, 15, "bold"), insertbackground=ACCENT, insertwidth=2,
+                                    highlightthickness=0)
+        self.edit_badge = tk.Label(tw, text="YENİ NOT   ✕", bg=ACCENT_SOFT, fg=ACCENT, font=(FONT, 8, "bold"),
+                                   padx=8, pady=2, cursor="hand2")
+        self.edit_badge.bind("<Button-1>", lambda e: self.close_editor())  # not alanını kapat
+        self.edit_badge.pack(side="right", padx=(8, 0))
+        self.title_entry.pack(side="left", fill="x", expand=True)
+        # Soluk "Başlık yazın..." yazısı imlecin sağında durur; imleç her zaman görünür.
+        hint = tk.Label(tw, text="Başlık yazın...", bg=CARD, fg=SUBTLE, font=(FONT, 15, "bold"),
+                        cursor="xterm", padx=0, bd=0)
+        hint.bind("<Button-1>", lambda e: self.title_entry.focus_set())
+
+        def sync_hint(*_):
+            if self.title_var.get():
+                hint.place_forget()
+            else:
+                hint.place(x=6, rely=0.5, anchor="w")
+        self.title_var.trace_add("write", sync_hint)
+        sync_hint()
+        title_line = tk.Frame(inner, bg=BORDER, height=1)
+        title_line.pack(fill="x", pady=(6, 12))
+        self.title_entry.bind("<FocusIn>", lambda e: title_line.configure(bg=ACCENT, height=2), add="+")
+        self.title_entry.bind("<FocusOut>", lambda e: title_line.configure(bg=BORDER, height=1), add="+")
+
+        ft = tk.Frame(inner, bg=CARD)  # düğmeler: yer daralırsa önce not alanı küçülsün
+        ft.pack(side="bottom", fill="x", pady=(14, 0))
+        work = tk.Frame(inner, bg=CARD)
+        work.pack(fill="both", expand=True)
+        side = tk.Frame(work, bg=CARD)
+        side.pack(side="right", fill="y", padx=(20, 0))
+        tf = tk.Frame(work, bg=CARD)
+        tf.pack(side="left", fill="both", expand=True)
+        section_label(tf, "NOT").pack(anchor="w", pady=(0, 4))
+        self.body_text = tk.Text(tf, height=6, width=30, wrap="word", relief="flat", bg="#fafbfc", fg=TEXT,
+                                 font=(FONT, 10), undo=True, highlightthickness=1, highlightbackground=BORDER,
+                                 highlightcolor=ACCENT, padx=10, pady=8, insertbackground=TEXT)
+        self.body_text.pack(fill="both", expand=True)
+
+        section_label(side, "ÖNEM DERECESİ").pack(anchor="w", pady=(0, 4))
+        pr = tk.Frame(side, bg=CARD)
+        pr.pack(anchor="w")
+        self.priority_var = tk.StringVar(value="normal")
+        self.priority_btns = {}
+        for k, name, color in core.PRIORITIES:
+            b = RoundButton(pr, name, kind="secondary", pady=5, padx=12, minwidth=76,
+                            active_colors=(color, "#ffffff", color), command=lambda k=k: self.priority_var.set(k))
+            b.pack(side="left", padx=(0, 6))
+            self.priority_btns[k] = b
+        self.priority_var.trace_add("write", lambda *a: [b.set_active(k == self.priority_var.get())
+                                                          for k, b in self.priority_btns.items()])
+
+        rh = tk.Frame(side, bg=CARD)
+        rh.pack(fill="x", pady=(14, 6))
+        section_label(rh, "HATIRLATICI").pack(side="left")
+        self.remind_var = tk.BooleanVar()
+        Switch(rh, self.remind_var).pack(side="right")
+        r1 = tk.Frame(side, bg=CARD)
+        r1.pack(anchor="w")
+        tk.Label(r1, text="Gün", bg=CARD, fg=MUTED).pack(side="left")
+        self.date_var = tk.StringVar()
+        self.time_var = tk.StringVar()
+        self.date_entry = date_entry(r1, self.date_var, on_complete=lambda: self.time_entry.focus_set())
+        self.date_entry.pack(side="left", padx=(6, 14))
+        tk.Label(r1, text="Saat", bg=CARD, fg=MUTED).pack(side="left")
+        self.time_entry = time_entry(r1, self.time_var)
+        self.time_entry.pack(side="left", padx=6)
+        self._loading = False
+
+        def auto_remind(*_):
+            """Gün veya saat yazılınca 'Hatırlat' anahtarı kendiliğinden açılır."""
+            if not self._loading and (self.date_var.get().strip() or self.time_var.get().strip()):
+                if not self.remind_var.get():
+                    self.remind_var.set(True)
+        self.date_var.trace_add("write", auto_remind)
+        self.time_var.trace_add("write", auto_remind)
+        self.dt_hint = tk.Label(side, text="", bg=CARD, fg=SUBTLE, font=(FONT, 8), anchor="w", justify="left")
+        self.dt_hint.pack(anchor="w", fill="x", pady=(3, 6))
+
+        def show_dt_problem():
+            """Gün/saat hatalıysa nedenini kırmızı yazar, değilse kısa ipucu gösterir."""
+            msg = None
+            for f in (self.date_entry, self.time_entry):
+                if f.is_complete() and f.problem():
+                    msg = f.problem()
+            if msg:
+                self.dt_hint.configure(text="⚠ " + msg, fg=DANGER)
+            else:
+                self.dt_hint.configure(text="Sadece rakam yazın, noktalar kendiliğinden gelir (ör. 15112026  1430)",
+                                       fg=SUBTLE)
+        self.date_entry.on_change.append(show_dt_problem)
+        self.time_entry.on_change.append(show_dt_problem)
+        show_dt_problem()
+        q = tk.Frame(side, bg=CARD)
+        q.pack(anchor="w")
+        for label, fn in (("+15 dk", lambda: self.quick(15)), ("+1 saat", lambda: self.quick(60)),
+                          ("+4 saat", lambda: self.quick(240)), ("Yarın 09:00", self.quick_tomorrow)):
+            RoundButton(q, label, kind="soft", size=9, pady=4, padx=10, radius=12, command=fn).pack(side="left", padx=(0, 6))
+
+        section_label(side, "TEKRAR").pack(anchor="w", pady=(14, 4))
+        self.repeat_var = tk.StringVar(value=core.REPEAT_NAME["none"])
+        rc = ttk.Combobox(side, textvariable=self.repeat_var, state="readonly", width=26,
+                          values=[n for _, n in core.REPEAT_TYPES])
+        rc.pack(anchor="w")
+        rc.bind("<<ComboboxSelected>>", lambda e: self.update_repeat_ui())
+        self.repeat_holder = tk.Frame(side, bg=CARD)
+        self.repeat_holder.pack(anchor="w", fill="x")
+
+        self.days_frame = tk.Frame(self.repeat_holder, bg=CARD)
+        self.day_vars = []
+        for i, d in enumerate(core.DAY_SHORT):
+            v = tk.BooleanVar()
+            b = RoundButton(self.days_frame, d, kind="secondary", size=9, pady=4, padx=8, radius=12, minwidth=44,
+                            active_colors=(ACCENT, "#ffffff", ACCENT), command=lambda v=v: v.set(not v.get()))
+            b.pack(side="left", padx=(0, 4))
+            v.trace_add("write", lambda *a, v=v, b=b: b.set_active(v.get()))
+            self.day_vars.append(v)
+
+        self.interval_frame = tk.Frame(self.repeat_holder, bg=CARD)
+        tk.Label(self.interval_frame, text="Her", bg=CARD, fg=MUTED).pack(side="left")
+        self.every_var = tk.StringVar(value="1")
+        ttk.Spinbox(self.interval_frame, from_=1, to=999, textvariable=self.every_var, width=5).pack(side="left", padx=6)
+        self.unit_var = tk.StringVar(value=core.UNIT_NAME["hour"])
+        ttk.Combobox(self.interval_frame, textvariable=self.unit_var, state="readonly", width=8,
+                     values=[n for _, n in core.UNITS]).pack(side="left")
+        tk.Label(self.interval_frame, text="de bir", bg=CARD, fg=MUTED).pack(side="left", padx=6)
+
+
+        RoundButton(ft, "Kaydet", kind="primary", bold=True, padx=22, pady=7, command=self.save).pack(side="left")
+        self.clear_btn = RoundButton(ft, "Vazgeç", kind="ghost", pady=7, command=self.close_editor)
+        self.clear_btn.pack(side="left", padx=(6, 0))
+        self.skip_btn = RoundButton(ft, "✓  Bu seferki yapıldı", kind="secondary", pady=7, command=self.skip_current)
+        self.done_btn = RoundButton(ft, "✓  Tamamlandı", kind="secondary", pady=7, command=self.toggle_done)
+        self.done_btn.pack(side="left", padx=8)
+        self.delete_btn = RoundButton(ft, "Sil", kind="danger", pady=7, command=self.delete)
+        self.delete_btn.pack(side="right")
+        self.next_label = tk.Label(ft, text="", bg=CARD, fg=ACCENT, font=(FONT, 9, "bold"))
+        self.next_label.pack(side="right", padx=12)
+
+        sb = tk.Frame(root, bg=BG)
+        sb.pack(side="bottom", fill="x", padx=22, pady=(0, 6), before=body)  # pencere küçülse de hep görünsün
+        # Cümle soluk, geliştirici adı bir tık vurgulu (kalın ve koyu)
+        before, after = CREDIT.split(DEVELOPER)
+        credit = tk.Frame(sb, bg=BG, cursor="hand2")
+        credit.pack(side="right")
+        for text, color, weight in ((before, SUBTLE, "normal"), (DEVELOPER, MUTED, "bold"),
+                                    (after + "  ·  Sürüm " + APP_VERSION, SUBTLE, "normal")):
+            part = tk.Label(credit, text=text, bg=BG, fg=color, font=(FONT, 8, weight), padx=0, bd=0,
+                            cursor="hand2")
+            part.pack(side="left")
+            part.bind("<Button-1>", lambda e: self.about())
+        self.status = tk.Label(sb, text="", bg=BG, fg=SUBTLE, font=(FONT, 8), anchor="w")
+        self.status.pack(side="left", fill="x", expand=True)
+
+        root.after(80, self._place_sash)
+
+    def _place_sash(self):
+        if not self.editor_shown:
+            return
+        # En kalabalık durum (haftanın günleri açık) için yer ayır; hiçbir satır kesilmesin.
+        shown = bool(self.days_frame.winfo_manager())
+        if not shown:
+            self.days_frame.pack(anchor="w", pady=(8, 0))
+        self.root.update_idletasks()
+        need = self.editor_card.winfo_reqheight()
+        if not shown:
+            self.days_frame.pack_forget()
+        total = self.paned.winfo_height()
+        if total > 1:
+            self.paned.sashpos(0, max(140, total - need - 14))  # 10 px bölme çizgisinin kendisi
+
+    def _sync_filters(self):
+        for f, b in self.filter_btns.items():
+            b.set_active(f == self.filter_var.get())
+        self.refresh_list()
+
+    def _placeholder(self, entry, var, text):
+        def on_focus_in(_):
+            if getattr(entry, "_ph", False):
+                entry._ph = False
+                var.set("")
+                entry.configure(foreground=TEXT)
+
+        def on_focus_out(_):
+            if not var.get():
+                entry._ph = True
+                var.set(text)
+                entry.configure(foreground=SUBTLE)
+
+        entry.bind("<FocusIn>", on_focus_in)
+        entry.bind("<FocusOut>", on_focus_out)
+        on_focus_out(None)
+        self._search_entry = entry
+
+    def search_text(self):
+        if getattr(self._search_entry, "_ph", False):
+            return ""
+        return core.fold(self.search_var.get().strip())
+
+    def open_settings(self):
+        b = self.settings_btn
+        self.autostart_var.set(autostart_enabled())
+        self.settings_menu.tk_popup(b.winfo_rootx(), b.winfo_rooty() + b.winfo_height() + 4)
+
+    # -------------------------------------------------------- liste
+    def refresh_list(self):
+        if not hasattr(self, "list"):
+            return
+        f = self.filter_var.get()
+        q = self.search_text()
+        now = datetime.now()
+        items = []
+        shown = []  # filtre ve aramaya uyan notlar (takvim de bunları gösterir)
+        for n in core.sort_notes(self.store.notes):
+            if f == "Aktif" and n.get("done"):
+                continue
+            if f == "Hatırlatmalı" and not n.get("next_at"):
+                continue
+            if f == "Tamamlanan" and not n.get("done"):
+                continue
+            if q and q not in core.fold(n.get("title", "") + " " + n.get("body", "")):
+                continue
+            shown.append(n)
+            if core.hidden_in_list(n, self.store.settings):
+                continue  # takvimde görünür, listede değil
+            parts, sub_color = [], None
+            nxt = core.from_iso(n.get("next_at"))
+            if n.get("done"):
+                parts.append("Tamamlandı")
+            elif nxt:
+                parts.append(core.fmt_friendly(nxt, now))
+            else:
+                parts.append("Hatırlatıldı" if n.get("remind") else "Hatırlatma yok")
+            rep = core.describe_repeat(n.get("repeat"))
+            if rep and not n.get("done"):
+                parts.append("↻ " + rep)
+            body = " · ".join(line.strip() for line in (n.get("body") or "").splitlines() if line.strip())
+            if len(body) > 140:
+                body = body[:140].rstrip() + "…"
+            items.append(dict(id=n["id"], title=n.get("title") or "(Başlıksız)", subtitle="  ·  ".join(parts),
+                              preview=body, due=nxt if not n.get("done") else None,
+                              subtitle_color=sub_color, color=core.PRIORITY_COLOR.get(n.get("priority"), ACCENT),
+                              pill=core.PRIORITY_NAME.get(n.get("priority"), "Normal"), done=bool(n.get("done"))))
+        empty = "Aramaya uyan not yok" if q else ("Henüz not yok. Sağ üstteki “+ Yeni not” ile başlayın." if not self.store.notes
+                                                 else "Bu filtrede not yok")
+        self.list.selected = self.detail.note_id if self.detail_shown else self.current_id
+        self.list.set_items(items, empty)
+        self._refresh_detail()
+        if self.view == "takvim":
+            self.calendar.set_notes(shown)
+        self._shown_notes = shown
+        self.update_summary()
+        if getattr(self, "sticky", None):
+            self.sticky.refresh()
+
+    def update_summary(self):
+        now = datetime.now()
+        visible = [n for n in self.store.notes if not core.hidden_in_list(n, self.store.settings)]
+        pending = [n for n in visible if n.get("next_at") and not n.get("done")]
+        late = sum(1 for n in pending if core.from_iso(n["next_at"]) <= now)
+        text = "%d not  ·  %d bekleyen hatırlatma" % (len(visible), len(pending))
+        hidden_mali = sum(1 for n in self.store.notes if n.get("mali") and n["mali"] != "tatil"
+                          and core.hidden_in_list(n, self.store.settings))
+        if hidden_mali:  # listede gizli ama takvimde ve hatırlatmalarda var
+            text += "  ·  %d mali takvim (takvimde)" % hidden_mali
+        if late:
+            text += "  ·  %d gecikmiş" % late
+        self.summary.configure(text=text)
+        parts = os.path.normpath(self.store.path).split(os.sep)
+        short = os.sep.join(parts[-3:]) if len(parts) > 3 else self.store.path
+        if not self._flash_job:  # bildirim gösterilirken üzerine yazma
+            self.status.configure(text="Veriler: …" + os.sep + short if len(parts) > 3 else "Veriler: " + short)
+        if getattr(self, "tray", None):
+            self.tray.set_tooltip("%s\n%d bekleyen hatırlatma" % (APP_NAME, len(pending)))
+
+    def edit_note(self, note_id):
+        """Listedeki ✎ Düzenle: notu alttaki alana getirip başlığa odaklanır."""
+        if note_id == self.current_id:  # "Düzenleniyor"a tekrar basınca not alanını kapat
+            self.close_editor()
+            return
+        self.select_note(note_id)
+        if self.current_id == note_id:
+            self.show_editor()
+            self.title_entry.focus_set()
+            self.title_entry.icursor("end")
+
+    def select_note(self, note_id):
+        if note_id == self.current_id:
+            return
+        if not self.confirm_discard():
+            return
+        note = self.store.get(note_id)
+        if note:
+            self.load_note(note)
+
+    # ---------------------------------------------------- düzenleyici
+    def editor_state(self):
+        return (self.title_var.get(), self.body_text.get("1.0", "end-1c"), self.priority_var.get(),
+                self.remind_var.get(), self.date_var.get(), self.time_var.get(), self.repeat_var.get(),
+                tuple(v.get() for v in self.day_vars), self.every_var.get(), self.unit_var.get())
+
+    def confirm_discard(self):
+        if self.loaded_state is None or self.editor_state() == self.loaded_state:
+            return True
+        # Yeni notta başlık da not da boşsa kaydedilecek bir şey yok; sormadan kapat
+        if self.current_id is None and not self.title_var.get().strip() \
+                and not self.body_text.get("1.0", "end-1c").strip():
+            return True
+        ans = ask(self.root, APP_NAME, "Bu notta kaydedilmemiş değişiklikler var.\nKaydedilsin mi?",
+                  [("save", "Kaydet"), ("discard", "Kaydetme"), (None, "İptal")], default="save")
+        if ans is None:
+            return False
+        if ans == "save":
+            return self.save()
+        return True
+
+    def load_note(self, note):
+        self._loading = True  # notu doldururken 'Hatırlat' kendiliğinden açılmasın
+        try:
+            self._load_note(note)
+        finally:
+            self._loading = False
+
+    def _load_note(self, note):
+        self.current_id = note["id"]
+        self.title_var.set(note.get("title", ""))
+        self.body_text.delete("1.0", "end")
+        self.body_text.insert("1.0", note.get("body", ""))
+        self.body_text.edit_reset()
+        self.priority_var.set(note.get("priority", "normal"))
+        self.remind_var.set(bool(note.get("remind")))
+        base = core.from_iso(note.get("remind_at"))
+        self.date_var.set(base.strftime("%d.%m.%Y") if base else "")
+        self.time_var.set(base.strftime("%H:%M") if base else "")
+        rep = note.get("repeat") or core.default_repeat()
+        self.repeat_var.set(core.REPEAT_NAME.get(rep.get("type", "none")))
+        for i, v in enumerate(self.day_vars):
+            v.set(i in (rep.get("days") or []))
+        self.every_var.set(str(rep.get("every") or 1))
+        self.unit_var.set(core.UNIT_NAME.get(rep.get("unit") or "hour"))
+        repeating = core.is_repeating(note) and note.get("next_at") and not note.get("done")
+        self.done_btn.set_text("Geri al (aktif yap)" if note.get("done") else
+                               ("Tekrarı bitir" if repeating else "✓  Tamamlandı"))
+        # Sil ve Tamamlandı sadece kayıtlı bir not düzenlenirken anlamlı
+        if self.store.get(note["id"]):
+            if not self.done_btn.winfo_manager():
+                self.done_btn.pack(side="left", padx=8, after=self.clear_btn)
+                self.delete_btn.pack(side="right", before=self.next_label)
+        else:
+            self.done_btn.pack_forget()
+            self.delete_btn.pack_forget()
+        if repeating:
+            self.skip_btn.pack(side="left", before=self.done_btn, padx=(8, 0))
+        else:
+            self.skip_btn.pack_forget()
+        self.update_repeat_ui()
+        self.loaded_state = self.editor_state()
+        self.edit_badge.configure(text="DÜZENLENİYOR   ✕" if self.store.get(note["id"]) else "YENİ NOT   ✕")
+        self.list.highlight(note["id"] if self.store.get(note["id"]) else None)
+        self.list.see(note["id"])
+
+    def maybe_warn_holidays(self):
+        """Diyanet listesi bitmeye yaklaşınca yılda bir kez haber verir."""
+        from . import mali
+        st = self.store.settings
+        year = datetime.now().year
+        uses = st.get("show_holidays", True) or any(n.get("mali") for n in self.store.notes)
+        if not uses or year < mali.LAST_OFFICIAL_YEAR - 1 or st.get("holiday_warned") == year:
+            return
+        st["holiday_warned"] = year
+        self.store.save()
+        messagebox.showinfo(APP_NAME, "Programda Diyanet'in dini bayram listesi %d yılına kadar kayıtlı.\n"
+                            "Sonraki yılların bayram tarihleri hesaplanıyor ve takvimde “tahmini” yazıyor "
+                            "(1 gün sapabilir).\n\nKesin tarihler için programın yeni sürümünü kurun ya da "
+                            "Diyanet'in Dini Günler listesine bakın." % mali.LAST_OFFICIAL_YEAR, parent=self.root)
+
+    # ------------------------------------------------ günün özeti
+    def maybe_show_summary(self):
+        """Her gün bir kez (07:00'den sonra) günün özetini gösterir."""
+        settings = self.store.settings
+        now = datetime.now()
+        today = now.strftime("%Y-%m-%d")
+        if not settings.get("summary_daily", True) or settings.get("summary_last") == today or now.hour < 7:
+            return
+        settings["summary_last"] = today
+        self.store.save()
+        self.show_summary()
+
+    def show_summary(self):
+        w = getattr(self, "_summary_win", None)
+        if w is not None and w.winfo_exists():
+            w.destroy()
+        self._summary_win = SummaryWindow(self)
+
+    # ------------------------------------------------- mali takvim
+    def open_mali(self):
+        from .mali_window import MaliTakvimWindow
+        w = getattr(self, "_mali_win", None)
+        if w is not None and w.winfo_exists():
+            w.lift()
+            return
+        self._mali_win = MaliTakvimWindow(self, on_add=self.apply_mali)
+
+    def set_mali_in_list(self, on):
+        self.store.settings["mali_in_list"] = bool(on)
+        self.mali_list_var.set(bool(on))
+        self.store.save()
+        self.refresh_list()
+
+    def set_show_holidays(self, on):
+        self.store.settings["show_holidays"] = bool(on)
+        self.holidays_var.set(bool(on))
+        self.calendar.show_holidays = bool(on)
+        self.store.save()
+        if self.view == "takvim":
+            self.calendar.render()
+
+    def apply_mali(self, opt):
+        """Mali takvim penceresindeki seçimleri notlara uygular: eklenir, güncellenir ya da kaldırılır."""
+        from . import mali
+        now = core.to_iso(datetime.now().replace(second=0, microsecond=0))
+        keys = [k for k in opt["keys"] if k in mali.ITEM]
+        existing = {n["mali"]: n for n in self.store.notes if n.get("mali")}
+        for key, n in existing.items():
+            if key != "tatil" and key not in keys:
+                self.store.delete(n["id"])
+                if self.current_id == n["id"]:
+                    self.current_id = None
+        for key in keys:
+            n = dict(existing[key]) if key in existing else core.new_note()
+            n.update(title=n.get("title") or mali.ITEM[key][1], mali=key, priority=opt["priority"], remind=True,
+                     remind_at=n.get("remind_at") or now)
+            n["repeat"] = {"type": "mali", "rule": key, "lead": int(opt["lead"]), "sameday": bool(opt["sameday"]),
+                           "time": opt["time"]}
+            core.schedule_on_save(n)
+            self.store.upsert(n)
+        tnote = existing.get("tatil")
+        if opt["holiday_remind"]:
+            n = dict(tnote) if tnote else core.new_note()
+            n.update(title="Yaklaşan resmi tatil", mali="tatil", priority="normal", remind=True,
+                     remind_at=n.get("remind_at") or now)
+            n["repeat"] = {"type": "tatil", "time": opt["holiday_time"].strip() or "16:00"}
+            core.schedule_on_save(n)
+            self.store.upsert(n)
+        elif tnote:
+            self.store.delete(tnote["id"])
+        st = self.store.settings
+        st["holiday_remind"] = bool(opt["holiday_remind"])
+        st["holiday_time"] = opt["holiday_time"].strip() or "16:00"
+        st["mali_in_list"] = bool(opt["in_list"])
+        self.mali_list_var.set(st["mali_in_list"])
+        self.set_show_holidays(opt["show_holidays"])  # kaydeder
+        self.refresh_list()
+
+    def toggle_summary_daily(self):
+        self.store.settings["summary_daily"] = bool(self.summary_var.get())
+        self.store.save()
+
+    # ------------------------------------------------ Excel'e aktarma
+    def export_excel(self):
+        from tkinter import filedialog
+        from . import export
+        if not self.store.notes:
+            messagebox.showinfo(APP_NAME, "Aktarılacak not yok.", parent=self.root)
+            return
+        which = "all"
+        shown = getattr(self, "_shown_notes", None)
+        if shown is not None and len(shown) != len(self.store.notes):
+            which = ask(self.root, APP_NAME, "Hangi notlar Excel'e aktarılsın?",
+                        [("all", "Tüm notlar (%d)" % len(self.store.notes)),
+                         ("shown", "Listede görünenler (%d)" % len(shown)), (None, "Vazgeç")], default="all")
+            if which is None:
+                return
+        notes = self.store.notes if which == "all" else shown
+        start_dir = os.path.join(os.path.expanduser("~"), "Documents")
+        if not os.path.isdir(start_dir):
+            start_dir = os.path.expanduser("~")
+        path = filedialog.asksaveasfilename(
+            parent=self.root, title="Excel'e aktar", defaultextension=".xlsx", initialdir=start_dir,
+            initialfile="Notlarim_%s.xlsx" % datetime.now().strftime("%Y-%m-%d"),
+            filetypes=[("Excel dosyası", "*.xlsx")])
+        if not path:
+            return
+        try:
+            count = export.write_xlsx(path, notes)
+        except OSError as e:
+            messagebox.showerror(APP_NAME, "Dosya kaydedilemedi. Dosya Excel'de açık olabilir; kapatıp tekrar "
+                                 "deneyin.\n\n%s" % e, parent=self.root)
+            return
+        self.flash_status("%d not Excel'e aktarıldı: %s" % (count, os.path.basename(path)))
+        if IS_WIN and ask(self.root, APP_NAME, "%d not Excel dosyasına aktarıldı.\nDosya açılsın mı?" % count,
+                          [("open", "Aç"), (None, "Kapat")], default="open") == "open":
+            try:
+                os.startfile(path)
+            except OSError:
+                pass
+
+    # ------------------------------------------- takvimde sürükle-bırak
+    def move_note_to(self, note_id, old_dt, new_day):
+        note = self.store.get(note_id)
+        if not note:
+            return
+        if core.is_repeating(note):
+            messagebox.showinfo(APP_NAME, "Tekrarlanan notlar takvimde sürüklenerek taşınamaz.\n"
+                                "Değiştirmek için notu açıp günü ve tekrarı düzenleyin.", parent=self.root)
+            return
+        if note_id == self.current_id and self.loaded_state is not None and self.editor_state() != self.loaded_state:
+            messagebox.showinfo(APP_NAME, "Bu not şu an düzenleniyor. Önce kaydedin ya da vazgeçin.", parent=self.root)
+            return
+        new_dt = datetime.combine(new_day, old_dt.time())
+        if new_dt < datetime.now() - timedelta(minutes=1) and not note.get("done"):
+            if ask(self.root, APP_NAME, "“%s” geçmiş bir güne taşınıyor; hemen hatırlatılır.\nTaşınsın mı?"
+                   % note.get("title"), [("yes", "Taşı"), (None, "Vazgeç")], default="yes") != "yes":
+                return
+        note["remind"] = True
+        note["remind_at"] = core.to_iso(new_dt)
+        if not note.get("done"):
+            core.schedule_on_save(note)
+        self.store.save()
+        self.close_popup(note_id)
+        self.refresh_list()
+        if note_id == self.current_id:
+            self.load_note(note)
+        self.flash_status("“%s” taşındı: %d %s %s" % (note.get("title"), new_day.day,
+                                                    core.MONTHS[new_day.month - 1], new_dt.strftime("%H:%M")))
+
+    def set_view(self, view):
+        """Üstteki ☰ Liste / ▦ Takvim seçimi."""
+        if view == self.view:
+            return
+        old, new = (self.list_card, self.calendar_card) if view == "takvim" else (self.calendar_card, self.list_card)
+        self.paned.forget(old)
+        if self.paned.panes():  # not alanı açıksa onun üstüne
+            self.paned.insert(0, new, weight=1)
+        else:
+            self.paned.add(new, weight=1)
+        self.view = view
+        for k, b in self.view_btns.items():
+            b.set_active(k == view)
+        self.store.settings["view"] = view
+        self.store.save()
+        self.refresh_list()
+        self.root.after_idle(self._place_sash)
+
+    def new_note_at(self, day):
+        """Takvimde bir günün ⊕ işareti: o güne yeni not."""
+        if not self.reset_editor():
+            return
+        self.show_editor()
+        self.date_var.set(day.strftime("%d.%m.%Y"))  # 'Hatırlat' kendiliğinden açılır
+        self.title_entry.focus_set()
+
+    def reset_editor(self):
+        """Not alanını boşaltır (kaydedilmemiş değişiklik varsa sorar). Başarılıysa True."""
+        if not self.confirm_discard():
+            return False
+        self.load_note(core.new_note())
+        self.current_id = None
+        self.list.highlight(None)
+        self.loaded_state = self.editor_state()
+        return True
+
+    # ---------------------------------------------- notu görüntüleme
+    def open_detail(self, note_id):
+        """Listede bir nota tıklama: notun tamamı altta (salt okunur) gösterilir.
+        Gösterilen nota tekrar tıklanırsa alan kapanır."""
+        note = self.store.get(note_id)
+        if not note:
+            return
+        if self.detail_shown and self.detail.note_id == note_id:
+            self.close_detail()
+            return
+        if self.editor_shown:
+            if not self.reset_editor():
+                return  # kaydedilmemiş değişiklikte 'İptal' dendi
+            self.hide_editor()
+        self.detail.show(note)
+        if not self.detail_shown:
+            self.paned.add(self.detail_card, weight=0)
+            self.detail_shown = True
+        self.list.sel_mode = "view"
+        self.list.highlight(note_id)
+        self.list.see(note_id)
+        self.root.after_idle(self._place_detail_sash)
+
+    def _place_detail_sash(self):
+        if not self.detail_shown:
+            return
+        self.root.update_idletasks()
+        total = self.paned.winfo_height()
+        need = self.detail_card.winfo_reqheight()
+        if total > 1:
+            self.paned.sashpos(0, max(140, total - min(need, int(total * 0.7)) - 14))
+
+    def close_detail(self):
+        if self.detail_shown:
+            self.paned.forget(self.detail_card)
+            self.detail_shown = False
+            self.detail.note_id = None
+            self.list.sel_mode = "edit"
+            self.list.highlight(self.current_id if self.editor_shown else None)
+
+    def _refresh_detail(self):
+        if self.detail_shown:
+            note = self.store.get(self.detail.note_id)
+            if note:
+                self.detail.show(note)
+                self.list.highlight(note["id"])
+            else:
+                self.close_detail()
+
+    def _edit_from_detail(self, note_id):
+        self.close_detail()
+        self.edit_note(note_id)
+
+    def _done_from_detail(self, note_id):
+        note = self.store.get(note_id)
+        if not note:
+            return
+        if note.get("done"):
+            note["done"] = False
+            core.schedule_on_save(note)
+        else:
+            core.complete(note)
+        self.store.save()
+        self.close_popup(note_id)
+        self.refresh_list()
+        self.flash_status("“%s” %s." % (note["title"], "tamamlandı" if note.get("done") else "tekrar aktif"))
+
+    def _skip_from_detail(self, note_id):
+        note = self.store.get(note_id)
+        if not note:
+            return
+        nxt = core.skip_occurrence(note)
+        self.store.save()
+        self.close_popup(note_id)
+        self.refresh_list()
+        self.flash_status("Bu seferki tamamlandı. Sonraki hatırlatma: %s" % core.fmt_friendly(nxt))
+
+    def show_editor(self):
+        self.close_detail()  # aynı anda tek alan: görüntüleme ya da düzenleme
+        self.list.sel_mode = "edit"
+        if not self.editor_shown:
+            self.paned.add(self.editor_card, weight=0)
+            self.editor_shown = True
+            self.root.after_idle(self._place_sash)
+        self.list.highlight(self.current_id)  # düzenlenen not listede seçili kalsın
+
+    def hide_editor(self):
+        if self.editor_shown:
+            self.paned.forget(self.editor_card)
+            self.editor_shown = False
+            self.root.focus_set()
+
+    def open_new_note(self):
+        """Üstteki "+ Yeni not": boş not alanını altta açar."""
+        if not self.reset_editor():
+            return
+        self.show_editor()
+        self.title_entry.focus_set()
+
+    def close_editor(self):
+        """Vazgeç / ✕ / Esc: not alanını kapatır, yine sadece liste görünür."""
+        if self.editor_shown and self.reset_editor():
+            self.hide_editor()
+
+    def new_note(self):  # eski ad (geriye uyumluluk)
+        self.open_new_note()
+
+    def update_repeat_ui(self):
+        typ = self.repeat_type()
+        self.days_frame.pack_forget()
+        self.interval_frame.pack_forget()
+        if typ == "weekly":
+            self.days_frame.pack(anchor="w", pady=(8, 0))
+        elif typ == "interval":
+            self.interval_frame.pack(anchor="w", pady=(8, 0))
+        note = self.store.get(self.current_id) if self.current_id else None
+        if note and note.get("next_at") and not note.get("done"):
+            self.next_label.configure(text="Sonraki hatırlatma: " + core.fmt_dt(core.from_iso(note["next_at"])))
+        elif note and note.get("done"):
+            self.next_label.configure(text="Bu not tamamlandı.")
+        else:
+            self.next_label.configure(text="")
+        self.root.after_idle(self._fit_editor)
+
+    def _fit_editor(self):
+        """Gün düğmeleri vb. açılınca not alanı sığmazsa bölme çizgisini yukarı kaydırır."""
+        if self.editor_shown and self.editor_card.winfo_reqheight() > self.editor_card.winfo_height() > 1:
+            self._place_sash()
+
+    def repeat_type(self):
+        name = self.repeat_var.get()
+        for k, n in list(core.REPEAT_TYPES) + [("mali", core.REPEAT_NAME["mali"]), ("tatil", core.REPEAT_NAME["tatil"])]:
+            if n == name:
+                return k
+        return "none"
+
+    def quick(self, minutes):
+        t = datetime.now().replace(second=0, microsecond=0) + timedelta(minutes=minutes)
+        self.date_var.set(t.strftime("%d.%m.%Y"))
+        self.time_var.set(t.strftime("%H:%M"))
+        self.remind_var.set(True)
+
+    def quick_tomorrow(self):
+        t = datetime.now() + timedelta(days=1)
+        self.date_var.set(t.strftime("%d.%m.%Y"))
+        self.time_var.set("09:00")
+        self.remind_var.set(True)
+
+    def _fill_missing_date_time(self):
+        """Sadece saat yazıldıysa gün bugün (geçtiyse yarın); sadece gün yazıldıysa saat 09:00."""
+        d_txt, t_txt = self.date_var.get().strip(), self.time_var.get().strip()
+        t, d = core.parse_time(t_txt), core.parse_date(d_txt)
+        if t and not d_txt:
+            day = datetime.now().date()
+            if datetime.combine(day, t) <= datetime.now():
+                day += timedelta(days=1)
+            self.date_var.set(day.strftime("%d.%m.%Y"))
+        elif d and not t_txt:
+            self.time_var.set("09:00")
+
+    def save(self):
+        title = self.title_var.get().strip()
+        body = self.body_text.get("1.0", "end-1c").rstrip()
+        if not title and not body:
+            messagebox.showwarning(APP_NAME, "Kaydetmek için bir başlık veya not yazın.", parent=self.root)
+            return False
+        if not title:
+            title = body.strip().splitlines()[0][:60]
+
+        existing = self.store.get(self.current_id) if self.current_id else None
+        note = dict(existing) if existing else core.new_note()
+        note.update(title=title, body=body, priority=self.priority_var.get(), remind=self.remind_var.get())
+
+        typ = self.repeat_type()
+        try:
+            every = max(1, int(self.every_var.get()))
+        except ValueError:
+            every = 1
+        unit = next((k for k, n in core.UNITS if n == self.unit_var.get()), "hour")
+        days = [i for i, v in enumerate(self.day_vars) if v.get()]
+        if existing and existing.get("mali"):
+            # Mali takvim notunun zamanlarını program hesaplar; ayarları Mali takvim penceresindedir
+            note["repeat"] = dict(existing["repeat"])
+            note["remind"] = True
+        else:
+            note["repeat"] = {"type": typ, "days": days, "every": every, "unit": unit}
+
+        if note.get("mali"):
+            pass
+        elif note["remind"]:
+            self._fill_missing_date_time()
+            dt = core.parse_dt(self.date_var.get(), self.time_var.get())
+            if dt is None:
+                why = core.date_problem(self.date_var.get()) or core.time_problem(self.time_var.get()) or ""
+                messagebox.showerror(APP_NAME, "Hatırlatma günü veya saati hatalı.\n%s\n"
+                                     "Rakamla yazın, örnek: 15112026  1430" % why, parent=self.root)
+                return False
+            if typ == "none" and dt < datetime.now() - timedelta(minutes=1):
+                if ask(self.root, APP_NAME, "Seçilen zaman geçmişte kaldı. Kaydedilirse hemen hatırlatılır.\n"
+                       "Yine de kaydedilsin mi?", [("yes", "Evet, kaydet"), (None, "Vazgeç")],
+                       default="yes") != "yes":
+                    return False
+            note["remind_at"] = core.to_iso(dt)
+        elif not note.get("remind_at"):
+            note["remind_at"] = None
+
+        core.schedule_on_save(note)
+        self.store.upsert(note)
+        self.close_popup(note["id"])
+        self.last_saved_id = note["id"]
+        # Kaydettikten sonra giriş alanı temizlenir; yeni not hemen yazılabilir.
+        self.loaded_state = None
+        self.current_id = None
+        self.refresh_list()
+        self.reset_editor()
+        self.hide_editor()  # kaydedince not alanı kapanır, liste görünür
+        self.flash_status("“%s” kaydedildi." % note["title"])
+        return True
+
+    def toggle_from_list(self, note_id):
+        """Listede yuvarlak işarete tıklayınca notu zamanından önce tamamlar (veya geri alır)."""
+        note = self.store.get(note_id)
+        if not note:
+            return
+        clean = self.loaded_state is None or self.editor_state() == self.loaded_state
+        if note.get("done"):
+            note["done"] = False
+            core.schedule_on_save(note)
+            msg = "“%s” tekrar aktif." % note.get("title")
+        elif core.is_repeating(note) and note.get("next_at"):
+            nxt = core.skip_occurrence(note)
+            msg = "“%s” bu seferlik tamamlandı. Sonraki: %s" % (note.get("title"), core.fmt_friendly(nxt))
+        else:
+            core.complete(note)
+            msg = "“%s” tamamlandı. Görmek için: Tamamlanan." % note.get("title")
+        self.store.save()
+        self.close_popup(note["id"])
+        self.refresh_list()
+        if note["id"] == self.current_id and clean:
+            self.load_note(note)
+        self.flash_status(msg)
+
+    def skip_current(self):
+        note = self.store.get(self.current_id) if self.current_id else None
+        if not note or not self.confirm_discard():
+            return
+        nxt = core.skip_occurrence(note)
+        self.store.save()
+        self.close_popup(note["id"])
+        self.refresh_list()
+        self.load_note(note)
+        self.flash_status("Bu seferki tamamlandı. Sonraki hatırlatma: %s" % core.fmt_friendly(nxt))
+
+    def toggle_done(self):
+        note = self.store.get(self.current_id) if self.current_id else None
+        if not note:
+            if not self.save():
+                return
+            note = self.store.get(self.last_saved_id)
+        if note.get("done"):
+            note["done"] = False
+            core.schedule_on_save(note)
+        else:
+            core.complete(note)
+        self.store.save()
+        self.close_popup(note["id"])
+        self.loaded_state = None
+        self.refresh_list()
+        self.reset_editor()
+        self.hide_editor()
+        self.flash_status("“%s” %s." % (note["title"], "tamamlandı" if note.get("done") else "tekrar aktif"))
+
+    def delete(self):
+        if not self.current_id:
+            self.loaded_state = None
+            self.close_editor()
+            return
+        self.delete_note_by_id(self.current_id)
+
+    def delete_note_by_id(self, note_id):
+        """Listedeki 'Sil' ve not alanındaki 'Sil': önce onay sorar."""
+        note = self.store.get(note_id)
+        if not note:
+            return
+        if ask(self.root, APP_NAME, "“%s” silinsin mi?\n\nBu işlem geri alınamaz." % (note.get("title") or "Not"),
+               [("yes", "Sil"), (None, "Vazgeç")], danger="yes") != "yes":
+            return
+        self.close_popup(note_id)
+        self.store.delete(note_id)
+        if note_id == self.current_id:  # düzenlenmekte olan not silindiyse not alanını kapat
+            self.loaded_state = None
+            self.current_id = None
+            self.reset_editor()
+            self.hide_editor()
+        self.refresh_list()
+        self.flash_status("“%s” silindi." % (note.get("title") or "Not"))
+
+    def flash_status(self, text):
+        self.status.configure(text=text, fg=ACCENT, font=(FONT, 9, "bold"))
+        if self._flash_job:
+            self.root.after_cancel(self._flash_job)
+
+        def reset():
+            self._flash_job = None
+            self.status.configure(fg=SUBTLE, font=(FONT, 8))
+            self.update_summary()
+        self._flash_job = self.root.after(4000, reset)
+
+    # --------------------------------------------- zamanlayıcı ve pop-up
+    def tick(self):
+        try:
+            for note in core.due_notes(self.store.notes):
+                if note["id"] in self.popups:
+                    continue
+                if len(self.popups) >= MAX_POPUPS:
+                    break
+                self.popups[note["id"]] = Popup(self, note)
+            self.update_summary()
+            minute = datetime.now().strftime("%H:%M")
+            if minute != self._last_minute:
+                self.maybe_show_summary()  # kalan süreler ve "Bugün/Yarın" yazıları güncel kalsın
+                self._last_minute = minute
+                self.list.update_remaining()
+                self._refresh_detail()
+                if self.sticky:
+                    self.sticky.refresh()
+        finally:
+            self.root.after(TICK_MS, self.tick)
+
+    def close_popup(self, note_id):
+        p = self.popups.pop(note_id, None)
+        if p is not None:
+            p.destroy()
+
+    def popup_action(self, popup, action, when=None):
+        note = self.store.get(popup.note_id)
+        self.close_popup(popup.note_id)
+        if note is None:
+            return
+        if action == "snooze":
+            core.snooze(note, when)
+        elif action == "dismiss":
+            core.dismiss(note)
+        elif action == "complete":
+            core.complete(note)
+        elif action == "open":
+            core.snooze(note, datetime.now().replace(second=0, microsecond=0) + timedelta(minutes=15))
+        self.store.save()
+        self.refresh_list()
+        if self.current_id == note["id"] and self.loaded_state == self.editor_state():
+            self.load_note(note)
+        if action == "open":
+            self.open_note_by_id(note["id"])  # pencereyi açar ve notu düzenleme alanında gösterir
+
+    # -------------------------------------------- gizle / göster / çık
+    def hide(self, quiet=False):
+        """X'e basınca program kapanmaz, arka plana geçer."""
+        if self.tray:
+            self.root.withdraw()
+            shown = self.store.settings.get("tray_info_count", 0)
+            if not quiet and shown < 3:  # ilk 3 seferde nasıl açılacağını hatırlat
+                self.store.settings["tray_info_count"] = shown + 1
+                self.store.save()
+                self.tray.balloon("Hatırlatıcı arka planda çalışıyor",
+                                  "Tekrar açmak için saatin yanındaki bu mavi not simgesine çift tıklayın. "
+                                  "Simgeyi göremiyorsanız saatin yanındaki ^ okuna tıklayın.")
+        else:
+            self.root.iconify()  # simge yoksa görev çubuğuna küçült
+
+    def show(self):
+        self.root.deiconify()
+        self.root.state("normal")
+        self.root.lift()
+        self.root.attributes("-topmost", True)
+        self.root.after(200, lambda: self.root.attributes("-topmost", False))
+        self.root.focus_force()
+
+    def poll_requests(self):
+        try:
+            while True:
+                req = self.requests.get_nowait()
+                if req == "show":
+                    self.show()
+                elif req == "new":
+                    self.show()
+                    self.open_new_note()
+                elif req == "quit":
+                    self.quit()
+                elif req == "save":
+                    self.store.save()
+                elif req == "force_quit":  # güncelleme için kurulum sihirbazı istedi
+                    self.store.save()
+                    if self.tray:
+                        self.tray.stop()
+                    self.root.destroy()
+                    return
+                elif req == "sticky":
+                    self.set_sticky(not self.sticky)
+        except queue.Empty:
+            pass
+        self.root.after(200, self.poll_requests)
+
+    def quit(self):
+        if self.loaded_state is not None and self.editor_state() != self.loaded_state:
+            self.show()
+            if not self.confirm_discard():
+                return
+        if ask(self.root, APP_NAME, "Program tamamen kapatılsın mı?\n\nKapatılırsa hatırlatmalar gösterilmez.",
+               [("yes", "Tamamen kapat"), (None, "Vazgeç")], danger="yes") != "yes":
+            return
+        if self.tray:
+            self.tray.stop()
+        self.root.destroy()
+
+    def _refresh_shortcuts(self):
+        """Her açılışta: kısayolları programın şu anki yerine göre onar.
+        İlk açılışta 'Windows açılınca otomatik başlat' kendiliğinden açılır."""
+        if not self.store.settings.get("autostart_default_done"):
+            try:
+                set_autostart(True)
+                self.store.settings["autostart_default_done"] = True
+                self.requests.put("save")
+            except OSError as e:
+                self.log("Otomatik başlatma açılamadı: %s" % e)
+        errors = refresh_shortcuts(desktop=self.store.settings.get("desktop_shortcut", True))
+        if errors:
+            self.log("Kısayol oluşturulamadı:\n  " + "\n  ".join(errors))
+
+    def log(self, text):
+        try:
+            with open(os.path.join(self.store.dir, "hata_kaydi.txt"), "a", encoding="utf-8") as f:
+                f.write("\n[%s] %s\n" % (datetime.now().isoformat(" ", "seconds"), text))
+        except OSError:
+            pass
+
+    def toggle_desktop_shortcut(self):
+        on = self.desktop_var.get()
+        self.store.settings["desktop_shortcut"] = on
+        self.store.save()
+        if on:
+            errors = refresh_shortcuts(desktop=True)
+            if not errors:
+                self.flash_status("Masaüstüne “Hatırlatıcı Not Defteri” kısayolu oluşturuldu.")
+            else:
+                self.log("Kısayol oluşturulamadı:\n  " + "\n  ".join(errors))
+                messagebox.showwarning(APP_NAME, "Kısayol oluşturulamadı.\n\n" + "\n".join(errors),
+                                       parent=self.root)
+        else:
+            try:
+                remove_desktop_shortcut()
+            except OSError:
+                pass
+            self.flash_status("Masaüstü kısayolu kaldırıldı.")
+
+    def set_sticky(self, on):
+        on = bool(on)
+        if on and self.sticky:
+            self.sticky.bring_to_front()  # zaten açıksa öne getir
+        elif on:
+            try:
+                self.sticky = StickyNote(self)
+            except Exception as e:  # noqa: BLE001
+                self.log("Yapışkan not açılamadı: %s\n%s" % (e, traceback.format_exc()))
+                messagebox.showerror(APP_NAME, "Yapışkan not açılamadı:\n%s" % e, parent=self.root)
+                self.sticky = None
+                on = False
+        elif self.sticky:
+            self.sticky.destroy()
+            self.sticky = None
+        self.sticky_var.set(on)
+        alpha = self.store.settings.get("sticky_alpha", 92)
+        if on and isinstance(alpha, (int, float)) and alpha <= 20:
+            self.flash_status("Yapışkan notun saydamlığı %%%d, çok silik görünebilir. Notun ⋯ menüsünden artırın." % alpha)
+        if bool(self.store.settings.get("sticky_enabled")) != on:
+            self.store.settings["sticky_enabled"] = on
+            self.store.save()
+
+    def after_idle_recreate_sticky(self):
+        def again():
+            if self.sticky:
+                self.sticky.destroy()
+                self.sticky = None
+            self.set_sticky(True)
+        self.root.after_idle(again)
+
+    def set_sticky_on_startup(self, on):
+        self.store.settings["sticky_on_startup"] = bool(on)
+        self.store.save()
+        self.sticky_startup_var.set(bool(on))
+        if on and not self.sticky:
+            self.set_sticky(True)
+        self.flash_status("Program açılınca yapışkan not %s." % ("da açılacak" if on else "açılmayacak"))
+
+    def reset_sticky(self):
+        """Konumu ve saydamlığı varsayılana döndürüp yapışkan notu yeniden açar."""
+        for key in ("sticky_pos", "sticky_framed"):
+            self.store.settings.pop(key, None)
+        self.store.settings["sticky_alpha"] = 92
+        self.store.save()
+        self.set_sticky(False)
+        self.set_sticky(True)
+        self.flash_status("Yapışkan not ekranın sağ üst köşesine getirildi.")
+
+    def open_note_by_id(self, note_id):
+        self.show()
+        note = self.store.get(note_id)
+        if note and note_id != self.current_id and self.confirm_discard():
+            self.load_note(note)
+        if note and self.current_id == note_id:
+            self.show_editor()
+
+    def about(self):
+        messagebox.showinfo("Hakkında", "%s\nSürüm %s\n\n%s\n\n"
+                            "Notlarınız sadece bu bilgisayarda saklanır:\n%s"
+                            % (APP_NAME, APP_VERSION, CREDIT, self.store.path), parent=self.root)
+
+    def toggle_start_minimized(self):
+        self.store.settings["start_minimized"] = self.minimized_var.get()
+        self.store.save()
+        self.flash_status("Açılışta %s." % ("sadece simge olarak başlayacak" if self.minimized_var.get()
+                                            else "pencere de açılacak"))
+
+    def toggle_autostart(self):
+        try:
+            set_autostart(self.autostart_var.get())
+        except OSError as e:
+            self.autostart_var.set(autostart_enabled())
+            messagebox.showerror(APP_NAME, "Ayar değiştirilemedi:\n%s" % e, parent=self.root)
+            return
+        self.flash_status("Windows açılışında otomatik başlatma %s." % ("açıldı" if self.autostart_var.get() else "kapatıldı"))
+
+    def open_data_dir(self):
+        try:
+            if IS_WIN:
+                os.startfile(self.store.dir)
+            else:
+                subprocess.Popen(["xdg-open", self.store.dir])
+        except OSError:
+            messagebox.showinfo(APP_NAME, self.store.dir, parent=self.root)
+
+
+# --------------------------------------------------------------- giriş
+
+def main():
+    if IS_WIN:
+        try:  # yüksek çözünürlüklü ekranlarda bulanık görünmesin
+            import ctypes
+            ctypes.windll.shcore.SetProcessDpiAwareness(1)
+        except Exception:
+            pass
+        try:  # görev çubuğunda Python yerine kendi simgesi görünsün
+            import ctypes
+            ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("HatirlaticiNotDefteri")
+        except Exception:
+            pass
+
+    early = queue.Queue()
+    if not try_become_main_instance(lambda: early.put("show"), lambda: early.put("force_quit")):
+        return  # zaten açık olan pencere öne getirildi
+
+    store = core.Store()
+    root = tk.Tk()
+
+    log_path = os.path.join(store.dir, "hata_kaydi.txt")
+
+    def report(exc, val, tb):
+        text = "".join(traceback.format_exception(exc, val, tb))
+        try:
+            with open(log_path, "a", encoding="utf-8") as f:
+                f.write("\n[%s]\n%s" % (datetime.now().isoformat(" ", "seconds"), text))
+        except OSError:
+            pass
+        messagebox.showerror(APP_NAME, "Beklenmeyen bir hata oluştu:\n%s\n\nAyrıntı: %s" % (val, log_path))
+
+    root.report_callback_exception = report
+    hidden = "--gizli" in sys.argv or ("--otomatik" in sys.argv and store.settings.get("start_minimized", False))
+    App(root, store, start_hidden=hidden, requests=early)
+    root.mainloop()
