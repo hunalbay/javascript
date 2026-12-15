@@ -539,6 +539,7 @@ class App:
                                  on_skip=self._skip_from_detail, on_close=self.close_detail,
                                  on_delete=self.delete_note_by_id)
         self.detail.pack(fill="both", expand=True)
+        self.detail.text.on_mail_moved = self._mail_moved
         self.detail_card = dc
         self.detail_shown = False
 
@@ -1699,6 +1700,18 @@ class App:
         self.set_sticky(False)
         self.set_sticky(True)
         self.flash_status("Yapışkan not ekranın sağ üst köşesine getirildi.")
+
+    def _mail_moved(self, info):
+        """Outlook'ta taşınan iletinin yeni kimliğini kayıtlı notlarda günceller (bir dahakine hızlı açılsın)."""
+        changed = False
+        for n in self.store.notes:
+            for it in (n.get("rich") or {}).get("items", []):
+                m = it.get("mail")
+                if m and m.get("subject") == info.get("subject") and m.get("time") == info.get("time"):
+                    m["id"], m["store"] = info["id"], info["store"]
+                    changed = True
+        if changed:
+            self.store.save()
 
     def view_note_by_id(self, note_id):
         """Yapışkan nottan tıklama: pencereyi açar, notu düzenlemeden (salt okunur) gösterir."""

@@ -404,6 +404,83 @@ class Table(tk.Frame):
                 self.align[c] = "r"
 
 
+class MailChip(tk.Frame):
+    """Notun içindeki Outlook iletisi etiketi. Çift tıklayınca posta kutusundaki asıl ileti açılır."""
+    BG, BORDER_C, HOVER = "#eef3ff", "#c9d6fb", "#e1e9ff"
+
+    def __init__(self, parent, info, readonly=False):
+        super().__init__(parent, bg=self.BORDER_C, cursor="hand2")
+        self.info = dict(info)
+        self.text_widget = parent
+        self.readonly = readonly
+        inner = tk.Frame(self, bg=self.BG, cursor="hand2")
+        inner.pack(padx=1, pady=1)
+        from . import outlook
+        icon = tk.Label(inner, text="✉", bg=self.BG, fg=ACCENT, font=(FONT, 11), padx=6, cursor="hand2")
+        icon.pack(side="left")
+        subj = tk.Label(inner, text=_short(info.get("subject") or "(Konusuz ileti)", 60), bg=self.BG, fg=TEXT,
+                        font=(FONT, 9, "bold"), cursor="hand2")
+        subj.pack(side="left", pady=3)
+        meta = " · ".join(x for x in (info.get("sender"), outlook.fmt_time(info.get("time", ""))) if x)
+        sub = tk.Label(inner, text="  " + meta if meta else "", bg=self.BG, fg=MUTED, font=(FONT, 8), cursor="hand2")
+        sub.pack(side="left", padx=(0, 8))
+        self.parts = (self, inner, icon, subj, sub)
+        for w in self.parts:
+            w.bind("<Double-Button-1>", lambda e: self.open())
+            w.bind("<Button-3>", self._menu)
+            w.bind("<Enter>", lambda e: self._paint(self.HOVER))
+            w.bind("<Leave>", lambda e: self._paint(self.BG))
+        _Tip(inner, "Çift tıklayın: ileti Outlook'ta açılır")
+
+    def _paint(self, bg):
+        for w in self.parts[1:]:
+            w.configure(bg=bg)
+
+    def _menu(self, e):
+        m = tk.Menu(self, tearoff=0)
+        m.add_command(label="Outlook'ta aç", command=self.open)
+        if not self.readonly:
+            m.add_command(label="İletiyi nottan kaldır", command=self.remove)
+        m.tk_popup(e.x_root, e.y_root)
+
+    def remove(self):
+        t = self.text_widget
+        t.delete(self)
+        t.mails.pop(str(self), None)
+        if t.editor:
+            t.editor.changed()
+
+    def open(self):
+        from . import outlook
+        from tkinter import messagebox
+        flash = getattr(self.text_widget.editor, "flash", None) or (lambda m: None)
+        self.configure(cursor="watch")
+        flash("İleti Outlook'ta açılıyor…")
+
+        def done(res, err):
+            try:
+                self.configure(cursor="hand2")
+            except tk.TclError:
+                return
+            if err:
+                messagebox.showerror("Outlook", str(err), parent=self.winfo_toplevel())
+            elif res is None:
+                messagebox.showwarning("Outlook", "İleti Outlook'ta bulunamadı.\n\n“%s”\n\nSilinmiş ya da "
+                                       "arşive taşınmış olabilir." % (self.info.get("subject") or ""),
+                                       parent=self.winfo_toplevel())
+            elif tuple(res) != (self.info.get("id"), self.info.get("store")):
+                # ileti taşınmış: yeni kimliği notta güncelle
+                self.info["id"], self.info["store"] = res
+                cb = getattr(self.text_widget, "on_mail_moved", None)
+                if cb:
+                    cb(self.info)
+        outlook.in_background(self, lambda: outlook.open_message(self.info), done)
+
+
+def _short(text, n):
+    return text if len(text) <= n else text[:n - 1] + "…"
+
+
 def parse_grid(data):
     """Excel'den kopyalanan hücreler (sekme ve satır sonuyla ayrılmış) -> [[..]]; tablo değilse None."""
     data = (data or "").replace("\r\n", "\n").replace("\r", "\n")
@@ -429,6 +506,8 @@ class RichText(tk.Text):
         base = tkfont.Font(font=self.cget("font"))
         self.base_family, self.base_size = base.actual("family"), abs(base.actual("size")) or 10
         self.tables = {}
+        self.mails = {}
+        self.on_mail_moved = None  # ileti taşınıp kimliği değişince (kaydetmek için)
         self._fonts = {}
         self.bind("<Configure>", lambda e: [t.fit() for t in list(self.tables.values()) if t.winfo_exists()], add="+")
         self.typing = set()   # yeni yazılan karakterlere uygulanacak biçim
@@ -489,9 +568,10 @@ class RichText(tk.Text):
     # -------------------------------------------------- kayıt/yükleme
     def clear(self):
         self.delete("1.0", "end")
-        for t in list(self.tables.values()):
+        for t in list(self.tables.values()) + list(self.mails.values()):
             t.destroy()
         self.tables = {}
+        self.mails = {}
         self.typing = set()
 
     def set_plain(self, body):
@@ -507,6 +587,8 @@ class RichText(tk.Text):
         for it in items:
             if "table" in it:
                 self.insert_table(it["table"], index="end-1c", focus=False, raw=True)
+            elif "mail" in it:
+                self.insert_mail(it["mail"], index="end-1c")
             else:
                 tags = tuple(t for t in it.get("s", []) if is_attr(t))
                 for t in tags:
@@ -534,6 +616,10 @@ class RichText(tk.Text):
                 if tbl is not None:
                     items.append({"table": tbl.data()})
                     has_format = True
+                mail = self.mails.get(str(value))
+                if mail is not None:
+                    items.append({"mail": dict(mail.info)})
+                    has_format = True
         if not has_format:
             return None
         return {"v": 1, "items": items}
@@ -547,7 +633,18 @@ class RichText(tk.Text):
                 tbl = self.tables.get(str(value))
                 if tbl is not None:
                     out.append(tbl.plain())
+                mail = self.mails.get(str(value))
+                if mail is not None:
+                    from .outlook import describe
+                    out.append(describe(mail.info))
         return "".join(out)
+
+    # -------------------------------------------------- Outlook iletisi
+    def insert_mail(self, info, index="insert"):
+        chip = MailChip(self, info, readonly=self.readonly)
+        self.window_create(index, window=chip, padx=2, pady=2, align="center")
+        self.mails[str(chip)] = chip
+        return chip
 
     # -------------------------------------------------- tablo
     def insert_table(self, data=None, index="insert", focus=True, raw=False):
@@ -678,6 +775,10 @@ class RichEditor(tk.Frame):
         self._sep()
         self._btn("▦ Tablo ekle", self.add_table, "Excel gibi tablo ekler. Excel'den kopyalanan hücreleri "
                   "yapıştırınca da tablo olur.", font=(FONT, 9, "bold"), fg=ACCENT)
+        self._sep()
+        self._btn("✉ Outlook'tan ekle", self.add_outlook, "Outlook'ta seçili iletiyi nota ekler. Outlook'ta "
+                  "iletiyi Ctrl+C ile kopyalayıp burada Ctrl+V da yapabilirsiniz. Çift tıklayınca asıl ileti açılır.",
+                  font=(FONT, 9, "bold"), fg=ACCENT)
         self._sep()
         self._btn("⌫ Biçimi temizle", self.clear_format, "Seçili yazının biçimini kaldırır", font=(FONT, 9),
                   fg=MUTED)
@@ -891,6 +992,39 @@ class RichEditor(tk.Frame):
         self.changed()
         self.text.focus_set()
 
+    def add_outlook(self, check_clip=None):
+        """Outlook'ta seçili iletileri imlecin olduğu yere ekler."""
+        from . import outlook
+        from tkinter import messagebox
+        t = self.text
+        top = self.winfo_toplevel()
+        try:
+            top.configure(cursor="watch")
+            top.update_idletasks()
+            msgs = outlook.selected_messages()
+        except outlook.OutlookError as e:
+            messagebox.showwarning("Outlook", str(e), parent=top)
+            return
+        finally:
+            top.configure(cursor="")
+        if check_clip and not any(m["subject"] and m["subject"] in check_clip for m in msgs):
+            # Ctrl+C'den sonra Outlook'ta başka iletiye tıklanmış olabilir
+            if not messagebox.askyesno("Outlook", "Outlook'ta şu an seçili ileti:\n\n“%s”\n\nBu ileti eklensin mi?"
+                                       % msgs[0]["subject"], parent=top):
+                return
+        sel = self._sel()
+        if sel:
+            t.delete(*sel)
+        for i, m in enumerate(msgs):
+            if i:
+                t.insert("insert", "\n")
+            t.insert_mail(m, "insert")
+        t.insert("insert", " ")
+        t.focus_set()
+        self.changed()
+        self.flash("%d ileti nota eklendi. Çift tıklayınca Outlook'ta açılır." % len(msgs) if len(msgs) > 1
+                   else "İleti nota eklendi. Çift tıklayınca Outlook'ta açılır.")
+
     def add_table(self):
         self.text.insert_table({"rows": [["", "", ""], ["", "", ""], ["", "", ""]], "header": True})
         self.changed()
@@ -943,6 +1077,14 @@ class RichEditor(tk.Frame):
         return "break"
 
     def _paste(self, e=None):
+        from . import outlook
+        if outlook.clipboard_has_outlook():  # Outlook'ta Ctrl+C ile kopyalanan ileti
+            try:
+                clip = self.text.clipboard_get()
+            except tk.TclError:
+                clip = ""
+            self.add_outlook(check_clip=clip)
+            return "break"
         try:
             data = self.text.clipboard_get()
         except tk.TclError:
