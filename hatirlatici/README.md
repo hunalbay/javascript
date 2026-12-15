@@ -200,3 +200,11 @@ Liste, arama, yapışkan not, pop-up ve Excel'e aktarma notun düz metnini kulla
   veya yapışkan notun "…" menüsü > Yazı boyutu.
 - **Boyutlandırma düzeltmesi:** Kenar veya köşeden hızlı çekerken pencere fareyi geriden takip etmiyor,
   bırakılan yere oturuyor. Kenarda tutma alanı genişletildi.
+
+## Sürüm 1.9 yenilikleri
+
+- **Outlook iletisi ekleme (klasik Outlook):** Outlook'ta iletiyi Ctrl+C ile kopyalayıp notta Ctrl+V yapın
+  ya da not alanındaki **✉ Outlook'tan ekle** düğmesine basın. Notta ✉ konu / gönderen / tarih etiketi görünür;
+  çift tıklayınca posta kutusundaki **asıl ileti** açılır (kopya saklanmaz, sadece iletinin kimliği).
+  İleti taşındıysa konu ve tarihle aranır ve yeni yeri kaydedilir. Sağ tık: Outlook'ta aç / nottan kaldır.
+  Outlook'la bağlantı `notdefteri/outlook_koprusu.vbs` ile Windows'un cscript aracı üzerinden yapılır.
