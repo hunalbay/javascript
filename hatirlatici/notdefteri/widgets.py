@@ -200,10 +200,11 @@ class RoundButton(tk.Canvas):
 
 
 class Switch(tk.Canvas):
-    """Aç/kapa anahtarı; bir BooleanVar'a bağlıdır."""
+    """Aç/kapa anahtarı; bir BooleanVar'a bağlıdır. Açıkken her temada parlak yeşil ve tiklidir."""
+    ON, ON_EDGE = "#22c55e", "#16a34a"
 
     def __init__(self, parent, variable, command=None):
-        super().__init__(parent, width=42, height=24, bg=parent.cget("bg"), highlightthickness=0, cursor="hand2")
+        super().__init__(parent, width=52, height=30, bg=parent.cget("bg"), highlightthickness=0, cursor="hand2")
         self.var = variable
         self.command = command
         self.bind("<Button-1>", self._toggle)
@@ -223,9 +224,16 @@ class Switch(tk.Canvas):
     def draw(self):
         self.delete("all")
         on = bool(self.var.get())
-        round_rect(self, 1, 2, 41, 22, 10, fill=ACCENT if on else OFF, outline="")
-        x = 30 if on else 12
-        self.create_oval(x - 8, 4, x + 8, 20, fill="#ffffff", outline="")
+        x, y = 3, 3   # ray: 46 x 24
+        if on:
+            round_rect(self, x - 2, y - 2, x + 48, y + 26, 14, fill=mix(self.ON, self.cget("bg"), 0.6), outline="")
+            round_rect(self, x, y, x + 46, y + 24, 12, fill=self.ON, outline=self.ON_EDGE)
+            self.create_oval(x + 24, y + 2, x + 44, y + 22, fill="#ffffff", outline="")
+            self.create_line(x + 29, y + 12, x + 33, y + 16, x + 39, y + 8, fill=self.ON_EDGE, width=2.4,
+                             capstyle="round", joinstyle="round")
+        else:
+            round_rect(self, x, y, x + 46, y + 24, 12, fill=OFF, outline=mix(OFF, "#000000", 0.08))
+            self.create_oval(x + 2, y + 2, x + 22, y + 22, fill="#ffffff", outline="")
 
     def _toggle(self, _):
         self.var.set(not self.var.get())

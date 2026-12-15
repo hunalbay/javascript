@@ -2,8 +2,8 @@
 
 import tkinter as tk
 
-from . import tema
-from .widgets import (ACCENT, ACCENT_SOFT, BG, BORDER, CARD, FONT, HOVER, MUTED, SUBTLE, TEXT, TIP_BG, RoundButton,
+from . import kisayol_tusu, tema
+from .widgets import (ACCENT, ACCENT_SOFT, BG, BORDER, CARD, FONT, HOVER, MUTED, SUBTLE, TEXT, TIP_BG, DANGER, HEAD_BG, OK_FG, RoundButton,
                       Switch, round_rect)
 
 SECTIONS = [
@@ -157,6 +157,108 @@ class SettingsView(tk.Frame):
                      self.group_var, self._set_group)
         self._button(box, "Pencereyi gizle", "Program kapanmaz, arka planda çalışmaya ve hatırlatmaya devam eder.",
                      "Gizle", a.hide)
+        self._hotkey_rows(box)
+
+    # ------------------------------------------------- hızlı not kısayolu
+    def _hotkey_rows(self, box, recording=False, message=None, bad=False):
+        a = self.app
+        holder = getattr(self, "_hk_holder", None)
+        if holder is not None and holder.winfo_exists() and holder.master is box:
+            for w in holder.winfo_children():
+                w.destroy()
+        else:
+            holder = self._hk_holder = tk.Frame(box, bg=CARD)
+            holder.pack(fill="x")
+        right = self._row(holder, "Hızlı not kısayolu", "Basınca pencere öne gelir ve yeni not açılır;\n"
+                                                         "tekrar basınca pencere arka plana döner.")
+        hk = a.hotkey_setting()
+        if recording:
+            cap = tk.Label(right, text="Yeni tuş birleşimine basın…", bg=ACCENT_SOFT, fg=ACCENT,
+                           font=(FONT, 10, "bold"), padx=12, pady=5, highlightthickness=1,
+                           highlightbackground=ACCENT, highlightcolor=ACCENT, takefocus=1)
+            cap.pack(side="left", padx=(0, 10))
+            cap.bind("<KeyPress>", lambda e: self._hk_key(box, e))
+            cap.focus_force()
+            RoundButton(right, "Vazgeç", kind="ghost", pady=6, padx=12,
+                        command=lambda: self._hk_done(box)).pack(side="left")
+        else:
+            keys = tk.Frame(right, bg=CARD)
+            keys.pack(side="left", padx=(0, 10))
+            for i, k in enumerate(kisayol_tusu.parts(hk)):
+                if i:
+                    tk.Label(keys, text="+", bg=CARD, fg=SUBTLE, font=(FONT, 10)).pack(side="left", padx=4)
+                tk.Label(keys, text=k, bg=HEAD_BG, fg=TEXT, font=(FONT, 10, "bold"), padx=10, pady=3,
+                         highlightthickness=1, highlightbackground=BORDER).pack(side="left")
+            RoundButton(right, "Değiştir", kind="soft", pady=6, padx=14,
+                        command=lambda: self._hk_record(box)).pack(side="left")
+            if hk != kisayol_tusu.normalize(kisayol_tusu.DEFAULT):
+                RoundButton(right, "Varsayılan", kind="ghost", pady=6, padx=10,
+                            command=lambda: self._hk_save(box, dict(kisayol_tusu.DEFAULT))).pack(side="left", padx=(4, 0))
+        if message is None and not recording:
+            status = a.hotkey_status
+            if status == "dolu":
+                message, bad = ("Bu kısayol şu an çalışmıyor: başka bir program kullanıyor. "
+                                "“Değiştir” ile başka bir birleşim seçin."), True
+            elif status == "desteklenmiyor":
+                message = "Bu özellik sadece Windows'ta çalışır."
+        if recording and message is None:
+            message = "Örnek: Ctrl + Alt + N.  En az bir Ctrl, Alt, Shift veya Win tuşu olmalı.  Esc: vazgeç"
+        if message:
+            good = message.startswith("Kısayol kaydedildi")
+            tk.Label(holder, text=("✓ " if good else "") + message, bg=CARD,
+                     fg=DANGER if bad else (OK_FG if good else SUBTLE), font=(FONT, 9), anchor="e",
+                     justify="right", wraplength=600).pack(fill="x", pady=(0, 6))
+        self.hk_var = tk.BooleanVar(value=bool(a.store.settings.get("hotkey_enabled", True)))
+        self._switch(holder, "Kısayol açık", None, self.hk_var, lambda: self._hk_enable(box))
+
+    def _hk_record(self, box):
+        self.app.hotkey.stop()  # kaydederken eski kısayol araya girmesin
+        self._hotkey_rows(box, recording=True)
+
+    def _hk_done(self, box, message=None, bad=False):
+        self.app.apply_hotkey()
+        self._hotkey_rows(box, message=message, bad=bad)
+
+    def _hk_key(self, box, e):
+        if e.keysym == "Escape":
+            self._hk_done(box)
+            return "break"
+        key = kisayol_tusu.key_from_keysym(e.keysym)
+        if not key:  # Ctrl, Shift gibi tuşların kendisi: birleşimin tamamlanmasını bekle
+            return "break"
+        mods = kisayol_tusu.pressed_mods(e.state)
+        if not mods:
+            self._hotkey_rows(box, recording=True,
+                              message="En az bir Ctrl, Alt, Shift veya Win tuşu ile birlikte basın.", bad=True)
+            return "break"
+        self._hk_save(box, {"mods": mods, "key": key})
+        return "break"
+
+    def _hk_save(self, box, hk):
+        a = self.app
+        st = a.store.settings
+        old = st.get("hotkey")
+        st["hotkey"] = kisayol_tusu.normalize(hk)
+        st["hotkey_enabled"] = True
+        if a.apply_hotkey() == "dolu":  # başka program kullanıyor: eskisine dön
+            if old is None:
+                st.pop("hotkey", None)
+            else:
+                st["hotkey"] = old
+            a.apply_hotkey()
+            a.store.save()
+            self._hotkey_rows(box, message="%s birleşimini başka bir program kullanıyor; başka bir tane seçin."
+                              % kisayol_tusu.text(hk), bad=True)
+            return
+        a.store.save()
+        msg = ("Kısayol kaydedildi: %s" % kisayol_tusu.text(st["hotkey"])) if a.hotkey_status == "ok" else None
+        self._hotkey_rows(box, message=msg)
+
+    def _hk_enable(self, box):
+        self.app.store.settings["hotkey_enabled"] = bool(self.hk_var.get())
+        self.app.store.save()
+        self.app.apply_hotkey()
+        self._hotkey_rows(box)
 
     def _set_group(self):
         self.app.store.settings["group_list"] = bool(self.group_var.get())

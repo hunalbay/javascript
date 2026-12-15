@@ -22,12 +22,12 @@ from .summary import SummaryWindow
 from .sticky import StickyNote
 from .tray import TrayIcon
 from .widgets import ask
-from . import tema
+from . import kisayol_tusu, tema
 from .widgets import (ACCENT, ACCENT_SOFT, BG, BORDER, CARD, DANGER, DARK, FIELD, FONT, HEAD, IS_WIN, LINE, MUTED,
                       SUBTLE, TEXT, NoteList, RoundButton, Switch, mix, round_rect, setup_style, tone)
 
 APP_NAME = "Hatırlatıcı Not Defteri"
-APP_VERSION = "1.9.2"
+APP_VERSION = "1.9.4"
 DEVELOPER = "Onur Gülçiçek"
 CREDIT = "Bu program %s tarafından geliştirilmiştir." % DEVELOPER
 SINGLE_PORT = 47613           # aynı anda tek kopya çalışsın diye
@@ -421,6 +421,9 @@ class App:
             self.tray = TrayIcon(os.path.join(core.app_dir(), "assets", "icon.ico"), APP_NAME, self.requests.put)
             if not self.tray.start():
                 self.tray = None
+        # Hızlı not kısayolu (varsayılan Win+Shift+N): arka plandayken de çalışır
+        self.hotkey = kisayol_tusu.GlobalHotkey(lambda: self.requests.put("hotkey"))
+        self.hotkey_status = self.apply_hotkey()
         if start_hidden:
             self.hide(quiet=True)
             if self.tray:
@@ -1633,6 +1636,51 @@ class App:
         else:
             self.root.iconify()  # simge yoksa görev çubuğuna küçült
 
+    # ------------------------------------------------- hızlı not kısayolu
+    def hotkey_setting(self):
+        return kisayol_tusu.normalize(self.store.settings.get("hotkey") or kisayol_tusu.DEFAULT)
+
+    def apply_hotkey(self):
+        """Ayara göre kısayolu kaydeder. Dönen: "ok", "kapali", "dolu" (başka program kullanıyor), "desteklenmiyor"."""
+        self.hotkey.stop()
+        if not kisayol_tusu.supported():
+            self.hotkey_status = "desteklenmiyor"
+        elif not self.store.settings.get("hotkey_enabled", True):
+            self.hotkey_status = "kapali"
+        else:
+            self.hotkey_status = "ok" if self.hotkey.start(self.hotkey_setting()) else "dolu"
+        return self.hotkey_status
+
+    def _is_front(self):
+        """Pencere görünüyor ve şu an en önde mi?"""
+        try:
+            if self.root.state() != "normal" or not self.root.winfo_viewable():
+                return False
+            if IS_WIN:
+                import ctypes
+                user32 = ctypes.windll.user32
+                return user32.GetForegroundWindow() in (user32.GetParent(self.root.winfo_id()), self.root.winfo_id())
+            return self.root.focus_get() is not None
+        except (tk.TclError, Exception):
+            return False
+
+    def hotkey_toggle(self):
+        """Kısayola basıldı: pencere öndeyse arka plana atar, değilse öne getirip yeni not açar.
+        Yazılıp kaydedilmemiş not varsa silinmez; kaldığı yerden devam edilir."""
+        if self._is_front():
+            MaskedField_close_all()
+            self.hide(quiet=True)
+            return
+        self.show()
+        self.close_settings()
+        if self.detail_shown:
+            self.close_detail()
+        if self.editor_shown:
+            self.title_entry.focus_set()
+        else:
+            self.open_new_note()
+        self.root.after(80, self.title_entry.focus_force)
+
     def show(self):
         self.root.deiconify()
         self.root.state("normal")
@@ -1656,12 +1704,15 @@ class App:
                     self.store.save()
                 elif req == "force_quit":  # güncelleme için kurulum sihirbazı istedi
                     self.store.save()
+                    self.hotkey.stop()
                     if self.tray:
                         self.tray.stop()
                     self.root.destroy()
                     return
                 elif req == "sticky":
                     self.set_sticky(not self.sticky)
+                elif req == "hotkey":
+                    self.hotkey_toggle()
         except queue.Empty:
             pass
         self.root.after(200, self.poll_requests)
@@ -1674,6 +1725,7 @@ class App:
         if ask(self.root, APP_NAME, "Program tamamen kapatılsın mı?\n\nKapatılırsa hatırlatmalar gösterilmez.",
                [("yes", "Tamamen kapat"), (None, "Vazgeç")], danger="yes") != "yes":
             return
+        self.hotkey.stop()
         if self.tray:
             self.tray.stop()
         self.root.destroy()

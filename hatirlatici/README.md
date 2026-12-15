@@ -225,3 +225,12 @@ Liste, arama, yapışkan not, pop-up ve Excel'e aktarma notun düz metnini kulla
 - **Pencere çerçevesi:** Windows 11'de başlık çubuğu ve pencere kenar çizgisi temanın rengini alır, köşeler yuvarlak olur.
   Windows 10'da başlık çubuğu koyu ya da açık olur; kenar ve köşeler Windows'un kendi görünümünde kalır.
 - Koyu temada notlardaki siyah yazı temanın yazı rengiyle, boyalı (vurgulu) yazı koyu renkle gösterilir; notların kendisi değişmez.
+
+## Sürüm 1.9.4 yenilikleri
+
+- **Hızlı not kısayolu (Win+Shift+N):** Program arka planda çalışırken, başka bir programdayken bile basınca
+  pencere öne gelir ve yeni not açılır; tekrar basınca pencere arka plana döner. Yazılıp kaydedilmemiş not silinmez.
+  Ayarlar > Genel'den **Değiştir** ile başka bir tuş birleşimi seçilebilir (en az bir Ctrl, Alt, Shift veya Win),
+  **Varsayılan** ile Win+Shift+N'ye dönülür, **Kısayol açık** ile kapatılabilir. Birleşimi başka bir program
+  kullanıyorsa Windows izin vermez; program bunu söyler ve eski kısayolu korur. Kod: `notdefteri/kisayol_tusu.py`.
+- **Aç/kapa düğmeleri:** Açıkken her temada parlak yeşil ve tikli; kapalıyken temanın soluk renginde.
