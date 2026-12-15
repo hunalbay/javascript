@@ -4,11 +4,10 @@ import tkinter as tk
 from datetime import datetime, timedelta
 
 from . import core, mali
-from .widgets import ACCENT, ACCENT_SOFT, BORDER, CARD, FONT, MUTED, SUBTLE, TEXT, RoundButton, mix
+from .widgets import (ACCENT, ACCENT_SOFT, BORDER, CARD, FONT, HALF_BG, HOLIDAY_BG, HOLIDAY_FG, MUTED,
+                      OTHER_MONTH, SUBTLE, TEXT, RoundButton, mix)
 
 MAX_CHIPS = 3        # bir günde gösterilecek en fazla not; fazlası "+N daha"
-OTHER_MONTH = "#f7f8fa"
-HOLIDAY_BG, HALF_BG, HOLIDAY_FG = "#fff0f0", "#fff7ef", "#c92a2a"
 
 
 def chip_time(t, note):
@@ -138,7 +137,7 @@ class CalendarView(tk.Frame):
         text = "%s %s" % (chip_time(t, n), n.get("title") or "(Başlıksız)")
         if core.is_repeating(n) and not n.get("mali"):
             text += " ↻"
-        lbl = tk.Label(chip, text=text, bg=bg, fg=SUBTLE if done else ("#c92a2a" if late else TEXT),
+        lbl = tk.Label(chip, text=text, bg=bg, fg=SUBTLE if done else (HOLIDAY_FG if late else TEXT),
                        font=(FONT, 8, "overstrike" if done else "normal"), anchor="w", width=1, padx=4)
         lbl.pack(side="left", fill="x", expand=True)
         for w in (chip, lbl):  # kısa tıklama: düzenle; basılı tutup çekme: başka güne taşı

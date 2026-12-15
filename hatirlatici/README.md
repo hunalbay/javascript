@@ -215,3 +215,13 @@ Liste, arama, yapışkan not, pop-up ve Excel'e aktarma notun düz metnini kulla
   altında; Tümü listesinde ayrıca **✓ Tamamlanan**. Başlığa tıklayınca grup kapanır/açılır (hatırlanır).
   Ayarlar > Genel'den kapatılabilir.
 - **Hatırlatmasız süzgeci:** Sadece hatırlatması olmayan aktif notları gösterir.
+
+## Sürüm 1.9.2 yenilikleri
+
+- **Temalar:** Ayarlar > **Görünüm** bölümünden 8 tema seçilebilir: **Koyu** (varsayılan), Beyaz (eski görünüm),
+  Metalik, Pastel mavi, Pastel nane, Pastel lavanta, Pastel şeftali, Pastel vanilya. Seçim hemen uygulanır,
+  program yeniden başlatılmaz (açık notta kaydedilmemiş değişiklik varsa önce sorulur). Öncelik renkleri
+  (Kritik / Normal / Düşük) her temada aynı kalır. Renkler `notdefteri/tema.py` içindedir.
+- **Pencere çerçevesi:** Windows 11'de başlık çubuğu ve pencere kenar çizgisi temanın rengini alır, köşeler yuvarlak olur.
+  Windows 10'da başlık çubuğu koyu ya da açık olur; kenar ve köşeler Windows'un kendi görünümünde kalır.
+- Koyu temada notlardaki siyah yazı temanın yazı rengiyle, boyalı (vurgulu) yazı koyu renkle gösterilir; notların kendisi değişmez.

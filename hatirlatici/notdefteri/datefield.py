@@ -12,7 +12,8 @@ from tkinter import font as tkfont
 from tkinter import ttk
 
 from . import core
-from .widgets import ACCENT, ACCENT_SOFT, BORDER, CARD, DANGER, FONT, MUTED, SUBTLE, TEXT, mix
+from .widgets import (ACCENT, ACCENT_SOFT, BAD_FIELD, BORDER, CARD, DANGER, FONT, HOLIDAY_BG, HOLIDAY_FG, LINE,
+                      MUTED, SUBTLE, TEXT, mix)
 
 MASKS = {"date": "gg.aa.yyyy", "time": "ss:dd"}
 SEPARATORS = ".,/-: "
@@ -21,7 +22,7 @@ SEPARATORS = ".,/-: "
 def _setup_styles(widget):
     style = ttk.Style(widget)
     for name in ("Bad.TEntry",):
-        style.configure(name, fieldbackground="#fff5f5", background=CARD, bordercolor=DANGER,
+        style.configure(name, fieldbackground=BAD_FIELD, background=CARD, bordercolor=DANGER,
                         lightcolor=DANGER, darkcolor=DANGER, padding=(8, 5), insertcolor=TEXT)
         style.map(name, bordercolor=[("focus", DANGER)], lightcolor=[("focus", DANGER)],
                   darkcolor=[("focus", DANGER)])
@@ -266,7 +267,7 @@ class MaskedField(ttk.Entry):
         except tk.TclError:
             return
         style = str(self.cget("style") or "TEntry")
-        self.hint.configure(text=rest, bg="#fff5f5" if style == "Bad.TEntry" else CARD)
+        self.hint.configure(text=rest, bg=BAD_FIELD if style == "Bad.TEntry" else CARD)
         self.hint.place(x=x + 1, rely=0.5, anchor="w")
 
     def _hint_click(self, _e):
@@ -404,7 +405,7 @@ class DatePicker(_Picker):
         self.grid_frame.pack()
         quick = tk.Frame(self.body, bg=CARD)
         quick.pack(fill="x", pady=(8, 0))
-        tk.Frame(quick, bg="#eceef2", height=1).pack(fill="x", pady=(0, 8))
+        tk.Frame(quick, bg=LINE, height=1).pack(fill="x", pady=(0, 8))
         month_end = date(today.year, today.month, calendar.monthrange(today.year, today.month)[1])
         for txt, d in (("Bugün", today), ("Yarın", today + timedelta(days=1)),
                        ("Haftaya", today + timedelta(days=7)), ("Ay sonu", month_end)):
@@ -447,7 +448,7 @@ class DatePicker(_Picker):
             if c >= 5:
                 fg = SUBTLE
             if hol and not hol[2]:
-                bg, fg = "#fff0f0", "#c92a2a"
+                bg, fg = HOLIDAY_BG, HOLIDAY_FG
             if other:
                 fg = mix(fg, CARD, 0.55)
             if d == self.selected:

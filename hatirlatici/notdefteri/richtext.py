@@ -11,7 +11,8 @@ import tkinter as tk
 from tkinter import font as tkfont
 from tkinter import ttk
 
-from .widgets import ACCENT, ACCENT_SOFT, BORDER, CARD, FONT, MUTED, SUBTLE, TEXT, mix
+from .widgets import (ACCENT, ACCENT_SOFT, BORDER, CARD, DARK, FONT, HEAD_BG, MAIL_BG, MAIL_BORDER, MAIL_HOVER,
+                      MUTED, SUBTLE, TABLE_LINE, TEXT, TIP_BG, TOTAL_BG, mix)
 
 
 def safe_bind(widget, seq, func):
@@ -30,8 +31,6 @@ MARK_COLORS = [None, "#ffe066", "#ffc9c9", "#ffd8a8", "#d3f9d8", "#d0ebff", "#e5
 BULLET = "• "
 NUM_RE = re.compile(r"^(\d+)\. ")
 CHAR_TAGS = ("b", "i", "u", "s")
-TABLE_LINE = "#c9ced6"
-HEAD_BG, TOTAL_BG = "#eef1f6", "#fff8e6"
 
 
 def is_attr(tag):
@@ -406,30 +405,29 @@ class Table(tk.Frame):
 
 class MailChip(tk.Frame):
     """Notun içindeki Outlook iletisi etiketi. Çift tıklayınca posta kutusundaki asıl ileti açılır."""
-    BG, BORDER_C, HOVER = "#eef3ff", "#c9d6fb", "#e1e9ff"
 
     def __init__(self, parent, info, readonly=False):
-        super().__init__(parent, bg=self.BORDER_C, cursor="hand2")
+        super().__init__(parent, bg=MAIL_BORDER, cursor="hand2")
         self.info = dict(info)
         self.text_widget = parent
         self.readonly = readonly
-        inner = tk.Frame(self, bg=self.BG, cursor="hand2")
+        inner = tk.Frame(self, bg=MAIL_BG, cursor="hand2")
         inner.pack(padx=1, pady=1)
         from . import outlook
-        icon = tk.Label(inner, text="✉", bg=self.BG, fg=ACCENT, font=(FONT, 11), padx=6, cursor="hand2")
+        icon = tk.Label(inner, text="✉", bg=MAIL_BG, fg=ACCENT, font=(FONT, 11), padx=6, cursor="hand2")
         icon.pack(side="left")
-        subj = tk.Label(inner, text=_short(info.get("subject") or "(Konusuz ileti)", 60), bg=self.BG, fg=TEXT,
+        subj = tk.Label(inner, text=_short(info.get("subject") or "(Konusuz ileti)", 60), bg=MAIL_BG, fg=TEXT,
                         font=(FONT, 9, "bold"), cursor="hand2")
         subj.pack(side="left", pady=3)
         meta = " · ".join(x for x in (info.get("sender"), outlook.fmt_time(info.get("time", ""))) if x)
-        sub = tk.Label(inner, text="  " + meta if meta else "", bg=self.BG, fg=MUTED, font=(FONT, 8), cursor="hand2")
+        sub = tk.Label(inner, text="  " + meta if meta else "", bg=MAIL_BG, fg=MUTED, font=(FONT, 8), cursor="hand2")
         sub.pack(side="left", padx=(0, 8))
         self.parts = (self, inner, icon, subj, sub)
         for w in self.parts:
             w.bind("<Double-Button-1>", lambda e: self.open())
             w.bind("<Button-3>", self._menu)
-            w.bind("<Enter>", lambda e: self._paint(self.HOVER))
-            w.bind("<Leave>", lambda e: self._paint(self.BG))
+            w.bind("<Enter>", lambda e: self._paint(MAIL_HOVER))
+            w.bind("<Leave>", lambda e: self._paint(MAIL_BG))
         _Tip(inner, "Çift tıklayın: ileti Outlook'ta açılır")
 
     def _paint(self, bg):
@@ -520,9 +518,13 @@ class RichText(tk.Text):
     # -------------------------------------------------- etiket ayarları
     def ensure_tag(self, tag):
         if tag.startswith("fg:"):
-            self.tag_configure(tag, foreground=tag[3:])
+            color = tag[3:]
+            if DARK and color.lower() in ("#1f2430", "#000000", "#1f2328"):
+                color = TEXT  # koyu temada siyah yazı görünmez: temanın yazı rengiyle gösterilir
+            self.tag_configure(tag, foreground=color)
         elif tag.startswith("bg:"):
-            self.tag_configure(tag, background=tag[3:])
+            # boyalı (vurgulu) yazı açık renk zeminde: koyu temada da okunsun diye yazı koyu olur
+            self.tag_configure(tag, background=tag[3:], **({"foreground": "#1f2328"} if DARK else {}))
         elif tag.startswith("ind:"):
             n = int(tag[4:] or 0)
             self.tag_configure(tag, lmargin1=28 * n, lmargin2=28 * n)
@@ -691,7 +693,8 @@ class RichEditor(tk.Frame):
             t.bind("<Control-%s>" % k.upper(), lambda e, g=tag: self.toggle(g))
 
     # -------------------------------------------------- araç çubuğu
-    def _btn(self, text, cmd, tip=None, width=None, font=None, fg=TEXT):
+    def _btn(self, text, cmd, tip=None, width=None, font=None, fg=None):
+        fg = fg or TEXT
         b = tk.Label(self.tb, text=text, bg=CARD, fg=fg, font=font or (FONT, 10), padx=6, pady=2,
                      cursor="hand2", width=width)
         self._place(b)
@@ -1175,7 +1178,7 @@ class _Tip:
             self.tip.attributes("-topmost", True)
         except tk.TclError:
             pass
-        tk.Label(self.tip, text=self.text, bg="#2b2f36", fg="#ffffff", font=(FONT, 8), padx=6, pady=3,
+        tk.Label(self.tip, text=self.text, bg=TIP_BG, fg="#ffffff", font=(FONT, 8), padx=6, pady=3,
                  wraplength=260, justify="left").pack()
         self.tip.geometry("+%d+%d" % (self.w.winfo_rootx(), self.w.winfo_rooty() + self.w.winfo_height() + 4))
 

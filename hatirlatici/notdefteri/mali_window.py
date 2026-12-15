@@ -5,7 +5,8 @@ from datetime import datetime
 from tkinter import ttk
 
 from . import core, mali
-from .widgets import ACCENT, ACCENT_SOFT, BORDER, CARD, FONT, MUTED, SUBTLE, TEXT, RoundButton, mix
+from .widgets import (ACCENT, ACCENT_SOFT, BORDER, CARD, FONT, HOLIDAY_FG, HOVER, LINE, MUTED, OK_FG, SUBTLE,
+                      TEXT, WARN_BG, WARN_BORDER, WARN_FG, RoundButton, mix)
 
 def open_url(url):
     import webbrowser
@@ -71,7 +72,7 @@ class MaliTakvimWindow(tk.Toplevel):
         for key, name, desc, grp, _ in mali.ITEMS:
             if grp != group:
                 group = grp
-                tk.Label(listf, text=grp, bg="#f7f8fa", fg=MUTED, font=(FONT, 8, "bold"), anchor="w",
+                tk.Label(listf, text=grp, bg=HOVER, fg=MUTED, font=(FONT, 8, "bold"), anchor="w",
                          padx=12, pady=3).pack(fill="x")
             row = tk.Frame(listf, bg=CARD)
             row.pack(fill="x")
@@ -85,7 +86,7 @@ class MaliTakvimWindow(tk.Toplevel):
             nf.pack(fill="x")
             tk.Label(nf, text=name, bg=CARD, fg=TEXT, font=(FONT, 10, "bold"), anchor="w").pack(side="left")
             if key in self.existing:
-                tk.Label(nf, text="✓ Eklendi", bg=CARD, fg="#2b8a3e", font=(FONT, 8, "bold")).pack(side="left", padx=8)
+                tk.Label(nf, text="✓ Eklendi", bg=CARD, fg=OK_FG, font=(FONT, 8, "bold")).pack(side="left", padx=8)
             tk.Label(tf, text=desc, bg=CARD, fg=MUTED, font=(FONT, 8), anchor="w").pack(fill="x")
             tk.Label(tf, text="Kaynak: " + mali.SOURCES.get(key, ""), bg=CARD, fg=SUBTLE, font=(FONT, 7),
                      anchor="w").pack(fill="x")
@@ -99,7 +100,7 @@ class MaliTakvimWindow(tk.Toplevel):
                          padx=6).pack(side="right", padx=(6, 12))
                 tk.Label(row, text="Sıradaki: " + core.fmt_short(datetime.combine(d, datetime.min.time()))[:-6],
                          bg=CARD, fg=MUTED, font=(FONT, 9)).pack(side="right")
-            tk.Frame(listf, bg="#eef0f2", height=1).pack(fill="x")
+            tk.Frame(listf, bg=LINE, height=1).pack(fill="x")
 
         opt = tk.Frame(tax, bg=CARD)
         opt.pack(fill="x", pady=(14, 0))
@@ -139,12 +140,12 @@ class MaliTakvimWindow(tk.Toplevel):
                  "Bu seçim sonradan Ayarlar menüsünden de değiştirilebilir.", bg=CARD, fg=SUBTLE, font=(FONT, 8),
                  wraplength=640, justify="left").pack(anchor="w", pady=(2, 0))
 
-        src = tk.Frame(tax, bg="#fff8e6", highlightthickness=1, highlightbackground="#f5d58a")
+        src = tk.Frame(tax, bg=WARN_BG, highlightthickness=1, highlightbackground=WARN_BORDER)
         src.pack(fill="x", pady=(14, 0))
         RoundButton(src, "GİB Vergi Takvimi'ni aç ↗", kind="soft", size=9, pady=4,
                     command=lambda: open_url(mali.GIB_TAKVIM_URL)).pack(side="right", padx=10, pady=8)
         tk.Label(src, text="Kurallar resmi kaynaklardan alınmıştır (son kontrol: %s). GİB/SGK bazen süreleri uzatır; "
-                 "uzatma duyurulursa ilgili notu düzenleyin." % mali.CHECKED_ON, bg="#fff8e6", fg="#7a5a00",
+                 "uzatma duyurulursa ilgili notu düzenleyin." % mali.CHECKED_ON, bg=WARN_BG, fg=WARN_FG,
                  font=(FONT, 8), wraplength=470, justify="left").pack(side="left", padx=10, pady=8)
 
         self._build_holidays(body, today)
@@ -186,7 +187,7 @@ class MaliTakvimWindow(tk.Toplevel):
         tk.Label(hol, text="YAKLAŞAN TATİLLER", bg=CARD, fg=MUTED, font=(FONT, 9, "bold")).pack(anchor="w", pady=(4, 4))
         lst = tk.Frame(hol, bg=CARD, highlightthickness=1, highlightbackground=BORDER)
         lst.pack(fill="x")
-        red = "#c92a2a"
+        red = HOLIDAY_FG
         for first, last, name, half in mali.upcoming_holidays(today, 9):
             row = tk.Frame(lst, bg=CARD)
             row.pack(fill="x")
@@ -199,12 +200,12 @@ class MaliTakvimWindow(tk.Toplevel):
             days = (first - today).days
             tk.Label(row, text="%d gün sonra" % days if days else "Bugün", bg=CARD, fg=SUBTLE,
                      font=(FONT, 9)).pack(side="right", padx=12)
-            tk.Frame(lst, bg="#eef0f2", height=1).pack(fill="x")
-        src = tk.Frame(hol, bg="#fff8e6", highlightthickness=1, highlightbackground="#f5d58a")
+            tk.Frame(lst, bg=LINE, height=1).pack(fill="x")
+        src = tk.Frame(hol, bg=WARN_BG, highlightthickness=1, highlightbackground=WARN_BORDER)
         src.pack(fill="x", pady=(12, 0))
         tk.Label(src, text="Kaynak: %s. Sabit tatiller her yıl kendiliğinden gelir. Dini bayramlar %d–%d için "
                  "Diyanet listesinden kayıtlı; sonraki yıllar hesaplanır, “tahmini” yazar ve 1 gün sapabilir."
-                 % (mali.TATIL_KAYNAK, mali.FIRST_OFFICIAL_YEAR, mali.LAST_OFFICIAL_YEAR), bg="#fff8e6", fg="#7a5a00", font=(FONT, 8),
+                 % (mali.TATIL_KAYNAK, mali.FIRST_OFFICIAL_YEAR, mali.LAST_OFFICIAL_YEAR), bg=WARN_BG, fg=WARN_FG, font=(FONT, 8),
                  wraplength=630, justify="left").pack(anchor="w", padx=10, pady=(8, 4))
         RoundButton(src, "Diyanet Dini Günler'i aç ↗", kind="soft", size=9, pady=4,
                     command=lambda: open_url(mali.DIYANET_URL)).pack(anchor="w", padx=10, pady=(0, 8))

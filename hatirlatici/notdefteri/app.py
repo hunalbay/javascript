@@ -22,11 +22,12 @@ from .summary import SummaryWindow
 from .sticky import StickyNote
 from .tray import TrayIcon
 from .widgets import ask
-from .widgets import (ACCENT, ACCENT_SOFT, BG, BORDER, CARD, DANGER, FONT, IS_WIN, MUTED, SUBTLE, TEXT, NoteList,
-                      RoundButton, Switch, mix, round_rect, setup_style)
+from . import tema
+from .widgets import (ACCENT, ACCENT_SOFT, BG, BORDER, CARD, DANGER, DARK, FIELD, FONT, HEAD, IS_WIN, LINE, MUTED,
+                      SUBTLE, TEXT, NoteList, RoundButton, Switch, mix, round_rect, setup_style, tone)
 
 APP_NAME = "Hatırlatıcı Not Defteri"
-APP_VERSION = "1.9.1"
+APP_VERSION = "1.9.2"
 DEVELOPER = "Onur Gülçiçek"
 CREDIT = "Bu program %s tarafından geliştirilmiştir." % DEVELOPER
 SINGLE_PORT = 47613           # aynı anda tek kopya çalışsın diye
@@ -268,7 +269,7 @@ class Popup(tk.Toplevel):
         h = tk.Frame(body, bg=CARD)
         h.pack(fill="x")
         tk.Label(h, text=core.PRIORITY_NAME.get(note.get("priority"), "Normal").upper(),
-                 bg=mix(color, CARD, 0.86), fg=color, font=(FONT, 8, "bold"), padx=8, pady=1).pack(side="left")
+                 bg=mix(color, CARD, 0.86), fg=tone(color), font=(FONT, 8, "bold"), padx=8, pady=1).pack(side="left")
         tk.Label(h, text=core.fmt_friendly(core.from_iso(note.get("next_at"))), bg=CARD, fg=MUTED,
                  font=(FONT, 9)).pack(side="right")
 
@@ -288,7 +289,7 @@ class Popup(tk.Toplevel):
                 rep += "  ·  sonraki: " + core.fmt_friendly(nxt)
             tk.Label(body, text="↻ " + rep, bg=CARD, fg=SUBTLE, font=(FONT, 9), anchor="w").pack(fill="x", pady=(6, 0))
 
-        tk.Frame(body, bg="#eef0f2", height=1).pack(fill="x", pady=14)
+        tk.Frame(body, bg=LINE, height=1).pack(fill="x", pady=14)
         section_label(body, "ERTELE").pack(anchor="w", pady=(0, 6))
         s1 = tk.Frame(body, bg=CARD)
         s1.pack(anchor="w")
@@ -442,23 +443,23 @@ class App:
         root.bind_all("<Control-s>", lambda e: self.save() if self.editor_shown else None)
 
         # Üst başlık çubuğu
-        head = tk.Frame(root, bg=CARD)
+        head = tk.Frame(root, bg=HEAD)
         head.pack(fill="x")
-        tk.Frame(root, bg=BORDER, height=1).pack(fill="x")
-        hl = tk.Frame(head, bg=CARD)
+        tk.Frame(root, bg=LINE if DARK else BORDER, height=1).pack(fill="x")
+        hl = tk.Frame(head, bg=HEAD)
         hl.pack(side="left", padx=20, pady=12)
-        logo = tk.Canvas(hl, width=34, height=34, bg=CARD, highlightthickness=0)
+        logo = tk.Canvas(hl, width=34, height=34, bg=HEAD, highlightthickness=0)
         logo.pack(side="left", padx=(0, 10))
         round_rect(logo, 1, 1, 33, 33, 9, fill=ACCENT, outline="")
         for y in (11, 17, 23):
             logo.create_line(10, y, 24 if y < 23 else 18, y, fill="white", width=2.5, capstyle="round")
-        tt = tk.Frame(hl, bg=CARD)
+        tt = tk.Frame(hl, bg=HEAD)
         tt.pack(side="left")
-        tk.Label(tt, text="Notlarım", bg=CARD, fg=TEXT, font=(FONT, 15, "bold")).pack(anchor="w")
-        self.summary = tk.Label(tt, text="", bg=CARD, fg=MUTED, font=(FONT, 9))
+        tk.Label(tt, text="Notlarım", bg=HEAD, fg=TEXT, font=(FONT, 15, "bold")).pack(anchor="w")
+        self.summary = tk.Label(tt, text="", bg=HEAD, fg=MUTED, font=(FONT, 9))
         self.summary.pack(anchor="w")
 
-        hr = tk.Frame(head, bg=CARD)
+        hr = tk.Frame(head, bg=HEAD)
         hr.pack(side="right", padx=20)
         RoundButton(hr, "+  Yeni not", kind="primary", bold=True, padx=16, pady=8,
                     command=self.open_new_note).pack(side="right")
@@ -491,11 +492,13 @@ class App:
         self._placeholder(se, self.search_var, "Notlarda ara...")
         # Liste / Takvim görünümü
         self.view = self.store.settings.get("view", "liste")
+        # seçili Liste/Takvim ve süzgeç düğmesi
+        seg_colors = (ACCENT_SOFT, tone(ACCENT), mix(ACCENT, BG, 0.55)) if DARK else (CARD, ACCENT, BORDER)
         vw = tk.Frame(tb, bg=BG)
         vw.pack(side="left", padx=(14, 0))
         self.view_btns = {}
         for key, label in (("liste", "☰  Liste"), ("takvim", "▦  Takvim")):
-            b = RoundButton(vw, label, kind="ghost", pady=6, padx=12, active_colors=(CARD, ACCENT, BORDER),
+            b = RoundButton(vw, label, kind="ghost", pady=6, padx=12, active_colors=seg_colors,
                             command=lambda k=key: self.set_view(k))
             b.pack(side="left", padx=2)
             self.view_btns[key] = b
@@ -504,7 +507,7 @@ class App:
         seg.pack(side="right")
         self.filter_btns = {}
         for f in FILTERS:
-            b = RoundButton(seg, f, kind="ghost", pady=6, padx=12, active_colors=(CARD, ACCENT, BORDER),
+            b = RoundButton(seg, f, kind="ghost", pady=6, padx=12, active_colors=seg_colors,
                             command=lambda f=f: self.filter_var.set(f))
             b.pack(side="left", padx=2)
             self.filter_btns[f] = b
@@ -589,7 +592,7 @@ class App:
         section_label(tf, "NOT").pack(anchor="w", pady=(0, 4))
         from .richtext import RichEditor
         self.rich_editor = RichEditor(tf, flash=lambda m: self.flash_status(m),
-                                      height=6, width=30, wrap="word", relief="flat", bg="#fafbfc", fg=TEXT,
+                                      height=6, width=30, wrap="word", relief="flat", bg=FIELD, fg=TEXT,
                                       font=(FONT, 10), undo=True, highlightthickness=1,
                                       highlightbackground=BORDER, highlightcolor=ACCENT, padx=10, pady=8,
                                       insertbackground=TEXT)
@@ -719,6 +722,38 @@ class App:
         self.status.pack(side="left", fill="x", expand=True)
 
         root.after(80, self._place_sash)
+
+    # ------------------------------------------------------------ tema
+    def set_theme(self, name):
+        """Temayı değiştirir: renkler hemen uygulanır, program yeniden başlatılmaz."""
+        if name == tema.current or name not in tema.THEMES:
+            return
+        if not self.confirm_discard():  # açık notta kaydedilmemiş değişiklik varsa sor
+            return
+        self.store.settings["theme"] = name
+        self.store.save()
+        tema.apply(name)
+        filt = self.filter_var.get()
+        MaskedField_close_all()
+        for w in self.root.winfo_children():
+            if not isinstance(w, tk.Toplevel):  # yapışkan not ve hatırlatma pencereleri kalsın
+                w.destroy()
+        setup_style(self.root)
+        if hasattr(self, "list"):
+            del self.list  # eski liste silindi; build_ui yenisini kurana kadar listeyi tazeleme
+        self.loaded_state = None
+        self.current_id = None
+        self.build_ui()
+        self.filter_var.set(filt)
+        self.refresh_list()
+        self.load_note(core.new_note())
+        self.loaded_state = self.editor_state()
+        self.list.highlight(None)
+        self.open_settings()
+        self.settings_page.show("gorunum")
+        tema.paint_all_titlebars(self.root)
+        if getattr(self, "sticky", None):
+            self.sticky.refresh()
 
     def _place_sash(self):
         if not self.editor_shown:
@@ -850,6 +885,7 @@ class App:
         closed = set(self.store.settings.get("collapsed_groups", []))
         out = []
         for key, icon, name, color, hint in self.GROUPS:
+            color = {"timed": ACCENT, "plain": MUTED}.get(key, color)  # temaya uysun
             rows = [it for it in items if it["group"] == key]
             if not rows:
                 continue
@@ -1811,6 +1847,8 @@ def main():
     from . import trklavye
     trklavye.install()  # Ş, İ, Ğ, ı, ş, ğ Windows'ta doğru yazılsın
     store = core.Store()
+    tema.apply(tema.name_of(store.settings))   # varsayılan: Koyu
+    tema.install_titlebar_hook()
     root = tk.Tk()
 
     log_path = os.path.join(store.dir, "hata_kaydi.txt")
@@ -1828,6 +1866,7 @@ def main():
     hidden = "--gizli" in sys.argv or ("--otomatik" in sys.argv and store.settings.get("start_minimized", False))
     try:
         App(root, store, start_hidden=hidden, requests=early)
+        root.after(30, lambda: tema.paint_titlebar(root))
     except Exception:
         # Açılışta hata olursa sessizce kapanmasın: kaydet ve göster.
         exc, val, tb = sys.exc_info()

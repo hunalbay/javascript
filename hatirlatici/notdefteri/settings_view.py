@@ -2,11 +2,13 @@
 
 import tkinter as tk
 
-from .widgets import (ACCENT, ACCENT_SOFT, BG, BORDER, CARD, FONT, MUTED, SUBTLE, TEXT, RoundButton, Switch,
-                      round_rect)
+from . import tema
+from .widgets import (ACCENT, ACCENT_SOFT, BG, BORDER, CARD, FONT, HOVER, MUTED, SUBTLE, TEXT, TIP_BG, RoundButton,
+                      Switch, round_rect)
 
 SECTIONS = [
     ("genel", "⚙", "Genel"),
+    ("gorunum", "◐", "Görünüm"),
     ("yapiskan", "▤", "Yapışkan not"),
     ("ozet", "☀", "Günün özeti"),
     ("mali", "▦", "Mali takvim"),
@@ -79,7 +81,7 @@ class SettingsView(tk.Frame):
         if key == self.current:
             return
         row, ic, lb, bar = self.nav[key]
-        bg = "#f6f7f9" if on else CARD
+        bg = HOVER if on else CARD
         for w in (row, ic, lb, bar):
             w.configure(bg=bg)
 
@@ -160,6 +162,43 @@ class SettingsView(tk.Frame):
         self.app.store.settings["group_list"] = bool(self.group_var.get())
         self.app.store.save()
         self.app.refresh_list()
+
+    def _sec_gorunum(self, box):
+        self._head(box, "Görünüm", "Programın renklerini seçin. Seçim hemen uygulanır, yeniden başlatmak gerekmez.")
+        grid = tk.Frame(box, bg=CARD)
+        grid.pack(anchor="w", pady=(6, 0))
+        for i, name in enumerate(tema.THEMES):
+            self._theme_card(grid, name).grid(row=i // 4, column=i % 4, padx=(0, 12), pady=(0, 12))
+        tk.Label(box, text="Windows 11'de başlık çubuğu ve pencere kenarı da temanın rengini alır. "
+                           "Masaüstündeki yapışkan notun renkleri “Yapışkan not” bölümünden ayrıca seçilir.",
+                 bg=CARD, fg=SUBTLE, font=(FONT, 9), anchor="w", justify="left", wraplength=560).pack(fill="x")
+
+    def _theme_card(self, parent, name):
+        th = tema.THEMES[name]
+        sel = name == tema.current
+        w, h = 128, 150
+        c = tk.Canvas(parent, width=w, height=h, bg=CARD, highlightthickness=0, cursor="hand2")
+        frame = round_rect(c, 2, 2, w - 2, h - 2, 12, fill=HOVER, outline=ACCENT if sel else BORDER,
+                           width=2 if sel else 1)
+        x0, y0, x1, y1 = 14, 14, w - 14, 92   # küçük pencere önizlemesi
+        c.create_rectangle(x0, y0, x1, y1, fill=th["BG"], outline=th["FRAME"])
+        c.create_rectangle(x0 + 1, y0 + 1, x1, y0 + 20, fill=th["HEAD"], outline="")
+        c.create_rectangle(x0 + 6, y0 + 6, x0 + 14, y0 + 14, fill=th["ACCENT"], outline="")
+        c.create_rectangle(x1 - 26, y0 + 6, x1 - 6, y0 + 14, fill=th["ACCENT"], outline="")
+        for k, stripe in enumerate(("#e03131", "#339af0", "#868e96")):
+            yy = y0 + 27 + k * 20
+            c.create_rectangle(x0 + 6, yy, x1 - 6, yy + 15, fill=th["CARD"], outline="")
+            c.create_rectangle(x0 + 6, yy, x0 + 8, yy + 15, fill=stripe, outline="")
+            c.create_line(x0 + 14, yy + 7, x0 + 52, yy + 7, fill=th["TEXT"], width=2)
+        c.create_text(w / 2, 112, text=name, fill=TEXT, font=(FONT, 9, "bold"))
+        note = "✓ Seçili" if sel else ("Varsayılan" if name == tema.DEFAULT else "")
+        if note:
+            c.create_text(w / 2, 132, text=note, fill=ACCENT if sel else SUBTLE, font=(FONT, 8, "bold"))
+        if not sel:
+            c.bind("<Enter>", lambda e: c.itemconfigure(frame, outline=ACCENT))
+            c.bind("<Leave>", lambda e: c.itemconfigure(frame, outline=BORDER))
+            c.bind("<Button-1>", lambda e, n=name: self.app.set_theme(n))
+        return c
 
     def _sec_yapiskan(self, box):
         a = self.app
@@ -273,7 +312,7 @@ def _tip_name(widget, text):
     def enter(e):
         w = tk.Toplevel(widget)
         w.overrideredirect(True)
-        tk.Label(w, text=text, bg="#1f2328", fg="#ffffff", font=(FONT, 8), padx=6, pady=2).pack()
+        tk.Label(w, text=text, bg=TIP_BG, fg="#ffffff", font=(FONT, 8), padx=6, pady=2).pack()
         w.geometry("+%d+%d" % (e.x_root + 8, e.y_root + 14))
         tip["w"] = w
 

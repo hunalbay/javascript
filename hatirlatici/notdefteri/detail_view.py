@@ -5,7 +5,7 @@ from datetime import datetime
 from tkinter import ttk
 
 from . import core
-from .widgets import ACCENT, BORDER, CARD, FONT, MUTED, SUBTLE, TEXT, RoundButton, mix
+from .widgets import ACCENT, BORDER, CARD, FIELD, FONT, MUTED, SUBTLE, TEXT, RoundButton, mix, tone
 
 DONE_GREEN = "#2f9e44"
 
@@ -59,7 +59,7 @@ class DetailView(tk.Frame):
         tf = tk.Frame(inner, bg=CARD)
         tf.pack(fill="both", expand=True)
         from .richtext import RichText
-        self.text = RichText(tf, readonly=True, wrap="word", relief="flat", bg="#fafbfc", fg=TEXT, font=(FONT, 11),
+        self.text = RichText(tf, readonly=True, wrap="word", relief="flat", bg=FIELD, fg=TEXT, font=(FONT, 11),
                             highlightthickness=1, highlightbackground=BORDER, padx=12, pady=10, height=6,
                             cursor="arrow", spacing1=2, spacing3=2)
         sb = ttk.Scrollbar(tf, orient="vertical", command=self.text.yview)
@@ -72,7 +72,8 @@ class DetailView(tk.Frame):
         self.text.bind("<<Paste>>", lambda e: "break")
         self.text.bind("<<Cut>>", lambda e: "break")
 
-    def _chip(self, text, fg=MUTED, bg=None, bold=False):
+    def _chip(self, text, fg=None, bg=None, bold=False):
+        fg = fg or MUTED
         lbl = tk.Label(self.info, text=text, bg=bg or CARD, fg=fg, font=(FONT, 9, "bold" if bold else "normal"),
                        padx=6 if bg else 0)
         lbl.pack(side="left", padx=(0, 12))
@@ -81,7 +82,7 @@ class DetailView(tk.Frame):
         now = now or datetime.now()
         self.note_id = note["id"]
         color = core.PRIORITY_COLOR.get(note.get("priority"), ACCENT)
-        self.pill.configure(text=core.PRIORITY_NAME.get(note.get("priority"), "Normal"), fg=color,
+        self.pill.configure(text=core.PRIORITY_NAME.get(note.get("priority"), "Normal"), fg=tone(color),
                             bg=mix(color, CARD, 0.86))
         done = bool(note.get("done"))
         self.title.configure(text=note.get("title") or "(Başlıksız)", fg=SUBTLE if done else TEXT)
@@ -90,12 +91,12 @@ class DetailView(tk.Frame):
             w.destroy()
         nxt = core.from_iso(note.get("next_at"))
         if done:
-            self._chip("✓ Tamamlandı", fg=DONE_GREEN, bold=True)
+            self._chip("✓ Tamamlandı", fg=tone(DONE_GREEN), bold=True)
         elif nxt:
             self._chip("⏰ " + core.fmt_dt(nxt), fg=TEXT)
             text, level = core.remaining(nxt, now)
             c = core.REMAIN_COLORS[level]
-            self._chip(text, fg=c, bg=mix(c, CARD, 0.87), bold=True)
+            self._chip(text, fg=tone(c), bg=mix(c, CARD, 0.87), bold=True)
         else:
             self._chip("Hatırlatma yok")
         rep = core.describe_repeat(note.get("repeat"))

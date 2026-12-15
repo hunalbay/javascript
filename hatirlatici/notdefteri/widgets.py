@@ -8,7 +8,8 @@ from tkinter import ttk
 IS_WIN = sys.platform.startswith("win")
 FONT = "Segoe UI" if IS_WIN else "DejaVu Sans"
 
-# Renkler
+# Renkler (tema.apply() seçilen temanın renklerini buraya yazar; bunlar Beyaz temanın renkleri)
+DARK = False
 BG = "#f4f5f7"
 CARD = "#ffffff"
 BORDER = "#e3e6ea"
@@ -21,6 +22,30 @@ ACCENT_SOFT = "#edf1ff"
 SELECTED = "#e2e8ff"   # listede seçili / düzenlenen not
 HOVER = "#f6f7f9"
 DANGER = "#e03131"
+HEAD = "#ffffff"       # üst bölüm
+FIELD = "#fafbfc"      # yazı alanları
+LINE = "#eef0f2"       # ince ayırıcı çizgi
+GHOST_HOVER = "#eceef1"
+DANGER_SOFT = "#fff0f0"
+BAD_FIELD = "#fff5f5"
+OFF = "#cfd4da"
+OFF_ACTIVE = "#b5bcc4"
+CIRCLE = "#b8bec6"
+OTHER_MONTH = "#f7f8fa"
+HOLIDAY_BG = "#fff0f0"
+HALF_BG = "#fff7ef"
+HOLIDAY_FG = "#c92a2a"
+WARN_BG = "#fff8e6"
+WARN_BORDER = "#f5d58a"
+WARN_FG = "#7a5a00"
+TABLE_LINE = "#c9ced6"
+HEAD_BG = "#eef1f6"
+TOTAL_BG = "#fff8e6"
+MAIL_BG = "#eef3ff"
+MAIL_BORDER = "#c9d6fb"
+MAIL_HOVER = "#e1e9ff"
+TIP_BG = "#2b2f36"
+OK_FG = "#2b8a3e"
 
 
 def mix(color, other="#ffffff", t=0.85):
@@ -28,6 +53,11 @@ def mix(color, other="#ffffff", t=0.85):
     a = [int(color[i:i + 2], 16) for i in (1, 3, 5)]
     b = [int(other[i:i + 2], 16) for i in (1, 3, 5)]
     return "#%02x%02x%02x" % tuple(round(x + (y - x) * t) for x, y in zip(a, b))
+
+
+def tone(color):
+    """Renkli yazılar (öncelik, kalan süre) koyu zeminde de okunsun diye biraz açılır."""
+    return mix(color, "#ffffff", 0.3) if DARK else color
 
 
 def setup_style(root):
@@ -43,16 +73,43 @@ def setup_style(root):
                   darkcolor=[("focus", ACCENT)])
     style.map("TCombobox", fieldbackground=[("readonly", CARD)], selectbackground=[("readonly", CARD)],
               selectforeground=[("readonly", TEXT)])
-    style.configure("Vertical.TScrollbar", background="#cfd4da", troughcolor=CARD, bordercolor=CARD,
-                    lightcolor="#cfd4da", darkcolor="#cfd4da", arrowcolor=MUTED, gripcount=0, arrowsize=12)
-    style.map("Vertical.TScrollbar", background=[("active", "#b5bcc4")])
-    style.configure("Horizontal.TScale", background=ACCENT, troughcolor="#e3e6ea", bordercolor=CARD,
+    style.configure("Vertical.TScrollbar", background=OFF, troughcolor=CARD, bordercolor=CARD,
+                    lightcolor=OFF, darkcolor=OFF, arrowcolor=MUTED, gripcount=0, arrowsize=12)
+    style.map("Vertical.TScrollbar", background=[("active", OFF_ACTIVE)])
+    style.configure("Horizontal.TScale", background=ACCENT, troughcolor=BORDER, bordercolor=CARD,
                     lightcolor=ACCENT, darkcolor=ACCENT, sliderthickness=16, gripcount=0)
     style.map("Horizontal.TScale", background=[("active", ACCENT_HOVER)])
     style.configure("Sash", sashthickness=10, background=BG, bordercolor=BG, lightcolor=BG, darkcolor=BG)
     style.configure("TPanedwindow", background=BG)
     root.option_add("*TCombobox*Listbox.font", (FONT, 10))
     root.option_add("*TCombobox*Listbox.selectBackground", ACCENT)
+    root.option_add("*TCombobox*Listbox.background", CARD)
+    root.option_add("*TCombobox*Listbox.foreground", TEXT)
+    root.option_add("*Menu.background", CARD)
+    root.option_add("*Menu.foreground", TEXT)
+    root.option_add("*Menu.activeBackground", ACCENT)
+    root.option_add("*Menu.activeForeground", "#ffffff")
+    root.option_add("*Menu.disabledForeground", SUBTLE)
+    root.option_add("*Menu.relief", "flat")
+    for cls in ("Checkbutton", "Radiobutton"):
+        root.option_add("*%s.foreground" % cls, TEXT)
+        root.option_add("*%s.activeForeground" % cls, TEXT)
+        root.option_add("*%s.selectColor" % cls, FIELD)
+    for cls in ("Text", "Entry"):
+        root.option_add("*%s.insertBackground" % cls, TEXT)
+        root.option_add("*%s.selectBackground" % cls, mix(ACCENT, CARD, 0.45))
+        root.option_add("*%s.selectForeground" % cls, TEXT)
+        root.option_add("*%s.inactiveSelectBackground" % cls, mix(ACCENT, CARD, 0.7))
+    style.map("TEntry", selectbackground=[("focus", mix(ACCENT, CARD, 0.45))],
+              selectforeground=[("focus", TEXT)])
+    style.configure("TCheckbutton", background=CARD, foreground=TEXT)
+    style.configure("TRadiobutton", background=CARD, foreground=TEXT)
+    style.configure("TLabel", background=BG, foreground=TEXT)
+    style.configure("TFrame", background=BG)
+    style.configure("TSpinbox", foreground=TEXT, arrowcolor=MUTED)
+    style.configure("TEntry", foreground=TEXT)
+    style.configure("TCombobox", foreground=TEXT)
+    style.map("TEntry", foreground=[("disabled", SUBTLE)], fieldbackground=[("disabled", FIELD)])
     root.option_add("*Menu.font", (FONT, 10))
 
 
@@ -64,13 +121,23 @@ def round_rect(canvas, x1, y1, x2, y2, r, **kw):
 
 
 # (dolgu, yazı, kenar, üstüne gelince dolgu)
-BUTTON_KINDS = {
-    "primary": (ACCENT, "#ffffff", ACCENT, ACCENT_HOVER),
-    "secondary": (CARD, TEXT, BORDER, HOVER),
-    "soft": (ACCENT_SOFT, ACCENT, ACCENT_SOFT, mix(ACCENT, "#ffffff", 0.8)),
-    "ghost": (None, MUTED, None, "#eceef1"),
-    "danger": (None, DANGER, None, "#fff0f0"),
-}
+def _button_kinds():
+    return {
+        "primary": (ACCENT, "#ffffff", ACCENT, ACCENT_HOVER),
+        "secondary": (CARD, TEXT, BORDER, HOVER),
+        "soft": (ACCENT_SOFT, ACCENT, ACCENT_SOFT, mix(ACCENT, CARD, 0.8)),
+        "ghost": (None, MUTED, None, GHOST_HOVER),
+        "danger": (None, DANGER, None, DANGER_SOFT),
+    }
+
+
+BUTTON_KINDS = _button_kinds()
+
+
+def _theme_changed():
+    """tema.apply() renkleri değiştirince düğme renkleri de yenilensin."""
+    global BUTTON_KINDS
+    BUTTON_KINDS = _button_kinds()
 
 
 class RoundButton(tk.Canvas):
@@ -156,7 +223,7 @@ class Switch(tk.Canvas):
     def draw(self):
         self.delete("all")
         on = bool(self.var.get())
-        round_rect(self, 1, 2, 41, 22, 10, fill=ACCENT if on else "#cfd4da", outline="")
+        round_rect(self, 1, 2, 41, 22, 10, fill=ACCENT if on else OFF, outline="")
         x = 30 if on else 12
         self.create_oval(x - 8, 4, x + 8, 20, fill="#ffffff", outline="")
 
@@ -239,8 +306,8 @@ class NoteList(tk.Frame):
         ic.pack(side="left")
         tl = tk.Label(line, text=it["header"], bg=BG, fg=TEXT, font=(FONT, 9, "bold"), cursor="hand2", padx=6, pady=6)
         tl.pack(side="left")
-        cnt = tk.Label(line, text=str(it.get("count", 0)), bg=mix(it.get("color", ACCENT), "#ffffff", 0.85),
-                       fg=it.get("color", ACCENT), font=(FONT, 8, "bold"), padx=7, cursor="hand2")
+        cnt = tk.Label(line, text=str(it.get("count", 0)), bg=mix(it.get("color", ACCENT), CARD, 0.85),
+                       fg=tone(it.get("color", ACCENT)), font=(FONT, 8, "bold"), padx=7, cursor="hand2")
         cnt.pack(side="left")
         if it.get("hint"):
             tk.Label(line, text=it["hint"], bg=BG, fg=SUBTLE, font=(FONT, 8), cursor="hand2",
@@ -262,10 +329,10 @@ class NoteList(tk.Frame):
             chk.create_oval(3, 3, 23, 23, fill=ACCENT, outline=ACCENT)
             chk.create_line(8, 13, 12, 17, 18, 9, fill="#ffffff", width=2.2, capstyle="round", joinstyle="round")
         else:
-            chk.create_oval(3, 3, 23, 23, outline="#b8bec6", width=1.6)
+            chk.create_oval(3, 3, 23, 23, outline=CIRCLE, width=1.6)
         chk.bind("<Button-1>", lambda e, i=it["id"]: (self.on_toggle(i), "break")[1])
         chk.bind("<Enter>", lambda e, c=chk, d=it["done"]: (not d) and c.itemconfigure(1, outline=ACCENT))
-        chk.bind("<Leave>", lambda e, c=chk, d=it["done"]: (not d) and c.itemconfigure(1, outline="#b8bec6"))
+        chk.bind("<Leave>", lambda e, c=chk, d=it["done"]: (not d) and c.itemconfigure(1, outline=CIRCLE))
 
         txt = tk.Frame(row, bg=CARD)
         txt.pack(side="left", fill="x", expand=True, pady=8)
@@ -284,7 +351,7 @@ class NoteList(tk.Frame):
         s.pack(side="left")
         remain = tk.Label(sl, text="", bg=CARD, font=(FONT, 8, "bold"), padx=6, pady=0)
 
-        pill = tk.Label(row, text=it["pill"], bg=mix(it["color"], CARD, 0.86), fg=it["color"],
+        pill = tk.Label(row, text=it["pill"], bg=mix(it["color"], CARD, 0.86), fg=tone(it["color"]),
                         font=(FONT, 9, "bold"), padx=10, pady=2)
         pill.pack(side="right", padx=(8, 16), before=txt)  # önce sağdakilere yer ayrılır, yazı kalan alana sığar
         edit = None
@@ -302,7 +369,7 @@ class NoteList(tk.Frame):
                 dele.bind("<Button-1>", lambda e, i=it["id"]: (self.on_delete(i), "break")[1])
                 dele.bind("<Enter>", lambda e, w=dele: w.configure(bg=DANGER, fg="#ffffff"))
                 dele.bind("<Leave>", lambda e, w=dele: w.configure(bg=CARD, fg=DANGER))
-        sep = tk.Frame(self.inner, bg="#eef0f2", height=1)
+        sep = tk.Frame(self.inner, bg=LINE, height=1)
         sep.pack(fill="x")
 
         widgets = [row, txt, tl, t, pv, sl, s, chk]
@@ -332,7 +399,7 @@ class NoteList(tk.Frame):
             return
         text, level = core.remaining(p["due"], now)
         color = core.REMAIN_COLORS[level]
-        p["remain"].configure(text=text, fg=color, bg=mix(color, CARD, 0.87))
+        p["remain"].configure(text=text, fg=tone(color), bg=mix(color, CARD, 0.87))
         p["remain"].pack(side="left", padx=(8, 0))
 
     def update_remaining(self, now=None):
