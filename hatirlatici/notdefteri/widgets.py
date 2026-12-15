@@ -179,6 +179,7 @@ class NoteList(tk.Frame):
         self.on_toggle = on_toggle
         self.on_edit = on_edit or on_select
         self.on_delete = on_delete
+        self.on_header = None       # grup başlığına tıklama (aç/kapa)
         self.selected = None
         self.rows = {}
         self.parts = {}
@@ -217,9 +218,36 @@ class NoteList(tk.Frame):
         if not items:
             tk.Label(self.inner, text=empty_text, bg=CARD, fg=SUBTLE, font=(FONT, 11), pady=40).pack(fill="x")
         for it in items:
-            self._row(it)
+            if "header" in it:
+                self._header(it)
+            else:
+                self._row(it)
         self.highlight(self.selected)
         self.canvas.yview_moveto(0) if not items else None
+
+    def _header(self, it):
+        """Grup başlığı: ▾ HATIRLATMALI  5 — tıklayınca grup kapanır/açılır."""
+        h = tk.Frame(self.inner, bg=BG, cursor="hand2")
+        h.pack(fill="x")
+        tk.Frame(h, bg=BORDER, height=1).pack(fill="x", side="top")
+        line = tk.Frame(h, bg=BG, cursor="hand2")
+        line.pack(fill="x")
+        arrow = tk.Label(line, text="▸" if it.get("collapsed") else "▾", bg=BG, fg=MUTED, font=(FONT, 10),
+                         padx=12, cursor="hand2")
+        arrow.pack(side="left")
+        ic = tk.Label(line, text=it.get("icon", ""), bg=BG, fg=it.get("color", ACCENT), font=(FONT, 10), cursor="hand2")
+        ic.pack(side="left")
+        tl = tk.Label(line, text=it["header"], bg=BG, fg=TEXT, font=(FONT, 9, "bold"), cursor="hand2", padx=6, pady=6)
+        tl.pack(side="left")
+        cnt = tk.Label(line, text=str(it.get("count", 0)), bg=mix(it.get("color", ACCENT), "#ffffff", 0.85),
+                       fg=it.get("color", ACCENT), font=(FONT, 8, "bold"), padx=7, cursor="hand2")
+        cnt.pack(side="left")
+        if it.get("hint"):
+            tk.Label(line, text=it["hint"], bg=BG, fg=SUBTLE, font=(FONT, 8), cursor="hand2",
+                     padx=10).pack(side="left")
+        tk.Frame(h, bg=BORDER, height=1).pack(fill="x", side="bottom")
+        for w in [h, line] + list(line.winfo_children()):
+            w.bind("<Button-1>", lambda e, k=it.get("key"): self.on_header and self.on_header(k))
 
     def _row(self, it):
         row = tk.Frame(self.inner, bg=CARD, highlightthickness=2,

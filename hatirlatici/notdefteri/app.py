@@ -32,7 +32,7 @@ CREDIT = "Bu program %s tarafından geliştirilmiştir." % DEVELOPER
 SINGLE_PORT = 47613           # aynı anda tek kopya çalışsın diye
 TICK_MS = 10 * 1000           # hatırlatmalar 10 saniyede bir kontrol edilir
 MAX_POPUPS = 6
-FILTERS = ["Aktif", "Hatırlatmalı", "Tamamlanan", "Tümü"]
+FILTERS = ["Aktif", "Hatırlatmalı", "Hatırlatmasız", "Tamamlanan", "Tümü"]
 
 
 # --------------------------------------------------------------- tek kopya
@@ -519,6 +519,7 @@ class App:
         lc = card(paned)
         self.list = NoteList(lc, self.select_note, self.toggle_from_list, on_edit=self.edit_note,
                              on_delete=self.delete_note_by_id, on_open=self.open_detail)
+        self.list.on_header = self.toggle_group
         self.list.pack(fill="both", expand=True)
         self.list_card = lc
         cc = card(paned)
@@ -799,6 +800,8 @@ class App:
                 continue
             if f == "Hatırlatmalı" and not n.get("next_at"):
                 continue
+            if f == "Hatırlatmasız" and (n.get("next_at") or n.get("done")):
+                continue
             if f == "Tamamlanan" and not n.get("done"):
                 continue
             if q and q not in core.fold(n.get("title", "") + " " + n.get("body", "")):
@@ -820,12 +823,14 @@ class App:
             body = " · ".join(line.strip() for line in (n.get("body") or "").splitlines() if line.strip())
             if len(body) > 140:
                 body = body[:140].rstrip() + "…"
-            items.append(dict(id=n["id"], title=n.get("title") or "(Başlıksız)", subtitle="  ·  ".join(parts),
+            items.append(dict(id=n["id"], group=("done" if n.get("done") else "timed" if nxt else "plain"), title=n.get("title") or "(Başlıksız)", subtitle="  ·  ".join(parts),
                               preview=body, due=nxt if not n.get("done") else None,
                               subtitle_color=sub_color, color=core.PRIORITY_COLOR.get(n.get("priority"), ACCENT),
                               pill=core.PRIORITY_NAME.get(n.get("priority"), "Normal"), done=bool(n.get("done"))))
         empty = "Aramaya uyan not yok" if q else ("Henüz not yok. Sağ üstteki “+ Yeni not” ile başlayın." if not self.store.notes
                                                  else "Bu filtrede not yok")
+        if f in ("Aktif", "Tümü") and self.store.settings.get("group_list", True) and items:
+            items = self._grouped(items)
         self.list.selected = self.detail.note_id if self.detail_shown else self.current_id
         self.list.set_items(items, empty)
         self._refresh_detail()
@@ -835,6 +840,31 @@ class App:
         self.update_summary()
         if getattr(self, "sticky", None):
             self.sticky.refresh()
+
+    GROUPS = [("timed", "⏰", "HATIRLATMALI", "#3b5bdb", "en yakın hatırlatma üstte"),
+              ("plain", "✎", "HATIRLATMASIZ", "#6b7280", "zamanı olmayan veya hatırlatması geçmiş notlar"),
+              ("done", "✓", "TAMAMLANAN", "#2f9e44", "")]
+
+    def _grouped(self, items):
+        """Listeyi Hatırlatmalı / Hatırlatmasız (/ Tamamlanan) başlıkları altında toplar."""
+        closed = set(self.store.settings.get("collapsed_groups", []))
+        out = []
+        for key, icon, name, color, hint in self.GROUPS:
+            rows = [it for it in items if it["group"] == key]
+            if not rows:
+                continue
+            out.append(dict(header=name, key=key, icon=icon, color=color, count=len(rows),
+                            hint=hint, collapsed=key in closed))
+            if key not in closed:
+                out.extend(rows)
+        return out
+
+    def toggle_group(self, key):
+        closed = set(self.store.settings.get("collapsed_groups", []))
+        closed.symmetric_difference_update({key})
+        self.store.settings["collapsed_groups"] = sorted(closed)
+        self.store.save()
+        self.refresh_list()
 
     def update_summary(self):
         now = datetime.now()

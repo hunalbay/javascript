@@ -149,8 +149,17 @@ class SettingsView(tk.Frame):
                      a.minimized_var, a.toggle_start_minimized)
         self._switch(box, "Masaüstünde kısayol olsun", "Masaüstüne “Hatırlatıcı Not Defteri” kısayolu konur.",
                      a.desktop_var, a.toggle_desktop_shortcut)
+        self.group_var = tk.BooleanVar(value=bool(a.store.settings.get("group_list", True)))
+        self._switch(box, "Listede hatırlatmalı ve hatırlatmasız notları ayrı göster",
+                     "Aktif ve Tümü listesinde notlar başlıklar altında toplanır; başlığa tıklayınca grup kapanır.",
+                     self.group_var, self._set_group)
         self._button(box, "Pencereyi gizle", "Program kapanmaz, arka planda çalışmaya ve hatırlatmaya devam eder.",
                      "Gizle", a.hide)
+
+    def _set_group(self):
+        self.app.store.settings["group_list"] = bool(self.group_var.get())
+        self.app.store.save()
+        self.app.refresh_list()
 
     def _sec_yapiskan(self, box):
         a = self.app
