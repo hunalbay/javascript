@@ -208,3 +208,10 @@ Liste, arama, yapışkan not, pop-up ve Excel'e aktarma notun düz metnini kulla
   çift tıklayınca posta kutusundaki **asıl ileti** açılır (kopya saklanmaz, sadece iletinin kimliği).
   İleti taşındıysa konu ve tarihle aranır ve yeni yeri kaydedilir. Sağ tık: Outlook'ta aç / nottan kaldır.
   Outlook'la bağlantı `notdefteri/outlook_koprusu.vbs` ile Windows'un cscript aracı üzerinden yapılır.
+
+## Sürüm 1.9.1 yenilikleri
+
+- **Gruplu liste:** Aktif listede notlar **⏰ Hatırlatmalı** (en yakın üstte) ve **✎ Hatırlatmasız** başlıkları
+  altında; Tümü listesinde ayrıca **✓ Tamamlanan**. Başlığa tıklayınca grup kapanır/açılır (hatırlanır).
+  Ayarlar > Genel'den kapatılabilir.
+- **Hatırlatmasız süzgeci:** Sadece hatırlatması olmayan aktif notları gösterir.
