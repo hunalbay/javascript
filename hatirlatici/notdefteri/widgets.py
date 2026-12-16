@@ -435,9 +435,18 @@ class NoteList(tk.Frame):
         for w in self.rows.get(note_id, []):
             w.configure(bg=color)
 
+    LATE = "#e03131"
+
+    def _base(self, note_id):
+        """Satırın normal zemini: süresi geçen (tamamlanmamış) not hafif kırmızımsı, diğerleri kart rengi."""
+        p = self.parts.get(note_id) or {}
+        return mix(self.LATE, CARD, 0.90) if p.get("late") else CARD
+
     def _hover(self, note_id, on):
         if note_id != self.selected:
-            self._paint(note_id, HOVER if on else CARD)
+            p = self.parts.get(note_id) or {}
+            self._paint(note_id, (mix(self.LATE, CARD, 0.84) if p.get("late") else HOVER) if on
+                        else self._base(note_id))
 
     def _update_remain(self, note_id, now=None):
         from . import core
@@ -446,7 +455,13 @@ class NoteList(tk.Frame):
             return
         text, level = core.remaining(p["due"], now)
         color = core.REMAIN_COLORS[level]
-        p["remain"].configure(text=text, fg=tone(color), bg=mix(color, CARD, 0.87))
+        late = level == "late" and not p.get("done")
+        if late != bool(p.get("late")):          # zamanı yeni geçti (ya da ertelendi): zemin değişir
+            p["late"] = late
+            if note_id != self.selected:
+                self._paint(note_id, self._base(note_id))
+                p["row"].configure(highlightbackground=self._base(note_id), highlightcolor=self._base(note_id))
+        p["remain"].configure(text=text, fg=tone(color), bg=mix(color, CARD, 0.80 if late else 0.87))
         p["remain"].pack(side="left", padx=(8, 0))
 
     def update_remaining(self, now=None):
@@ -472,8 +487,9 @@ class NoteList(tk.Frame):
             p = self.parts.get(nid)
             if not p:
                 continue
-            self._paint(nid, SELECTED if on else CARD)
-            p["row"].configure(highlightbackground=ACCENT if on else CARD, highlightcolor=ACCENT if on else CARD)
+            base = self._base(nid)
+            self._paint(nid, SELECTED if on else base)
+            p["row"].configure(highlightbackground=ACCENT if on else base, highlightcolor=ACCENT if on else base)
             if not p["done"]:
                 p["title"].configure(fg=ACCENT if on else TEXT)
             self._style_edit(nid)

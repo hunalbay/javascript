@@ -257,7 +257,8 @@ Liste, arama, yapışkan not, pop-up ve Excel'e aktarma notun düz metnini kulla
   15 dk ertelemiyor ya da hatırlatmayı bitirmiyor; yalnızca pencere kapanır. Erteleme ve tamamlama sadece o
   düğmelere basınca olur. Kapatılan uyarı program açık kaldıkça yeniden açılmaz; program yeniden açılınca bekleyen
   not yine hatırlatılır. Tekrarlanan notlarda uyarıda **✓ Bu seferki tamam** düğmesi var.
-- **Süresi geçen not:** Listede "13 dk geçti" gibi geçen süre yazar (eskiden "gecikti").
+- **Süresi geçen not:** Listede "13 dk geçti" gibi geçen süre yazar (eskiden "gecikti") ve satırın zemini hafif
+  kırmızımsı olur; zamanı liste açıkken geçerse zemin kendiliğinden değişir.
 - **Yuvarlak tuş:** Notu tamamlamadan önce onay sorar (listede ve yapışkan notta).
 - **🗑 Silinenler:** Silinen notlar 72 saat burada durur; **↩ Geri al** ya da **Tamamen sil**. Süre dolunca
   kendiliğinden kalıcı silinir. Silme penceresinde **Tamamen sil** seçeneği de var (ikinci onayla).
