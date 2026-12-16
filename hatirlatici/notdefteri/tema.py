@@ -119,7 +119,9 @@ def paint_titlebar(win):
     if not sys.platform.startswith("win"):
         return
     try:
-        if not win.winfo_exists() or win.overrideredirect():
+        if not win.winfo_exists() or win.overrideredirect() or not win.winfo_ismapped():
+            return  # çerçevesiz ya da henüz ekranda olmayan pencereye dokunma
+        if getattr(type(win), "_tema_skip", False):
             return
         import ctypes
         from ctypes import wintypes
@@ -151,17 +153,29 @@ def paint_all_titlebars(root):
             paint_titlebar(w)
 
 
+def watch(win):
+    """Pencere ekrana ilk geldiğinde (ve her yeniden gösterilişinde) başlık çubuğunu boyar."""
+    if getattr(type(win), "_tema_skip", False):
+        return
+
+    def on_map(e):
+        if e.widget is win:
+            win.after(20, lambda: paint_titlebar(win))
+    try:
+        win.bind("<Map>", on_map, add="+")
+    except Exception:
+        pass
+
+
 def install_titlebar_hook():
-    """Sonradan açılan bütün pencerelerin (soru, hatırlatma, mali takvim...) başlık çubuğu da boyansın."""
+    """Sonradan açılan pencerelerin (soru, hatırlatma, mali takvim...) başlık çubuğu da boyansın.
+    Yapışkan not (_tema_skip) ve çerçevesiz pencerelere dokunulmaz."""
     if not sys.platform.startswith("win") or getattr(tk.Toplevel, "_tema_hook", False):
         return
     orig = tk.Toplevel.__init__
 
     def init(self, *a, **kw):
         orig(self, *a, **kw)
-        try:
-            self.after(10, lambda: paint_titlebar(self))
-        except Exception:
-            pass
+        watch(self)
     tk.Toplevel.__init__ = init
     tk.Toplevel._tema_hook = True

@@ -239,3 +239,10 @@ Liste, arama, yapışkan not, pop-up ve Excel'e aktarma notun düz metnini kulla
 
 - **Hızlı not kısayolu:** Kısayola basınca artık yeni not alanı açılmaz, pencere doğrudan notlarınızla (liste) açılır.
   Yazılıp kaydedilmemiş bir not varsa o kapatılmaz.
+
+## Sürüm 1.9.6 düzeltmeleri
+
+- **Yapışkan not açılmıyordu:** Açılışta veya "Masaüstünde yapışkan not göster" açılınca not görünmüyor,
+  sadece "Ekrana getir" ile geliyordu. Başlık çubuğu boyaması artık yapışkan nota ve henüz ekranda olmayan pencerelere
+  dokunmuyor. Not görünmezse program önce bir kez daha öne getirmeyi dener; yine görünmezse diğer pencere tipiyle
+  varsayılan konumda yeniden açar (en fazla iki deneme, `hata_kaydi.txt`'ye yazılır).

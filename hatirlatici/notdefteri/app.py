@@ -27,7 +27,7 @@ from .widgets import (ACCENT, ACCENT_SOFT, BG, BORDER, CARD, DANGER, DARK, FIELD
                       SUBTLE, TEXT, NoteList, RoundButton, Switch, mix, round_rect, setup_style, tone)
 
 APP_NAME = "Hatırlatıcı Not Defteri"
-APP_VERSION = "1.9.5"
+APP_VERSION = "1.9.6"
 DEVELOPER = "Onur Gülçiçek"
 CREDIT = "Bu program %s tarafından geliştirilmiştir." % DEVELOPER
 SINGLE_PORT = 47613           # aynı anda tek kopya çalışsın diye
@@ -1915,7 +1915,9 @@ def main():
     hidden = "--gizli" in sys.argv or ("--otomatik" in sys.argv and store.settings.get("start_minimized", False))
     try:
         App(root, store, start_hidden=hidden, requests=early)
-        root.after(30, lambda: tema.paint_titlebar(root))
+        if IS_WIN:
+            tema.watch(root)
+            root.after(60, lambda: tema.paint_titlebar(root))
     except Exception:
         # Açılışta hata olursa sessizce kapanmasın: kaydet ve göster.
         exc, val, tb = sys.exc_info()

@@ -72,6 +72,8 @@ def elide(fnt, text, width):
 
 
 class StickyNote(tk.Toplevel):
+    _tema_skip = True   # başlık çubuğu boyamasına dokunulmaz
+
     def __init__(self, app, framed=False):
         super().__init__(app.root)
         self.withdraw()  # hazırlanırken gizli; ayarlar bitince gösterilir (Windows'ta daha güvenli)
@@ -106,8 +108,9 @@ class StickyNote(tk.Toplevel):
         self.after(50, self.bring_to_front)
         self.after(1500, self._verify)
 
-    def _verify(self):
-        """Gerçekten ekranda mı? Değilse başlık çubuklu pencereyle yeniden aç ve durumu kayda yaz."""
+    def _verify(self, again=False):
+        """Gerçekten ekranda mı? Değilse önce bir kez daha öne getirmeyi dener; yine görünmezse
+        diğer pencere tipiyle (çerçeveli <-> çerçevesiz) varsayılan konumda yeniden açar."""
         try:
             info = "konum=%d,%d boyut=%dx%d gorunur=%s cizili=%s saydamlik=%s cerceveli=%s" % (
                 self.winfo_x(), self.winfo_y(), self.winfo_width(), self.winfo_height(),
@@ -117,12 +120,21 @@ class StickyNote(tk.Toplevel):
             return
         if self.winfo_viewable() and self.winfo_width() > 10:
             return
+        if not again:  # açılış anında Windows henüz hazır olmayabilir: bir kez daha dene
+            self.bring_to_front()
+            self.after(2500, lambda: self._verify(again=True))
+            return
         self.app.log("Yapışkan not görünmüyor: " + info)
-        if not self.framed:
-            self.settings["sticky_framed"] = True
-            self.app.store.save()
-            self.app.log("Yapışkan not başlık çubuklu pencere olarak yeniden açılıyor.")
-            self.app.after_idle_recreate_sticky()
+        tries = getattr(self.app, "_sticky_tries", 0)
+        if tries >= 2:  # iki tip de denendi; döngüye girme
+            return
+        self.app._sticky_tries = tries + 1
+        self.settings["sticky_framed"] = not self.framed
+        self.settings.pop("sticky_pos", None)
+        self.app.store.save()
+        self.app.log("Yapışkan not %s pencere olarak yeniden açılıyor."
+                     % ("başlık çubuklu" if not self.framed else "çerçevesiz"))
+        self.app.after_idle_recreate_sticky()
 
     # ---------------------------------------------------------- ayarlar
     def default_pos(self):
