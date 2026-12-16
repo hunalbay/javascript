@@ -72,7 +72,9 @@ Program açılınca kendi klasörüne ve masaüstüne mavi simgeli kısayol koya
   **Kaydet** ile not eklenir ve alan kapanır. **Vazgeç**, **✕** veya **Esc** kaydetmeden kapatır.
 - Bir **nota tıklayınca** altta notun tamamı görünür (salt okunur; tekrar tıklayınca veya Esc ile kapanır).
 - Listede her notun başlığının yanında içeriği görünür. Değiştirmek veya silmek için nota tıklayın; açılan
-  alandaki **✎ Düzenle** ve **Sil** düğmelerini kullanın (silmeden önce onay sorulur).
+  alandaki **✎ Düzenle** ve **Sil** düğmelerini kullanın. Silerken **Silinenlere taşı** (🗑 Silinenler'de 72 saat
+  durur, **↩ Geri al** ile geri gelir, sonra kendiliğinden silinir) ya da **Tamamen sil** (hemen, geri alınamaz) seçilir.
+- Listedeki **yuvarlak tuş** notu tamamlamadan önce onay sorar.
 - **Önem derecesi:** Düşük, Normal, Yüksek, Kritik. Kritik hatırlatmalar ekranın ortasında,
   diğerleri sağ altta açılır.
 - **Hatırlatma:** gün veya saat yazınca **Hatırlat** anahtarı kendiliğinden açılır. Sadece saat yazarsanız
@@ -130,8 +132,10 @@ Kapatmak için özetteki **Her gün göster** işaretini kaldırın ya da **Ayar
 
 ## Excel'e aktarma
 
-Üstteki **⇩ Excel'e aktar** düğmesi notları `.xlsx` dosyasına kaydeder (başlık, not, önem, durum, sonraki
-hatırlatma, tekrar, tarihler). Başlık satırında filtre düğmeleri vardır; yazdırınca yatay sayfaya sığar.
+Üstteki **⇩ Excel'e aktar** düğmesi **aktif** notları `.xlsx` dosyasına kaydeder (başlık, not, önem, durum, sonraki
+hatırlatma, tekrar, tarihler). Önce **Hatırlatmalı**, **Hatırlatmasız** ya da **İkisi de** seçilir; tamamlanan,
+silinen ve listede gizli mali takvim notları aktarılmaz. Dosya adı `16.12.2026 Notlarım.xlsx` gibi o günün tarihiyle
+gelir, kaydetme penceresinde değiştirilebilir. Başlık satırında filtre düğmeleri vardır; yazdırınca yatay sayfaya sığar.
 
 ## Masaüstü yapışkan not
 
@@ -246,3 +250,16 @@ Liste, arama, yapışkan not, pop-up ve Excel'e aktarma notun düz metnini kulla
   sadece "Ekrana getir" ile geliyordu. Başlık çubuğu boyaması artık yapışkan nota ve henüz ekranda olmayan pencerelere
   dokunmuyor. Not görünmezse program önce bir kez daha öne getirmeyi dener; yine görünmezse diğer pencere tipiyle
   varsayılan konumda yeniden açar (en fazla iki deneme, `hata_kaydi.txt`'ye yazılır).
+
+## Sürüm 1.9.7 düzeltmeleri
+
+- **Hatırlatma kendiliğinden ertelenmiyor:** Uyarıdaki **Notu aç**, **Kapat** ve pencerenin **✕**'i artık notu
+  15 dk ertelemiyor ya da hatırlatmayı bitirmiyor; yalnızca pencere kapanır. Erteleme ve tamamlama sadece o
+  düğmelere basınca olur. Kapatılan uyarı program açık kaldıkça yeniden açılmaz; program yeniden açılınca bekleyen
+  not yine hatırlatılır. Tekrarlanan notlarda uyarıda **✓ Bu seferki tamam** düğmesi var.
+- **Süresi geçen not:** Listede "13 dk geçti" gibi geçen süre yazar (eskiden "gecikti").
+- **Yuvarlak tuş:** Notu tamamlamadan önce onay sorar (listede ve yapışkan notta).
+- **🗑 Silinenler:** Silinen notlar 72 saat burada durur; **↩ Geri al** ya da **Tamamen sil**. Süre dolunca
+  kendiliğinden kalıcı silinir. Silme penceresinde **Tamamen sil** seçeneği de var (ikinci onayla).
+- **Excel'e aktar:** Yalnızca aktif notlar; Hatırlatmalı / Hatırlatmasız / İkisi de seçilir (eskiden listede gizli
+  mali takvim notları da sayılıyordu: 7 not görünürken 12 yazıyordu). Dosya adı "GG.AA.YYYY Notlarım".

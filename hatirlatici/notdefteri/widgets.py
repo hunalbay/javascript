@@ -255,6 +255,8 @@ class NoteList(tk.Frame):
         self.on_edit = on_edit or on_select
         self.on_delete = on_delete
         self.on_header = None       # grup başlığına tıklama (aç/kapa)
+        self.on_restore = None          # 🗑️ Silinenler: Geri al
+        self.on_delete_forever = None   # 🗑️ Silinenler: Tamamen sil
         self.selected = None
         self.rows = {}
         self.parts = {}
@@ -324,7 +326,44 @@ class NoteList(tk.Frame):
         for w in [h, line] + list(line.winfo_children()):
             w.bind("<Button-1>", lambda e, k=it.get("key"): self.on_header and self.on_header(k))
 
+    def _trash_row(self, it):
+        """🗑️ Silinenler satırı: soluk başlık, ne zaman silindiği, kalan süre, Geri al / Tamamen sil."""
+        row = tk.Frame(self.inner, bg=CARD)
+        row.pack(fill="x")
+        tk.Frame(row, bg=BORDER, width=4).pack(side="left", fill="y")
+        tk.Label(row, text="🗑", bg=CARD, fg=SUBTLE, font=(FONT, 12)).pack(side="left", padx=(14, 10), pady=12)
+        btns = tk.Frame(row, bg=CARD)
+        btns.pack(side="right", padx=(8, 16))
+
+        def dugme(yazi, renk, fn):
+            b = tk.Label(btns, text=yazi, bg=CARD, fg=renk, font=(FONT, 9, "bold"), padx=10, pady=3,
+                         cursor="hand2", highlightthickness=1, highlightbackground=mix(renk, CARD, 0.7))
+            b.pack(side="left", padx=(6, 0))
+            b.bind("<Button-1>", lambda e, i=it["id"]: (fn and fn(i), "break")[1])
+            b.bind("<Enter>", lambda e, w=b: w.configure(bg=renk, fg="#ffffff"))
+            b.bind("<Leave>", lambda e, w=b: w.configure(bg=CARD, fg=renk))
+        dugme("↩ Geri al", ACCENT, self.on_restore)
+        dugme("Tamamen sil", DANGER, self.on_delete_forever)
+        txt = tk.Frame(row, bg=CARD)
+        txt.pack(side="left", fill="x", expand=True, pady=8)
+        tl = tk.Frame(txt, bg=CARD)
+        tl.pack(fill="x")
+        tk.Label(tl, text=it["title"], bg=CARD, fg=MUTED, anchor="w", font=self.title_font).pack(side="left")
+        if it.get("preview"):
+            tk.Label(tl, text="—  " + it["preview"], bg=CARD, fg=SUBTLE, anchor="w",
+                     font=(FONT, 10)).pack(side="left", fill="x", expand=True, padx=(10, 0))
+        sl = tk.Frame(txt, bg=CARD)
+        sl.pack(fill="x")
+        tk.Label(sl, text=it["subtitle"], bg=CARD, fg=MUTED, anchor="w", font=(FONT, 9)).pack(side="left")
+        if it.get("trash_left"):
+            c = "#e03131"
+            tk.Label(sl, text=it["trash_left"], bg=mix(c, CARD, 0.87), fg=tone(c), font=(FONT, 8, "bold"),
+                     padx=6).pack(side="left", padx=(8, 0))
+        tk.Frame(self.inner, bg=LINE, height=1).pack(fill="x")
+
     def _row(self, it):
+        if it.get("trash"):
+            return self._trash_row(it)
         row = tk.Frame(self.inner, bg=CARD, highlightthickness=2,
                        highlightbackground=CARD, highlightcolor=CARD)
         row.pack(fill="x")

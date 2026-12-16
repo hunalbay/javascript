@@ -337,6 +337,7 @@ class Store:
         self.dir = directory or data_dir()
         self.path = os.path.join(self.dir, "notlar.json")
         self.notes = []
+        self.trash = []      # 🗑️ Silinenler: {"note": {...}, "deleted_at": iso}; TRASH_HOURS saat sonra kendiliğinden silinir
         self.settings = {"hide_info_shown": False}
         self.load()
 
@@ -347,6 +348,7 @@ class Store:
                     with open(p, "r", encoding="utf-8") as f:
                         data = json.load(f)
                     self.notes = data.get("notes", [])
+                    self.trash = [t for t in data.get("trash", []) if isinstance(t, dict) and t.get("note")]
                     self.settings.update(data.get("settings", {}))
                     for n in self.notes:
                         n.setdefault("repeat", default_repeat())
@@ -365,7 +367,7 @@ class Store:
             pass
 
     def save(self):
-        data = {"version": 1, "notes": self.notes, "settings": self.settings}
+        data = {"version": 1, "notes": self.notes, "trash": self.trash, "settings": self.settings}
         tmp = self.path + ".tmp"
         with open(tmp, "w", encoding="utf-8") as f:
             json.dump(data, f, ensure_ascii=False, indent=1)
@@ -392,8 +394,75 @@ class Store:
         self.save()
 
     def delete(self, note_id):
+        """Tamamen siler (geri alınamaz)."""
         self.notes = [n for n in self.notes if n["id"] != note_id]
         self.save()
+
+    # ---- 🗑️ Silinenler
+    def move_to_trash(self, note_id, now=None):
+        note = self.get(note_id)
+        if note is None:
+            return None
+        self.notes = [n for n in self.notes if n["id"] != note_id]
+        self.trash.append({"note": note, "deleted_at": to_iso(now or datetime.now())})
+        self.save()
+        return note
+
+    def trash_get(self, note_id):
+        for t in self.trash:
+            if t["note"].get("id") == note_id:
+                return t
+        return None
+
+    def restore(self, note_id):
+        t = self.trash_get(note_id)
+        if t is None:
+            return None
+        self.trash.remove(t)
+        self.notes.append(t["note"])
+        self.save()
+        return t["note"]
+
+    def delete_forever(self, note_id):
+        t = self.trash_get(note_id)
+        if t is None:
+            return None
+        self.trash.remove(t)
+        self.save()
+        return t["note"]
+
+    def purge_trash(self, now=None):
+        """72 saati dolan silinmiş notlar kalıcı olarak silinir. Silinen sayısını döner."""
+        now = now or datetime.now()
+        keep = [t for t in self.trash if not trash_expired(t, now)]
+        gone = len(self.trash) - len(keep)
+        if gone:
+            self.trash = keep
+            self.save()
+        return gone
+
+
+TRASH_HOURS = 72
+
+
+def trash_expires_at(t):
+    d = from_iso(t.get("deleted_at"))
+    return d + timedelta(hours=TRASH_HOURS) if d else None
+
+
+def trash_expired(t, now=None):
+    e = trash_expires_at(t)
+    return e is None or e <= (now or datetime.now())
+
+
+def trash_left_text(t, now=None):
+    """'41 sa sonra silinecek' / '25 dk sonra silinecek'."""
+    import math
+    e = trash_expires_at(t)
+    if not e:
+        return ""
+    mins = max(1, math.ceil(((e - (now or datetime.now())).total_seconds()) / 60))
+    return fmt_duration(mins) + " sonra kalıcı silinecek"
 
 
 # ------------------------------------------------------ tarih/saat girişi
@@ -486,13 +555,13 @@ def fmt_duration(minutes):
 
 
 def remaining(dt, now=None):
-    """(yazı, seviye) döner: ('3 sa 20 dk kaldı', 'mid') veya ('25 dk gecikti', 'late')."""
+    """(yazı, seviye) döner: ('3 sa 20 dk kaldı', 'mid') veya ('25 dk geçti', 'late')."""
     import math
     now = now or datetime.now()
     secs = (dt - now).total_seconds()
     if secs <= 0:
         late = int(-secs // 60)
-        return ("%s gecikti" % fmt_duration(late) if late >= 1 else "Şimdi", "late")
+        return ("%s geçti" % fmt_duration(late) if late >= 1 else "Şimdi", "late")
     mins = math.ceil(secs / 60)
     level = "far" if mins > 1440 else "mid" if mins > 120 else "near" if mins > 15 else "urgent"
     return fmt_duration(mins) + " kaldı", level

@@ -27,13 +27,13 @@ from .widgets import (ACCENT, ACCENT_SOFT, BG, BORDER, CARD, DANGER, DARK, FIELD
                       SUBTLE, TEXT, NoteList, RoundButton, Switch, mix, round_rect, setup_style, tone)
 
 APP_NAME = "Hatırlatıcı Not Defteri"
-APP_VERSION = "1.9.6"
+APP_VERSION = "1.9.7"
 DEVELOPER = "Onur Gülçiçek"
 CREDIT = "Bu program %s tarafından geliştirilmiştir." % DEVELOPER
 SINGLE_PORT = 47613           # aynı anda tek kopya çalışsın diye
 TICK_MS = 10 * 1000           # hatırlatmalar 10 saniyede bir kontrol edilir
 MAX_POPUPS = 6
-FILTERS = ["Aktif", "Hatırlatmalı", "Hatırlatmasız", "Tamamlanan", "Tümü"]
+FILTERS = ["Aktif", "Hatırlatmalı", "Hatırlatmasız", "Tamamlanan", "Tümü", "Silinenler"]
 
 
 # --------------------------------------------------------------- tek kopya
@@ -258,7 +258,7 @@ class Popup(tk.Toplevel):
         self.attributes("-topmost", True)
         if IS_WIN:
             self.attributes("-toolwindow", True)
-        self.protocol("WM_DELETE_WINDOW", lambda: self.snooze_minutes(15))
+        self.protocol("WM_DELETE_WINDOW", self.dismiss)  # ✕ yalnızca pencereyi kapatır; erteleme yapmaz
 
         box = tk.Frame(self, bg=CARD)
         box.pack(fill="both", expand=True, padx=1, pady=1)
@@ -315,8 +315,15 @@ class Popup(tk.Toplevel):
         f.pack(fill="x", pady=(16, 0))
         RoundButton(f, "Notu aç", kind="ghost", pady=7, command=self.open_note).pack(side="left")
         RoundButton(f, "Kapat", kind="primary", bold=True, pady=7, padx=20, command=self.dismiss).pack(side="right")
-        RoundButton(f, "Tekrarı bitir" if core.is_repeating(note) else "✓  Tamamlandı", kind="secondary", pady=7,
-                    command=self.complete).pack(side="right", padx=8)
+        if core.is_repeating(note):
+            RoundButton(f, "Tekrarı bitir", kind="ghost", pady=7, command=self.complete).pack(side="right", padx=(8, 0))
+            RoundButton(f, "✓  Bu seferki tamam", kind="secondary", pady=7,
+                        command=self.skip).pack(side="right", padx=8)
+        else:
+            RoundButton(f, "✓  Tamamlandı", kind="secondary", pady=7, command=self.complete).pack(side="right", padx=8)
+        tk.Label(body, text="Kapat ya da Notu aç notu değiştirmez: tamamlamak ya da ertelemek için yukarıdaki "
+                 "düğmeleri kullanın.", bg=CARD, fg=SUBTLE, font=(FONT, 8), wraplength=self.W - 44,
+                 justify="left", anchor="w").pack(fill="x", pady=(8, 0))
 
         self.centered = note.get("priority") == "kritik"
         self.place_on_screen(app.popups.values())
@@ -368,6 +375,9 @@ class Popup(tk.Toplevel):
     def complete(self):
         self.app.popup_action(self, "complete")
 
+    def skip(self):
+        self.app.popup_action(self, "skip")
+
     def open_note(self):
         self.app.popup_action(self, "open")
 
@@ -379,6 +389,9 @@ class App:
         self.root = root
         self.store = store
         self.popups = {}
+        # Kapat / ✕ / Notu aç ile kapatılan uyarılar: (not, zaman) — program açık kaldıkça aynı uyarı yeniden
+        # açılmaz; not "geçti" olarak listede kalır. Program yeniden açılınca bekleyen not yine hatırlatılır.
+        self.popup_seen = set()
         self.current_id = None
         self.loaded_state = None
         self.requests = requests or queue.Queue()   # simge ve ikinci açılıştan gelen istekler
@@ -490,7 +503,7 @@ class App:
         tb.pack(fill="x", pady=(0, 12))
         self.search_var = tk.StringVar()
         self.search_var.trace_add("write", lambda *a: self.refresh_list())
-        se = ttk.Entry(tb, textvariable=self.search_var, width=34)
+        se = ttk.Entry(tb, textvariable=self.search_var, width=26)
         se.pack(side="left")
         self._placeholder(se, self.search_var, "Notlarda ara...")
         # Liste / Takvim görünümü
@@ -510,7 +523,7 @@ class App:
         seg.pack(side="right")
         self.filter_btns = {}
         for f in FILTERS:
-            b = RoundButton(seg, f, kind="ghost", pady=6, padx=12, active_colors=seg_colors,
+            b = RoundButton(seg, f, kind="ghost", pady=6, padx=10, active_colors=seg_colors,
                             command=lambda f=f: self.filter_var.set(f))
             b.pack(side="left", padx=2)
             self.filter_btns[f] = b
@@ -525,6 +538,8 @@ class App:
         lc = card(paned)
         self.list = NoteList(lc, self.select_note, self.toggle_from_list, on_edit=self.edit_note,
                              on_delete=self.delete_note_by_id, on_open=self.open_detail)
+        self.list.on_restore = self.restore_from_trash
+        self.list.on_delete_forever = self.delete_forever_from_trash
         self.list.on_header = self.toggle_group
         self.list.pack(fill="both", expand=True)
         self.list_card = lc
@@ -773,6 +788,39 @@ class App:
         if total > 1:
             self.paned.sashpos(0, max(140, total - need - 14))  # 10 px bölme çizgisinin kendisi
 
+    def _sync_trash_label(self):
+        b = getattr(self, "filter_btns", {}).get("Silinenler")
+        if b is not None:
+            n = len(self.store.trash)
+            try:
+                b.set_text("🗑 Silinenler" + (" (%d)" % n if n else ""))
+            except (AttributeError, tk.TclError):
+                pass
+
+    def _refresh_trash(self, q, now):
+        items = []
+        for t in sorted(self.store.trash, key=lambda t: t.get("deleted_at") or "", reverse=True):
+            n = t["note"]
+            if q and q not in core.fold(n.get("title", "") + " " + n.get("body", "")):
+                continue
+            d = core.from_iso(t.get("deleted_at"))
+            body = " · ".join(line.strip() for line in (n.get("body") or "").splitlines() if line.strip())
+            if len(body) > 140:
+                body = body[:140].rstrip() + "…"
+            items.append(dict(id=n["id"], trash=True, title=n.get("title") or "(Başlıksız)",
+                              subtitle="Silindi: %s" % (core.fmt_friendly(d, now) if d else "?"),
+                              trash_left=core.trash_left_text(t, now), preview=body, due=None,
+                              color=core.PRIORITY_COLOR.get(n.get("priority"), ACCENT),
+                              pill=core.PRIORITY_NAME.get(n.get("priority"), "Normal"), done=False))
+        self.list.selected = None
+        self.list.set_items(items, "Aramaya uyan not yok" if q else
+                            "Silinen not yok. Silinen notlar burada %d saat durur, sonra kendiliğinden silinir."
+                            % core.TRASH_HOURS)
+        if self.view == "takvim":
+            self.calendar.set_notes([])
+        self._shown_notes = []
+        self.update_summary()
+
     def _sync_filters(self):
         for f, b in self.filter_btns.items():
             b.set_active(f == self.filter_var.get())
@@ -831,6 +879,11 @@ class App:
         f = self.filter_var.get()
         q = self.search_text()
         now = datetime.now()
+        self.store.purge_trash(now)       # 72 saati dolanlar kalıcı silinir
+        self._sync_trash_label()
+        if f == "Silinenler":
+            self._refresh_trash(q, now)
+            return
         items = []
         shown = []  # filtre ve aramaya uyan notlar (takvim de bunları gösterir)
         for n in core.sort_notes(self.store.notes):
@@ -1155,24 +1208,29 @@ class App:
     def export_excel(self):
         from tkinter import filedialog
         from . import export
-        if not self.store.notes:
-            messagebox.showinfo(APP_NAME, "Aktarılacak not yok.", parent=self.root)
+        # Yalnızca aktif notlar (tamamlananlar, silinenler ve listede gizli mali takvim notları hariç),
+        # listedeki gibi Hatırlatmalı / Hatırlatmasız ayrılır
+        aktif = [n for n in core.sort_notes(self.store.notes)
+                 if not n.get("done") and not core.hidden_in_list(n, self.store.settings)]
+        hat = [n for n in aktif if n.get("next_at")]
+        hatsiz = [n for n in aktif if not n.get("next_at")]
+        if not aktif:
+            messagebox.showinfo(APP_NAME, "Aktarılacak aktif not yok.", parent=self.root)
             return
-        which = "all"
-        shown = getattr(self, "_shown_notes", None)
-        if shown is not None and len(shown) != len(self.store.notes):
-            which = ask(self.root, APP_NAME, "Hangi notlar Excel'e aktarılsın?",
-                        [("all", "Tüm notlar (%d)" % len(self.store.notes)),
-                         ("shown", "Listede görünenler (%d)" % len(shown)), (None, "Vazgeç")], default="all")
-            if which is None:
-                return
-        notes = self.store.notes if which == "all" else shown
+        secenek = [(k, y) for k, y, l in (("hat", "Hatırlatmalı (%d)" % len(hat), hat),
+                                          ("hatsiz", "Hatırlatmasız (%d)" % len(hatsiz), hatsiz),
+                                          ("ikisi", "İkisi de (%d)" % len(aktif), aktif)) if l]
+        which = ask(self.root, APP_NAME, "Hangi aktif notlar Excel'e aktarılsın?\n\nTamamlanan ve silinen notlar "
+                    "aktarılmaz.", secenek + [(None, "Vazgeç")], default="ikisi" if hat and hatsiz else secenek[0][0])
+        if which is None:
+            return
+        notes = {"hat": hat, "hatsiz": hatsiz}.get(which, aktif)
         start_dir = os.path.join(os.path.expanduser("~"), "Documents")
         if not os.path.isdir(start_dir):
             start_dir = os.path.expanduser("~")
         path = filedialog.asksaveasfilename(
             parent=self.root, title="Excel'e aktar", defaultextension=".xlsx", initialdir=start_dir,
-            initialfile="Notlarim_%s.xlsx" % datetime.now().strftime("%Y-%m-%d"),
+            initialfile="%s Notlarım.xlsx" % datetime.now().strftime("%d.%m.%Y"),   # ör. 16.12.2026 Notlarım.xlsx
             filetypes=[("Excel dosyası", "*.xlsx")])
         if not path:
             return
@@ -1492,6 +1550,13 @@ class App:
         if not note:
             return
         clean = self.loaded_state is None or self.editor_state() == self.loaded_state
+        if not note.get("done"):          # yanlışlıkla tıklanmasın: önce son bir onay
+            ad = note.get("title") or "Not"
+            tekrar = core.is_repeating(note) and note.get("next_at")
+            soru = ("“%s” notunun bu seferki hatırlatması tamamlansın mı?\n\nSonraki tekrarı yine hatırlatılır." % ad
+                    if tekrar else "“%s” tamamlansın mı?\n\nNot “Tamamlanan” notlara taşınır." % ad)
+            if ask(self.root, APP_NAME, soru, [("yes", "✓  Tamamla"), (None, "Vazgeç")], default=None) != "yes":
+                return
         if note.get("done"):
             note["done"] = False
             core.schedule_on_save(note)
@@ -1551,18 +1616,52 @@ class App:
         note = self.store.get(note_id)
         if not note:
             return
-        if ask(self.root, APP_NAME, "“%s” silinsin mi?\n\nBu işlem geri alınamaz." % (note.get("title") or "Not"),
-               [("yes", "Sil"), (None, "Vazgeç")], danger="yes") != "yes":
+        ad = note.get("title") or "Not"
+        secim = ask(self.root, APP_NAME,
+                    "“%s” silinsin mi?\n\nSilinen not 🗑️ Silinenler kutusunda %d gün (%d saat) durur; bu sürede geri "
+                    "alabilirsiniz. %d saat sonra kendiliğinden tamamen silinir.\n\n“Tamamen sil” notu çöp kutusuna "
+                    "göndermeden hemen siler; geri alınamaz."
+                    % (ad, core.TRASH_HOURS // 24, core.TRASH_HOURS, core.TRASH_HOURS),
+                    [("trash", "Silinenlere taşı"), ("forever", "Tamamen sil"), (None, "Vazgeç")], default=None,
+                    danger="forever")
+        if secim == "forever" and ask(self.root, APP_NAME, "“%s” geri alınamaz şekilde silinecek.\n\nEmin misiniz?" % ad,
+                                      [("yes", "Tamamen sil"), (None, "Vazgeç")], default=None, danger="yes") != "yes":
+            return
+        if secim not in ("trash", "forever"):
             return
         self.close_popup(note_id)
-        self.store.delete(note_id)
+        if secim == "trash":
+            self.store.move_to_trash(note_id)
+        else:
+            self.store.delete(note_id)
         if note_id == self.current_id:  # düzenlenmekte olan not silindiyse not alanını kapat
             self.loaded_state = None
             self.current_id = None
             self.reset_editor()
             self.hide_editor()
         self.refresh_list()
-        self.flash_status("“%s” silindi." % (note.get("title") or "Not"))
+        self.flash_status("“%s” Silinenler'e taşındı (%d saat içinde geri alınabilir)." % (ad, core.TRASH_HOURS)
+                          if secim == "trash" else "“%s” tamamen silindi." % ad)
+
+    # ---- 🗑️ Silinenler
+    def restore_from_trash(self, note_id):
+        note = self.store.restore(note_id)
+        if note is None:
+            return
+        self.refresh_list()
+        self.flash_status("“%s” geri alındı." % (note.get("title") or "Not"))
+
+    def delete_forever_from_trash(self, note_id):
+        t = self.store.trash_get(note_id)
+        if t is None:
+            return
+        ad = t["note"].get("title") or "Not"
+        if ask(self.root, APP_NAME, "“%s” geri alınamaz şekilde silinecek.\n\nEmin misiniz?" % ad,
+               [("yes", "Tamamen sil"), (None, "Vazgeç")], default=None, danger="yes") != "yes":
+            return
+        self.store.delete_forever(note_id)
+        self.refresh_list()
+        self.flash_status("“%s” tamamen silindi." % ad)
 
     def flash_status(self, text):
         self.status.configure(text=text, fg=ACCENT, font=(FONT, 9, "bold"))
@@ -1579,7 +1678,7 @@ class App:
     def tick(self):
         try:
             for note in core.due_notes(self.store.notes):
-                if note["id"] in self.popups:
+                if note["id"] in self.popups or (note["id"], note.get("next_at")) in self.popup_seen:
                     continue
                 if len(self.popups) >= MAX_POPUPS:
                     break
@@ -1589,6 +1688,8 @@ class App:
             if minute != self._last_minute:
                 self.maybe_show_summary()  # kalan süreler ve "Bugün/Yarın" yazıları güncel kalsın
                 self._last_minute = minute
+                if self.store.purge_trash():
+                    self.refresh_list()
                 self.list.update_remaining()
                 self._refresh_detail()
                 if self.sticky:
@@ -1606,20 +1707,22 @@ class App:
         self.close_popup(popup.note_id)
         if note is None:
             return
+        if action in ("dismiss", "open"):
+            # Yalnızca pencere kapanır: not ertelenmez, tamamlanmaz (kullanıcı kendisi seçmeli)
+            self.popup_seen.add((note["id"], note.get("next_at")))
+            if action == "open":
+                self.open_note_by_id(note["id"])  # pencereyi açar ve notu düzenleme alanında gösterir
+            return
         if action == "snooze":
             core.snooze(note, when)
-        elif action == "dismiss":
-            core.dismiss(note)
         elif action == "complete":
             core.complete(note)
-        elif action == "open":
-            core.snooze(note, datetime.now().replace(second=0, microsecond=0) + timedelta(minutes=15))
+        elif action == "skip":
+            core.skip_occurrence(note)
         self.store.save()
         self.refresh_list()
         if self.current_id == note["id"] and self.loaded_state == self.editor_state():
             self.load_note(note)
-        if action == "open":
-            self.open_note_by_id(note["id"])  # pencereyi açar ve notu düzenleme alanında gösterir
 
     # -------------------------------------------- gizle / göster / çık
     def hide(self, quiet=False):
