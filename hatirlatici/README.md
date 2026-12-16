@@ -251,7 +251,7 @@ Liste, arama, yapışkan not, pop-up ve Excel'e aktarma notun düz metnini kulla
   dokunmuyor. Not görünmezse program önce bir kez daha öne getirmeyi dener; yine görünmezse diğer pencere tipiyle
   varsayılan konumda yeniden açar (en fazla iki deneme, `hata_kaydi.txt`'ye yazılır).
 
-## Sürüm 1.9.7 düzeltmeleri
+## Sürüm 2.1 düzeltmeleri
 
 - **Hatırlatma kendiliğinden ertelenmiyor:** Uyarıdaki **Notu aç**, **Kapat** ve pencerenin **✕**'i artık notu
   15 dk ertelemiyor ya da hatırlatmayı bitirmiyor; yalnızca pencere kapanır. Erteleme ve tamamlama sadece o
