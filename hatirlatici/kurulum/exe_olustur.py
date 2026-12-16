@@ -1,4 +1,5 @@
 """Tek dosyalık Windows kurulumu (.exe) oluşturur: python3 kurulum/exe_olustur.py [--runtime ESKI_KURULUM.exe]
+Güncelleme kurulumu (Python'suz, kurulu sürümün üzerine): python3 kurulum/exe_olustur.py --guncelleme
 
 Python çalışma ortamı (python klasörü) dist/onbellek/python içinde aranır. Yoksa eski bir kurulum
 dosyası verilerek içinden çıkarılır (7z gerekir). Kurulum için makensis gerekir.
@@ -39,9 +40,13 @@ def main(argv):
     shutil.copytree(os.path.join(ROOT, "assets"), os.path.join(stage, "assets"))
     for name in ("NotDefteri.pyw", "Baslat.bat", "README.md"):
         shutil.copy2(os.path.join(ROOT, name), stage)
-    shutil.copytree(runtime(old), os.path.join(stage, "python"), ignore=ignore)
-    out = os.path.join(DIST, "HatirlaticiNotDefteri_Kurulum.exe")
-    cmd = ["makensis", "-V2", "-DVERSION=%s" % version, "-DSRC=%s" % stage, "-DOUT=%s" % out,
+    guncelleme = "--guncelleme" in argv
+    if not guncelleme:
+        shutil.copytree(runtime(old), os.path.join(stage, "python"), ignore=ignore)
+    out = os.path.join(DIST, "HatirlaticiNotDefteri_%s_Guncelleme.exe" % version if guncelleme
+                       else "HatirlaticiNotDefteri_Kurulum.exe")
+    cmd = ["makensis", "-V2", "-DVERSION=%s" % version, "-DSRC=%s" % stage, "-DOUT=%s" % out] \
+        + (["-DGUNCELLEME=1"] if guncelleme else []) + [
            "-DKURULUM=%s" % os.path.join(ROOT, "kurulum"), os.path.join(ROOT, "kurulum", "kurulum.nsi")]
     subprocess.run(cmd, check=True)
     shutil.rmtree(stage, ignore_errors=True)

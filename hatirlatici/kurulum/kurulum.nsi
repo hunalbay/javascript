@@ -10,7 +10,9 @@ RequestExecutionLevel user
 !define APPNAME "Hatırlatıcı Not Defteri"
 !define REGKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\HatirlaticiNotDefteri"
 !define LNKNAME "Hatırlatıcı Not Defteri.lnk"
-; VERSION, SRC, OUT ve KURULUM oluşturma betiğinden gelir
+; VERSION, SRC, OUT ve KURULUM oluşturma betiğinden gelir.
+; GUNCELLEME tanımlıysa (exe_olustur.py --guncelleme) paket Python içermez: bilgisayarda kurulu olan
+; sürümün python klasörü kullanılır; kurulu sürüm yoksa kurulum durur.
 
 Name "${APPNAME}"
 OutFile "${OUT}"
@@ -69,6 +71,24 @@ FunctionEnd
 
 Function .onInit
   SetShellVarContext current
+  ; Daha önce kurulduysa aynı klasör kullanılır
+  ReadRegStr $0 HKCU "${REGKEY}" "InstallLocation"
+  ${If} $0 != ""
+  ${AndIf} ${FileExists} "$0\NotDefteri.pyw"
+    StrCpy $INSTDIR $0
+  ${EndIf}
+!ifdef GUNCELLEME
+  ${IfNot} ${FileExists} "$INSTDIR\python\pythonw.exe"
+    ${IfNot} ${FileExists} "$PROFILE\HatirlaticiNotDefteri\python\pythonw.exe"
+      MessageBox MB_OK|MB_ICONEXCLAMATION "Bu bir güncelleme kurulumudur; bilgisayarınızda ${APPNAME} kurulu bulunamadı.$\r$\n$\r$\nÖnce tam kurulum dosyasıyla programı kurun."
+      Abort
+    ${EndIf}
+    StrCpy $INSTDIR "$PROFILE\HatirlaticiNotDefteri"
+  ${EndIf}
+  StrCpy $Masaustu "0"
+  StrCpy $OtoBaslat "0"
+  Return
+!endif
   ; C:\ altına yazılamıyorsa (şirket kısıtlaması) kullanıcı klasörüne kur
   ClearErrors
   CreateDirectory "$INSTDIR"
@@ -95,7 +115,9 @@ Section "Program dosyaları (gerekli)" SecProgram
   ${EndIf}
   ; Eski program dosyalarını sil (veriler klasörüne dokunma)
   RMDir /r "$INSTDIR\notdefteri"
+!ifndef GUNCELLEME
   RMDir /r "$INSTDIR\python"
+!endif
   RMDir /r "$INSTDIR\assets"
   File /r "${SRC}\*.*"
   WriteUninstaller "$INSTDIR\Kaldir.exe"
