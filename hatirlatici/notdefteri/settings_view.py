@@ -169,7 +169,7 @@ class SettingsView(tk.Frame):
         else:
             holder = self._hk_holder = tk.Frame(box, bg=CARD)
             holder.pack(fill="x")
-        right = self._row(holder, "Hızlı not kısayolu", "Basınca pencere öne gelir ve yeni not açılır;\n"
+        right = self._row(holder, "Hızlı not kısayolu", "Basınca pencere öne gelir ve notlarınız açılır;\n"
                                                          "tekrar basınca pencere arka plana döner.")
         hk = a.hotkey_setting()
         if recording:

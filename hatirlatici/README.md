@@ -234,3 +234,8 @@ Liste, arama, yapışkan not, pop-up ve Excel'e aktarma notun düz metnini kulla
   **Varsayılan** ile Win+Shift+N'ye dönülür, **Kısayol açık** ile kapatılabilir. Birleşimi başka bir program
   kullanıyorsa Windows izin vermez; program bunu söyler ve eski kısayolu korur. Kod: `notdefteri/kisayol_tusu.py`.
 - **Aç/kapa düğmeleri:** Açıkken her temada parlak yeşil ve tikli; kapalıyken temanın soluk renginde.
+
+## Sürüm 1.9.5 yenilikleri
+
+- **Hızlı not kısayolu:** Kısayola basınca artık yeni not alanı açılmaz, pencere doğrudan notlarınızla (liste) açılır.
+  Yazılıp kaydedilmemiş bir not varsa o kapatılmaz.

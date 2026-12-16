@@ -33,13 +33,14 @@ chk("F tuşu", K.vk_of("F5") == 0x74 and K.key_from_keysym("Shift_L") is None)
 class Simge:  # saatin yanındaki simge (Windows'ta gerçek); gizleyince pencere tamamen kaybolur
     def balloon(self, *a): pass
     def stop(self): pass
+    def set_tooltip(self, *a): pass
 a.tray = Simge()
 # arka plandayken basınca: öne gelir, yeni not açılır
 a.hide(quiet=True); root.update()
 a.requests.put("hotkey"); a.poll_requests(); root.update()
 chk("basınca pencere açılır", root.state() == "normal")
-chk("basınca yeni not açılır", a.editor_shown)
-a.title_var.set("yarım kalan not"); root.update()
+chk("basınca not alanı açılmaz, notlar görünür", not a.editor_shown)
+a.open_new_note(); a.title_var.set("yarım kalan not"); root.update()
 a._is_front = lambda: True
 a.hotkey_toggle(); root.update()
 chk("tekrar basınca arka plana gider", root.state() == "withdrawn", root.state())
@@ -49,7 +50,10 @@ chk("yeniden açınca yarım not duruyor", a.editor_shown and a.title_var.get() 
 chk("not kaydedilmedi", len(st.notes) == 0)
 a.open_settings(); a.settings_page.show("genel"); root.update()
 a.hotkey_toggle(); root.update()   # ayarlar açıkken basınca nota döner
-chk("ayarlar açıkken basınca nota döner", not a.settings_page.winfo_ismapped() and a.editor_shown)
+chk("ayarlar açıkken basınca notlara döner (yarım not korunur)", not a.settings_page.winfo_ismapped() and a.editor_shown)
+a.close_editor(); a.open_new_note(); root.update(); a.hide(quiet=True); root.update()
+a.hotkey_toggle(); root.update()
+chk("boş not alanı açıksa kapanır", not a.editor_shown and root.state() == "normal")
 
 # ayarlardan değiştirme
 a.open_settings(); a.settings_page.show("genel"); root.update()

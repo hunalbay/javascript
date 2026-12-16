@@ -27,7 +27,7 @@ from .widgets import (ACCENT, ACCENT_SOFT, BG, BORDER, CARD, DANGER, DARK, FIELD
                       SUBTLE, TEXT, NoteList, RoundButton, Switch, mix, round_rect, setup_style, tone)
 
 APP_NAME = "Hatırlatıcı Not Defteri"
-APP_VERSION = "1.9.4"
+APP_VERSION = "1.9.5"
 DEVELOPER = "Onur Gülçiçek"
 CREDIT = "Bu program %s tarafından geliştirilmiştir." % DEVELOPER
 SINGLE_PORT = 47613           # aynı anda tek kopya çalışsın diye
@@ -1665,8 +1665,8 @@ class App:
             return False
 
     def hotkey_toggle(self):
-        """Kısayola basıldı: pencere öndeyse arka plana atar, değilse öne getirip yeni not açar.
-        Yazılıp kaydedilmemiş not varsa silinmez; kaldığı yerden devam edilir."""
+        """Kısayola basıldı: pencere öndeyse arka plana atar, değilse öne getirip not listesini gösterir.
+        Yazılıp kaydedilmemiş not varsa kapatılmaz; kaldığı yerden devam edilir."""
         if self._is_front():
             MaskedField_close_all()
             self.hide(quiet=True)
@@ -1675,11 +1675,8 @@ class App:
         self.close_settings()
         if self.detail_shown:
             self.close_detail()
-        if self.editor_shown:
-            self.title_entry.focus_set()
-        else:
-            self.open_new_note()
-        self.root.after(80, self.title_entry.focus_force)
+        if self.editor_shown and (self.loaded_state is None or self.editor_state() == self.loaded_state):
+            self.hide_editor()  # boş / değişmemiş not alanı kapanır, sadece notlar görünür
 
     def show(self):
         self.root.deiconify()
