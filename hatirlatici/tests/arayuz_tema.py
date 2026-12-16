@@ -1,4 +1,4 @@
-"""Tema testi: varsayılan Koyu, tema değiştirme, kaydedilmemiş notta sorma, koyu temada renkli yazı.
+"""Tema testi: varsayılan Pastel mavi, tema değiştirme, kaydedilmemiş notta sorma, koyu temada renkli yazı.
 Çalıştırma: xvfb-run -a python3 tests/arayuz_tema.py"""
 import sys, tempfile, traceback, os
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -14,8 +14,9 @@ n["body"] = "siyah boyalı"; core.schedule_on_save(n); st.upsert(n)
 R = []
 def chk(name, cond, info=""): R.append((bool(cond), name, info))
 
-chk("varsayılan tema Koyu", tema.name_of(st.settings) == "Koyu")
-chk("bilinmeyen tema adı Koyu'ya döner", tema.name_of({"theme": "Yok"}) == "Koyu")
+chk("varsayılan tema Pastel mavi", tema.name_of(st.settings) == "Pastel mavi")
+chk("bilinmeyen tema adı Pastel mavi'ye döner", tema.name_of({"theme": "Yok"}) == "Pastel mavi")
+st.settings["theme"] = "Koyu"   # koyu tema denetimleri
 tema.apply(tema.name_of(st.settings))
 root = tk.Tk(); root.report_callback_exception = lambda e, v, tb: errors.append("".join(traceback.format_exception(e, v, tb)))
 a = A.App(root, st, use_tray=False); root.geometry("1100x720+0+0"); root.update()

@@ -8,7 +8,7 @@ Windows'ta pencerenin başlık çubuğu ve kenar çizgisi de temaya boyanır (Wi
 import sys
 import tkinter as tk
 
-DEFAULT = "Koyu"
+DEFAULT = "Pastel mavi"
 
 
 def _mix(color, other, t):

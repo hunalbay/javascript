@@ -475,6 +475,104 @@ class MailChip(tk.Frame):
         outlook.in_background(self, lambda: outlook.open_message(self.info), done)
 
 
+class ImageBox(tk.Frame):
+    """Nota yapıştırılan ekran görüntüsü: küçültülmüş hâli + açıklama satırı.
+    Çift tıklayınca büyük açılır; sağ tık: büyük aç / farklı kaydet / nottan kaldır."""
+
+    MAX_W, MAX_H = 560, 340
+
+    def __init__(self, parent, info, readonly=False):
+        super().__init__(parent, bg=BORDER, cursor="hand2")
+        from . import resim
+        self.info = dict(info)
+        self.text_widget = parent
+        self.readonly = readonly
+        self.full = None
+        try:
+            self.full = tk.PhotoImage(master=self, file=resim.path_of(self.info.get("file")))
+        except tk.TclError:
+            pass
+        cap_bg = mix(ACCENT, CARD, 0.93)
+        if self.full is not None:
+            w, h = self.full.width(), self.full.height()
+            self.info["w"], self.info["h"] = w, h
+            k = max(1, -(-w // self.MAX_W), -(-h // self.MAX_H))   # tam sayı küçültme oranı (yukarı yuvarlı)
+            self.thumb = self.full.subsample(k, k) if k > 1 else self.full
+            img = tk.Label(self, image=self.thumb, bd=0, bg=CARD, cursor="hand2")
+            text = "🖼 Ekran görüntüsü · %d×%d · çift tıkla: büyük aç · sağ tık: kaydet / kaldır" % (w, h)
+        else:
+            img = tk.Label(self, text="🖼  Resim bulunamadı\n" + (self.info.get("file") or ""), bg=CARD, fg=MUTED,
+                           font=(FONT, 9), padx=30, pady=20)
+            text = "🖼 Ekran görüntüsü · dosya yok · sağ tık: kaldır"
+        img.pack(padx=1, pady=(1, 0))
+        cap = tk.Frame(self, bg=cap_bg, cursor="hand2")
+        cap.pack(fill="x", padx=1, pady=(0, 1))
+        lbl = tk.Label(cap, text=text, bg=cap_bg, fg=MUTED, font=(FONT, 8), cursor="hand2")
+        lbl.pack(side="left", padx=6, pady=2)
+        for w_ in (self, img, cap, lbl):
+            w_.bind("<Double-Button-1>", lambda e: self.open())
+            w_.bind("<Button-3>", self._menu)
+
+    def _menu(self, e):
+        m = tk.Menu(self, tearoff=0)
+        if self.full is not None:
+            m.add_command(label="Büyük aç", command=self.open)
+            m.add_command(label="Farklı kaydet…", command=self.save_as)
+        if not self.readonly:
+            if self.full is not None:
+                m.add_separator()
+            m.add_command(label="Resmi nottan kaldır", command=self.remove)
+        m.tk_popup(e.x_root, e.y_root)
+        return "break"
+
+    def open(self):
+        """Resmi gerçek boyutunda (ekrana sığmazsa kaydırılabilir) ayrı pencerede gösterir."""
+        if self.full is None:
+            return
+        win = tk.Toplevel(self)
+        win.title("Ekran görüntüsü · %d×%d" % (self.full.width(), self.full.height()))
+        win.configure(bg=CARD)
+        sw, sh = win.winfo_screenwidth(), win.winfo_screenheight()
+        w, h = min(self.full.width(), sw - 80), min(self.full.height(), sh - 120)
+        c = tk.Canvas(win, width=w, height=h, bg=CARD, highlightthickness=0,
+                      scrollregion=(0, 0, self.full.width(), self.full.height()))
+        if self.full.width() > w:
+            xs = ttk.Scrollbar(win, orient="horizontal", command=c.xview)
+            xs.pack(side="bottom", fill="x")
+            c.configure(xscrollcommand=xs.set)
+        if self.full.height() > h:
+            ys = ttk.Scrollbar(win, orient="vertical", command=c.yview)
+            ys.pack(side="right", fill="y")
+            c.configure(yscrollcommand=ys.set)
+        c.pack(fill="both", expand=True)
+        c.create_image(0, 0, image=self.full, anchor="nw")
+        win.bind("<Escape>", lambda e: win.destroy())
+        win.geometry("+%d+%d" % (max(0, (sw - w) // 2), max(0, (sh - h) // 3)))
+        win.focus_force()
+        self.viewer = win
+
+    def save_as(self):
+        import shutil
+        from tkinter import filedialog, messagebox
+        from . import resim
+        dest = filedialog.asksaveasfilename(parent=self.winfo_toplevel(), title="Resmi kaydet",
+                                            defaultextension=".png", initialfile="ekran_goruntusu.png",
+                                            filetypes=[("PNG resmi", "*.png")])
+        if not dest:
+            return
+        try:
+            shutil.copyfile(resim.path_of(self.info.get("file")), dest)
+        except OSError as err:
+            messagebox.showerror("Kaydedilemedi", str(err), parent=self.winfo_toplevel())
+
+    def remove(self):
+        t = self.text_widget
+        t.delete(self)
+        t.images.pop(str(self), None)
+        if t.editor:
+            t.editor.changed()
+
+
 def _short(text, n):
     return text if len(text) <= n else text[:n - 1] + "…"
 
@@ -505,6 +603,7 @@ class RichText(tk.Text):
         self.base_family, self.base_size = base.actual("family"), abs(base.actual("size")) or 10
         self.tables = {}
         self.mails = {}
+        self.images = {}
         self.on_mail_moved = None  # ileti taşınıp kimliği değişince (kaydetmek için)
         self._fonts = {}
         self.bind("<Configure>", lambda e: [t.fit() for t in list(self.tables.values()) if t.winfo_exists()], add="+")
@@ -570,10 +669,11 @@ class RichText(tk.Text):
     # -------------------------------------------------- kayıt/yükleme
     def clear(self):
         self.delete("1.0", "end")
-        for t in list(self.tables.values()) + list(self.mails.values()):
+        for t in list(self.tables.values()) + list(self.mails.values()) + list(self.images.values()):
             t.destroy()
         self.tables = {}
         self.mails = {}
+        self.images = {}
         self.typing = set()
 
     def set_plain(self, body):
@@ -591,6 +691,8 @@ class RichText(tk.Text):
                 self.insert_table(it["table"], index="end-1c", focus=False, raw=True)
             elif "mail" in it:
                 self.insert_mail(it["mail"], index="end-1c")
+            elif "image" in it:
+                self.insert_image(it["image"], index="end-1c")
             else:
                 tags = tuple(t for t in it.get("s", []) if is_attr(t))
                 for t in tags:
@@ -622,6 +724,10 @@ class RichText(tk.Text):
                 if mail is not None:
                     items.append({"mail": dict(mail.info)})
                     has_format = True
+                img = self.images.get(str(value))
+                if img is not None:
+                    items.append({"image": dict(img.info)})
+                    has_format = True
         if not has_format:
             return None
         return {"v": 1, "items": items}
@@ -639,6 +745,8 @@ class RichText(tk.Text):
                 if mail is not None:
                     from .outlook import describe
                     out.append(describe(mail.info))
+                if str(value) in self.images:
+                    out.append("[Ekran görüntüsü]")
         return "".join(out)
 
     # -------------------------------------------------- Outlook iletisi
@@ -647,6 +755,13 @@ class RichText(tk.Text):
         self.window_create(index, window=chip, padx=2, pady=2, align="center")
         self.mails[str(chip)] = chip
         return chip
+
+    # -------------------------------------------------- ekran görüntüsü
+    def insert_image(self, info, index="insert"):
+        box = ImageBox(self, info, readonly=self.readonly)
+        self.window_create(index, window=box, padx=2, pady=4, align="bottom")
+        self.images[str(box)] = box
+        return box
 
     # -------------------------------------------------- tablo
     def insert_table(self, data=None, index="insert", focus=True, raw=False):
@@ -1081,6 +1196,8 @@ class RichEditor(tk.Frame):
 
     def _paste(self, e=None):
         from . import outlook
+        if self.paste_image():   # Win+Shift+S / PrtSc ile alınan ekran görüntüsü
+            return "break"
         if outlook.clipboard_has_outlook():  # Outlook'ta Ctrl+C ile kopyalanan ileti
             try:
                 clip = self.text.clipboard_get()
@@ -1104,6 +1221,29 @@ class RichEditor(tk.Frame):
             self.flash("Excel'den yapıştırılan hücreler tablo olarak eklendi.")
             return "break"
         return self._insert_typed(data) if data else "break"
+
+    def paste_image(self):
+        """Panoda resim varsa nota ekler (veriler\\resimler klasörüne PNG kaydedilir). Eklendiyse True."""
+        from . import resim
+        photo = resim.clipboard_photo(self.text)
+        if photo is None:
+            return False
+        try:
+            name = resim.save_photo(photo)
+        except (OSError, tk.TclError) as err:
+            from tkinter import messagebox
+            messagebox.showerror("Resim eklenemedi", "Ekran görüntüsü kaydedilemedi:\n%s" % err,
+                                 parent=self.winfo_toplevel())
+            return True
+        t = self.text
+        sel = self._sel()
+        if sel:
+            t.delete(*sel)
+        t.insert_image({"file": name, "w": photo.width(), "h": photo.height()})
+        t.see("insert")
+        self.changed()
+        self.flash("Ekran görüntüsü nota eklendi.")
+        return True
 
     def _cursor_moved(self):
         t = self.text

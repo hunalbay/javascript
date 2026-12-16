@@ -257,6 +257,7 @@ class NoteList(tk.Frame):
         self.on_header = None       # grup başlığına tıklama (aç/kapa)
         self.on_restore = None          # 🗑️ Silinenler: Geri al
         self.on_delete_forever = None   # 🗑️ Silinenler: Tamamen sil
+        self.on_snooze = None           # satırdaki "⏰ Ertele" kutucuğu
         self.selected = None
         self.rows = {}
         self.parts = {}
@@ -397,6 +398,14 @@ class NoteList(tk.Frame):
                      font=(FONT, 9))
         s.pack(side="left")
         remain = tk.Label(sl, text="", bg=CARD, font=(FONT, 8, "bold"), padx=6, pady=0)
+        snooze = None
+        if self.on_snooze and it.get("due") and not it["done"]:   # kalan sürenin yanında "⏰ Ertele"
+            snooze = tk.Label(sl, text="⏰ Ertele", bg=mix(ACCENT, CARD, 0.87), fg=tone(ACCENT),
+                              font=(FONT, 8, "bold"), padx=6, pady=0, cursor="hand2")
+            snooze.bind("<Button-1>", lambda e, i=it["id"], w=snooze: (self.on_snooze(i, w), "break")[1])
+            snooze.bind("<Enter>", lambda e, i=it["id"], w=snooze: (w.configure(bg=ACCENT, fg="#ffffff"),
+                                                                     self._hover(i, True)))
+            snooze.bind("<Leave>", lambda e, w=snooze: w.configure(bg=mix(ACCENT, CARD, 0.87), fg=tone(ACCENT)))
 
         pill = tk.Label(row, text=it["pill"], bg=mix(it["color"], CARD, 0.86), fg=tone(it["color"]),
                         font=(FONT, 9, "bold"), padx=10, pady=2)
@@ -422,7 +431,7 @@ class NoteList(tk.Frame):
         widgets = [row, txt, tl, t, pv, sl, s, chk]
         self.rows[it["id"]] = widgets
         self.parts[it["id"]] = {"row": row, "title": t, "edit": edit, "done": it["done"], "remain": remain,
-                                "due": it.get("due")}
+                                "due": it.get("due"), "snooze": snooze}
         self._update_remain(it["id"])
         for w in (row, txt, tl, t, pv, sl, s, pill, stripe):
             if self.on_open:  # tek tıklama: notun tamamını altta göster
@@ -463,6 +472,8 @@ class NoteList(tk.Frame):
                 p["row"].configure(highlightbackground=self._base(note_id), highlightcolor=self._base(note_id))
         p["remain"].configure(text=text, fg=tone(color), bg=mix(color, CARD, 0.80 if late else 0.87))
         p["remain"].pack(side="left", padx=(8, 0))
+        if p.get("snooze") is not None and not p["snooze"].winfo_manager():
+            p["snooze"].pack(side="left", padx=(6, 0), after=p["remain"])
 
     def update_remaining(self, now=None):
         """Dakikada bir çağrılır: kalan süre yazıları ve renkleri güncellenir."""

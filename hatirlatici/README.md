@@ -149,7 +149,7 @@ gelir, kaydetme penceresinde değiştirilebilir. Başlık satırında filtre dü
 
 ## Veriler
 
-Notlar programın yanındaki `veriler\notlar.json` dosyasında durur (bir de `notlar.json.yedek`).
+Notlar programın yanındaki `veriler\notlar.json` dosyasında durur (bir de `notlar.json.yedek`); nota eklenen ekran görüntüleri `veriler\resimler` klasöründedir.
 Bilgisayardan dışarı hiçbir şey gönderilmez. Klasör yazılamazsa `%APPDATA%\HatirlaticiNotDefteri` kullanılır.
 
 ## Geliştirici
@@ -222,7 +222,7 @@ Liste, arama, yapışkan not, pop-up ve Excel'e aktarma notun düz metnini kulla
 
 ## Sürüm 1.9.2 yenilikleri
 
-- **Temalar:** Ayarlar > **Görünüm** bölümünden 8 tema seçilebilir: **Koyu** (varsayılan), Beyaz (eski görünüm),
+- **Temalar:** Ayarlar > **Görünüm** bölümünden 8 tema seçilebilir: **Koyu**, Beyaz (eski görünüm),
   Metalik, Pastel mavi, Pastel nane, Pastel lavanta, Pastel şeftali, Pastel vanilya. Seçim hemen uygulanır,
   program yeniden başlatılmaz (açık notta kaydedilmemiş değişiklik varsa önce sorulur). Öncelik renkleri
   (Kritik / Normal / Düşük) her temada aynı kalır. Renkler `notdefteri/tema.py` içindedir.
@@ -264,3 +264,16 @@ Liste, arama, yapışkan not, pop-up ve Excel'e aktarma notun düz metnini kulla
   kendiliğinden kalıcı silinir. Silme penceresinde **Tamamen sil** seçeneği de var (ikinci onayla).
 - **Excel'e aktar:** Yalnızca aktif notlar; Hatırlatmalı / Hatırlatmasız / İkisi de seçilir (eskiden listede gizli
   mali takvim notları da sayılıyordu: 7 not görünürken 12 yazıyordu). Dosya adı "GG.AA.YYYY Notlarım".
+
+## Sürüm 2.2 yenilikleri
+
+- **Varsayılan tema Pastel mavi:** Yeni kurulumda program Pastel mavi temayla açılır. Daha önce tema seçmiş
+  olanların seçimi korunur; Ayarlar > **Görünüm**'den istenen tema seçilebilir.
+- **⏰ Ertele kutucuğu:** Listede kalan / geçen süre kutucuğunun yanında **⏰ Ertele** var (süresi geçen notlarda da).
+  Tıklayınca açılan pencerede **şu anki saat** ve notun hatırlatma zamanı (kaç dakika kaldığı ya da geçtiği) görünür.
+  **15 dk / 1 saat / 4 saat / Yarın 09:00** düğmeleriyle ya da **Gün / Saat** yazıp (**Bugün / Yarın / Pazartesi**)
+  **⏰ Ertele**'ye basarak ertelenir. **Vazgeç** ya da **Esc** hiçbir şeyi değiştirmez.
+- **Nota ekran görüntüsü:** Win+Shift+S (ya da PrtSc / bir resmi kopyalama) sonrası not alanında **Ctrl+V** ile resim
+  nota eklenir. Notta küçültülmüş olarak görünür; **çift tıklayınca** gerçek boyutunda açılır, **sağ tık** ile
+  **Farklı kaydet…** ya da **Resmi nottan kaldır**. Resimler `veriler\resimler` klasöründe PNG olarak saklanır ve
+  ayrıntı görünümünde de gösterilir. Liste, yapışkan not ve Excel'de "[Ekran görüntüsü]" yazar.

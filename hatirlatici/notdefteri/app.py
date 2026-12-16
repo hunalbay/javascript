@@ -22,12 +22,12 @@ from .summary import SummaryWindow
 from .sticky import StickyNote
 from .tray import TrayIcon
 from .widgets import ask
-from . import kisayol_tusu, tema
+from . import kisayol_tusu, resim, tema
 from .widgets import (ACCENT, ACCENT_SOFT, BG, BORDER, CARD, DANGER, DARK, FIELD, FONT, HEAD, IS_WIN, LINE, MUTED,
                       SUBTLE, TEXT, NoteList, RoundButton, Switch, mix, round_rect, setup_style, tone)
 
 APP_NAME = "Hatırlatıcı Not Defteri"
-APP_VERSION = "2.1"
+APP_VERSION = "2.2"
 DEVELOPER = "Onur Gülçiçek"
 CREDIT = "Bu program %s tarafından geliştirilmiştir." % DEVELOPER
 SINGLE_PORT = 47613           # aynı anda tek kopya çalışsın diye
@@ -382,16 +382,145 @@ class Popup(tk.Toplevel):
         self.app.popup_action(self, "open")
 
 
+class SnoozeDialog(tk.Toplevel):
+    """Listedeki "⏰ Ertele" kutucuğu: şu anki saat ile notun hatırlatma zamanını gösterir, yeni zaman seçilir."""
+
+    def __init__(self, app, note, anchor=None):
+        super().__init__(app.root)
+        self.app = app
+        self.note_id = note["id"]
+        self.title("Ertele - " + (note.get("title") or "Not"))
+        self.configure(bg=BORDER)
+        self.resizable(False, False)
+        self.transient(app.root)
+        if IS_WIN:
+            self.attributes("-toolwindow", True)
+        self.protocol("WM_DELETE_WINDOW", self.cancel)
+        self.bind("<Escape>", lambda e: self.cancel())
+
+        box = tk.Frame(self, bg=CARD)
+        box.pack(fill="both", expand=True, padx=1, pady=1)
+        tk.Frame(box, bg=ACCENT, height=4).pack(fill="x")
+        body = tk.Frame(box, bg=CARD)
+        body.pack(fill="both", expand=True, padx=20, pady=14)
+        section_label(body, "ERTELE").pack(anchor="w")
+        tk.Label(body, text=note.get("title") or "(Başlıksız not)", bg=CARD, fg=TEXT, font=(FONT, 12, "bold"),
+                 wraplength=380, justify="left", anchor="w").pack(fill="x", pady=(4, 8))
+
+        info_bg = mix(ACCENT, CARD, 0.93)
+        info = tk.Frame(body, bg=info_bg)
+        info.pack(fill="x")
+        self.now_lbl = self._info_row(info, info_bg, "Şu an", TEXT)
+        self.due_lbl = self._info_row(info, info_bg, "Hatırlatma", TEXT)
+        self.due = core.from_iso(note.get("next_at"))
+        self._tick()
+
+        tk.Frame(body, bg=CARD, height=10).pack()
+        s1 = tk.Frame(body, bg=CARD)
+        s1.pack(anchor="w")
+        for label, mins in (("15 dk", 15), ("1 saat", 60), ("4 saat", 240), ("Yarın 09:00", None)):
+            RoundButton(s1, label, kind="secondary", pady=6, padx=12, minwidth=70,
+                        command=lambda m=mins: self.quick(m)).pack(side="left", padx=(0, 8))
+
+        target = (datetime.now() + timedelta(hours=1)).replace(minute=0, second=0, microsecond=0)
+        self.date_var = tk.StringVar(value=target.strftime("%d.%m.%Y"))
+        self.time_var = tk.StringVar(value=target.strftime("%H:%M"))
+        s2 = tk.Frame(body, bg=CARD)
+        s2.pack(anchor="w", pady=(10, 0))
+        tk.Label(s2, text="Gün", bg=CARD, fg=MUTED, font=(FONT, 9)).pack(side="left", padx=(0, 6))
+        date_entry(s2, self.date_var).pack(side="left")
+        tk.Label(s2, text="Saat", bg=CARD, fg=MUTED, font=(FONT, 9)).pack(side="left", padx=(12, 6))
+        time_entry(s2, self.time_var).pack(side="left")
+        s3 = tk.Frame(body, bg=CARD)
+        s3.pack(anchor="w", pady=(4, 0))
+        for label, days in (("Bugün", 0), ("Yarın", 1), ("Pazartesi", None)):
+            RoundButton(s3, label, kind="ghost", size=9, pady=2, padx=6,
+                        command=lambda d=days: Popup.set_day(self, d)).pack(side="left")
+
+        f = tk.Frame(body, bg=CARD)
+        f.pack(fill="x", pady=(14, 0))
+        RoundButton(f, "Vazgeç", kind="ghost", pady=7, command=self.cancel).pack(side="left")
+        RoundButton(f, "⏰  Ertele", kind="primary", bold=True, pady=7, padx=22,
+                    command=self.confirm).pack(side="right")
+        self.bind("<Return>", lambda e: self.confirm())
+        self.place_near(anchor)
+
+    def _info_row(self, parent, bg, label, fg):
+        r = tk.Frame(parent, bg=bg)
+        r.pack(fill="x", padx=10, pady=3)
+        tk.Label(r, text=label, bg=bg, fg=MUTED, font=(FONT, 9), width=10, anchor="w").pack(side="left")
+        lbl = tk.Label(r, text="", bg=bg, fg=fg, font=(FONT, 10, "bold"))
+        lbl.pack(side="left")
+        return lbl
+
+    def _tick(self):
+        """Şu an ve kalan süre dakika dakika güncellenir."""
+        if not self.winfo_exists():
+            return
+        now = datetime.now()
+        self.now_lbl.configure(text=core.fmt_dt(now))
+        if self.due:
+            text, level = core.remaining(self.due, now)
+            self.due_lbl.configure(text="%s   (%s)" % (core.fmt_friendly(self.due, now), text),
+                                   fg=tone(core.REMAIN_COLORS[level]))
+        else:
+            self.due_lbl.configure(text="—", fg=MUTED)
+        self._job = self.after(max(1000, (60 - now.second) * 1000), self._tick)
+
+    def place_near(self, anchor):
+        self.update_idletasks()
+        w, h = self.winfo_reqwidth(), self.winfo_reqheight()
+        sw, sh = self.winfo_screenwidth(), self.winfo_screenheight()
+        try:
+            x, y = anchor.winfo_rootx(), anchor.winfo_rooty() + anchor.winfo_height() + 4
+        except (AttributeError, tk.TclError):
+            r = self.app.root
+            x, y = r.winfo_rootx() + (r.winfo_width() - w) // 2, r.winfo_rooty() + (r.winfo_height() - h) // 3
+        x = max(0, min(x, sw - w - 8))
+        if y + h > sh - 48:
+            y = max(0, sh - 48 - h)
+        self.geometry("+%d+%d" % (x, y))
+        self.deiconify()
+        self.lift()
+        self.focus_force()
+
+    def quick(self, mins):
+        now = datetime.now().replace(second=0, microsecond=0)
+        if mins is None:  # Yarın 09:00
+            dt = (now + timedelta(days=1)).replace(hour=9, minute=0)
+        else:
+            dt = now + timedelta(minutes=mins)
+        self.app.snooze_note(self, dt)
+
+    def confirm(self):
+        dt = core.parse_dt(self.date_var.get(), self.time_var.get())
+        if dt is None:
+            messagebox.showerror("Hatalı tarih", "Gün ve saati rakamla yazın.\nÖrnek: 15112026  1430", parent=self)
+            return
+        if dt <= datetime.now():
+            messagebox.showerror("Geçmiş zaman", "Lütfen ileri bir gün ve saat seçin.", parent=self)
+            return
+        self.app.snooze_note(self, dt)
+
+    def cancel(self):
+        MaskedField_close_all()
+        if self.app.snooze_dlg is self:
+            self.app.snooze_dlg = None
+        self.destroy()
+
+
 # ----------------------------------------------------------- ana pencere
 
 class App:
     def __init__(self, root, store, start_hidden=False, use_tray=True, requests=None):
         self.root = root
         self.store = store
+        resim.set_folder(store.dir)   # nota yapıştırılan ekran görüntüleri: veriler\resimler
         self.popups = {}
         # Kapat / ✕ / Notu aç ile kapatılan uyarılar: (not, zaman) — program açık kaldıkça aynı uyarı yeniden
         # açılmaz; not "geçti" olarak listede kalır. Program yeniden açılınca bekleyen not yine hatırlatılır.
         self.popup_seen = set()
+        self.snooze_dlg = None      # listedeki "⏰ Ertele" penceresi
         self.current_id = None
         self.loaded_state = None
         self.requests = requests or queue.Queue()   # simge ve ikinci açılıştan gelen istekler
@@ -541,6 +670,7 @@ class App:
         self.list.on_restore = self.restore_from_trash
         self.list.on_delete_forever = self.delete_forever_from_trash
         self.list.on_header = self.toggle_group
+        self.list.on_snooze = self.open_snooze
         self.list.pack(fill="both", expand=True)
         self.list_card = lc
         cc = card(paned)
@@ -1719,6 +1849,30 @@ class App:
             core.complete(note)
         elif action == "skip":
             core.skip_occurrence(note)
+        self.store.save()
+        self.refresh_list()
+        if self.current_id == note["id"] and self.loaded_state == self.editor_state():
+            self.load_note(note)
+
+    def open_snooze(self, note_id, anchor=None):
+        """Listedeki "⏰ Ertele" kutucuğu: Ertele penceresini açar (aynı anda tek pencere)."""
+        note = self.store.get(note_id)
+        if note is None:
+            return
+        if self.snooze_dlg is not None:
+            try:
+                self.snooze_dlg.cancel()
+            except tk.TclError:
+                pass
+        self.snooze_dlg = SnoozeDialog(self, note, anchor)
+
+    def snooze_note(self, dlg, when):
+        note = self.store.get(dlg.note_id)
+        dlg.cancel()
+        if note is None:
+            return
+        core.snooze(note, when)
+        self.close_popup(note["id"])   # açık hatırlatma penceresi varsa artık gereksiz
         self.store.save()
         self.refresh_list()
         if self.current_id == note["id"] and self.loaded_state == self.editor_state():
