@@ -1,4 +1,4 @@
-"""Yazı tipi / boyutu ayarı ve iki ekranda gözle aynı yazı boyutu (monitör ölçüleri taklit edilir).
+"""Yazı tipi / boyutu ayarı ve iki ekranda yazı boyutu (Windows ekran ölçekleri taklit edilir).
 Çalıştırma: xvfb-run -a python3 tests/arayuz_yazi.py"""
 import sys, tempfile, traceback, os
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -13,10 +13,9 @@ n = core.new_note(); n.update(title="Deneme"); st.upsert(n)
 tema.apply(tema.name_of(st.settings))
 area = [(0, 0, 1800, 1060)]
 ekran_dpi.work_area = lambda win: area[0]
-# laptop: 141 piksel/inç (ana ekran), büyük ekran: 92 piksel/inç
-raw = {"laptop": 141, "buyuk": 92}; where = ["laptop"]
-ekran_dpi.raw_dpi = lambda win: raw[where[0]]
-ekran_dpi.primary_raw_dpi = lambda: raw["laptop"]
+# Windows ölçeği: laptop %125 (120), büyük ekran %100 (96)
+scale = {"laptop": 120, "buyuk": 96, "bilinmiyor": None}; where = ["laptop"]
+ekran_dpi.window_dpi = lambda win: scale[where[0]]
 root = tk.Tk(); root.report_callback_exception = lambda e, v, tb: errors.append("".join(traceback.format_exception(e, v, tb)))
 root.tk.call("tk", "scaling", 120 / 72.0)            # Windows ana ekran ölçeği %125
 a = A.App(root, st, use_tray=False); root.geometry("1100x760+0+0"); root.update(); a.check_dpi(); root.update()
@@ -28,19 +27,18 @@ chk("varsayılan yazı tipi", widgets.FONT == yazi.DEFAULT_FAMILY and A.FONT == 
 # ---- iki ekran: gözle aynı boyut
 where[0] = "buyuk"; area[0] = (0, 0, 1800, 1060)
 a.check_dpi(); root.update()
-chk("büyük ekranda yazı piksel olarak küçülür (gözle aynı)", abs(dpi() - 120 * 92 / 141) <= 1, dpi())
+chk("büyük ekranda Windows'un o ekran ölçeği", dpi() == 96, dpi())
 chk("pencere içi yeniden kuruldu", a.list.winfo_exists())
 where[0] = "laptop"; a.check_dpi(); root.update()
 chk("laptopa dönünce eski boyut", dpi() == 120, dpi())
-ekran_dpi.raw_dpi = lambda win: None                 # ölçü bilinmiyorsa Windows ölçeği
-ekran_dpi.window_dpi = lambda win: 96
-chk("ölçü bilinmezse Windows ölçeğine göre", abs(ekran_dpi.physical_ratio(root, 120) - 0.8) < 0.01)
-ekran_dpi.raw_dpi = lambda win: raw[where[0]]
+chk("ölçek bilinmezse ana ekran ölçeği", ekran_dpi.monitor_dpi(root, 120) == 120 and
+    (where.__setitem__(0, "bilinmiyor") or ekran_dpi.monitor_dpi(root, 120) == 120))
+where[0] = "laptop"
 a.open_new_note(); a.title_var.set("yarım not"); root.update()
 where[0] = "buyuk"; a.check_dpi(); root.update()
 chk("kaydedilmemiş yazı varken beklenir", dpi() == 120 and a._text_pending and a.title_var.get() == "yarım not")
 a.save(); root.update(); a.check_dpi(); root.update()
-chk("kaydedince uygulanır", abs(dpi() - 120 * 92 / 141) <= 1 and a._text_pending is None, dpi())
+chk("kaydedince uygulanır", dpi() == 96 and a._text_pending is None, dpi())
 where[0] = "laptop"; a.check_dpi(); root.update()
 
 # ---- ayarlar: yazı boyutu
@@ -54,8 +52,13 @@ chk("Büyük: yazılar büyür", px() > p0 and abs(dpi() - 120 * 1.15) <= 1, (p0
 chk("ayar kaydedildi", st.settings["font_scale"] == 1.15)
 chk("ayarlar açık kalır", a.settings_page.winfo_ismapped())
 where[0] = "buyuk"; a.check_dpi(); root.update()
-chk("büyük ekranda da seçilen boyut (gözle aynı)", abs(dpi() - 120 * 1.15 * 92 / 141) <= 1, dpi())
+chk("büyük ekranda da seçilen boyut", abs(dpi() - 96 * 1.15) <= 1, dpi())
 where[0] = "laptop"; a.check_dpi(); root.update()
+# boyut düğmeleri ile ekran kontrolü aynı değeri verir (birbirini bozmaz)
+for sc in (0.9, 1.0, 1.15, 1.0):
+    a.set_font(scale=sc); root.update(); d1 = dpi(); a.check_dpi(); root.update()
+    chk("boyut %d%%: düğme ve ekran kontrolü aynı" % round(sc * 100), d1 == dpi() == round(120 * sc), (d1, dpi()))
+a.set_font(scale=1.15); root.update()
 
 # ---- yazı tipi
 fams = yazi.available(root)

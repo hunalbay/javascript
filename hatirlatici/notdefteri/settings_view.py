@@ -319,7 +319,7 @@ class SettingsView(tk.Frame):
         tk.Label(pv, text="Bugün 14:00 · 32 dk kaldı — Örnek açıklama yazısı: ğüşıöç ĞÜŞİÖÇ 0123456789",
                  bg=HOVER, fg=MUTED, font=(FONT, 9)).pack(anchor="w", padx=12, pady=(0, 10))
         tk.Label(box, text="Notların içindeki biçimli yazılar (not alanındaki yazı tipi / boyut seçimi) olduğu gibi "
-                           "kalır. Yazılar laptop ekranında da büyük ekranda da gözle aynı boyutta görünür.",
+                           "kalır. Yazılar her ekranda Windows'un o ekran için seçtiği ölçeğe göre ayarlanır.",
                  bg=CARD, fg=SUBTLE, font=(FONT, 9), anchor="w", justify="left", wraplength=560).pack(fill="x", pady=(8, 0))
 
     def _theme_card(self, parent, name):

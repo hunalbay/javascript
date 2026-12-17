@@ -27,7 +27,7 @@ from .widgets import (ACCENT, ACCENT_SOFT, BG, BORDER, CARD, DANGER, DARK, FIELD
                       SUBTLE, TEXT, NoteList, RoundButton, Switch, mix, round_rect, setup_style, tone)
 
 APP_NAME = "Hatırlatıcı Not Defteri"
-APP_VERSION = "3.4"
+APP_VERSION = "3.5"
 DEVELOPER = "Onur Gülçiçek"
 CREDIT = "Bu program %s tarafından geliştirilmiştir." % DEVELOPER
 CONTACT_EMAIL = "onurgulcicek@hotmail.com"   # Ayarlar > Hakkında: geliştirici ile iletişim
@@ -566,10 +566,12 @@ class App:
         self.requests = requests or queue.Queue()   # simge ve ikinci açılıştan gelen istekler
         self._flash_job = None
 
-        # Yazı tipi ve boyutu (Ayarlar › Görünüm › Yazı). Taban: Windows'un ana ekran ölçeği.
+        # Yazı tipi ve boyutu (Ayarlar › Görünüm › Yazı). Taban: Windows'un pencerenin bulunduğu ekran için
+        # seçtiği ölçek (bilinmiyorsa ana ekran ölçeği) × kullanıcının seçtiği boyut.
         self._base_dpi = ekran_dpi.current(root)
+        self._was_zoomed = False
         yazi.apply_family(yazi.family_of(store.settings))
-        self._text_dpi = self._base_dpi * yazi.scale_of(store.settings)
+        self._text_dpi = self._text_target()
         ekran_dpi.set_scaling(root, self._text_dpi)
         self._text_pending = None
 
@@ -695,14 +697,20 @@ class App:
     def check_dpi(self):
         """Pencere taşınınca / boyutlanınca (sürükleme bitince): ekran dışına ya da görev çubuğunun altına
         taşmışsa içeri alınır; başka monitöre geçtiyse pencere o ekranda da aynı oranı kaplar.
-        Yazılar her monitörde gözle aynı boyutta görünür (monitörün gerçek ölçüsüne göre)."""
+        Yazılar her monitörde Windows'un o ekran için seçtiği ölçeğe göre ayarlanır."""
         self._dpi_job = None
         if ekran_dpi.mouse_down():   # hâlâ sürükleniyor: bırakınca bakılır
             self._dpi_job = self.root.after(300, self.check_dpi)
             return
         r = self.root
         try:
-            if r.state() != "normal":   # simge durumunda, gizli ya da ekranı kaplıyor
+            st = r.state()
+            if st == "zoomed":            # ekranı kaplıyor: yer ayarı yok, yalnız yazı boyutu
+                target = self._text_target()
+                if abs(target - self._text_dpi) >= 1:
+                    self._apply_text(target)
+                return
+            if st != "normal":   # simge durumunda ya da gizli
                 return
             area = ekran_dpi.work_area(r)
             if self._area is not None and area != self._area:
@@ -719,10 +727,9 @@ class App:
             pass
 
     def _text_target(self):
-        """Bu monitörde yazının piksel boyutu: ana ekrandakiyle gözle aynı görünsün (büyük ekranın pikselleri
-        iri olduğundan orada piksel olarak küçülür) × kullanıcının seçtiği boyut."""
-        return (self._base_dpi * ekran_dpi.physical_ratio(self.root, self._base_dpi)
-                * yazi.scale_of(self.store.settings))
+        """Bu monitörde yazının boyutu: Windows'un bu ekran için seçtiği ölçek × kullanıcının seçtiği boyut.
+        Boyut düğmeleri, açılış ve ekran değişimi hep bu tek hesabı kullanır (değerler birbirini bozmaz)."""
+        return round(ekran_dpi.monitor_dpi(self.root, self._base_dpi) * yazi.scale_of(self.store.settings), 2)
 
     def _apply_text(self, target):
         """Yazı boyutu değişir, pencere içi yeniden kurulur. Not alanında kaydedilmemiş yazı varsa beklenir
@@ -2243,7 +2250,11 @@ class App:
 
     # -------------------------------------------- gizle / göster / çık
     def hide(self, quiet=False):
-        """X'e basınca program kapanmaz, arka plana geçer."""
+        """X'e basınca program kapanmaz, arka plana geçer. Tam ekransa, açılınca yine tam ekran gelir."""
+        try:
+            self._was_zoomed = self.root.state() == "zoomed"
+        except tk.TclError:
+            pass
         if self.tray:
             self.root.withdraw()
             shown = self.store.settings.get("tray_info_count", 0)
@@ -2274,7 +2285,7 @@ class App:
     def _is_front(self):
         """Pencere görünüyor ve şu an en önde mi?"""
         try:
-            if self.root.state() != "normal" or not self.root.winfo_viewable():
+            if self.root.state() not in ("normal", "zoomed") or not self.root.winfo_viewable():
                 return False
             if IS_WIN:
                 import ctypes
@@ -2299,12 +2310,21 @@ class App:
             self.hide_editor()  # boş / değişmemiş not alanı kapanır, sadece notlar görünür
 
     def show(self):
-        self.root.deiconify()
-        self.root.state("normal")
+        """Pencereyi öne getirir; arka plana alınırken nasılsa (tam ekran / pencere) öyle açılır."""
         try:
-            ekran_dpi.fit(self.root)   # görev çubuğunun altına ya da ekran dışına taşmasın
+            zoomed = self._was_zoomed or self.root.state() == "zoomed"
         except tk.TclError:
-            pass
+            zoomed = self._was_zoomed
+        self._was_zoomed = False   # bir kez kullanılır (sonra kullanıcı pencereyi küçültmüş olabilir)
+        self.root.deiconify()
+        if zoomed:
+            self.root.state("zoomed")
+        else:
+            self.root.state("normal")
+            try:
+                ekran_dpi.fit(self.root)   # görev çubuğunun altına ya da ekran dışına taşmasın
+            except tk.TclError:
+                pass
         self.root.lift()
         self.root.attributes("-topmost", True)
         self.root.after(200, lambda: self.root.attributes("-topmost", False))

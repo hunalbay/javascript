@@ -373,3 +373,13 @@ Liste, arama, yapışkan not, pop-up ve Excel'e aktarma notun düz metnini kulla
 
 - **Yazı önizlemesi:** Ayarlar > Görünüm > Yazı önizlemesindeki örnek, tamamen genel bir metinle değiştirildi
   ("ÖRNEK NOT BAŞLIĞI"). Programda ve testlerde gerçek kişi, firma adı ya da tutar benzeri örnek kullanılmaz.
+
+## Sürüm 3.5 yenilikleri
+
+- **Yazı boyutu düzeltildi:** Yazılar artık Windows'un her ekran için seçtiği ölçeğe (Ayarlar > Ekran > Ölçek) göre
+  ayarlanır; SAP gibi programlarla aynı. 2.9–3.4'te monitörün kendi bildirdiği fiziksel ölçü kullanılıyordu;
+  yansıtılan büyük ekranlar bunu yanlış bildirdiği için yazılar çok küçülüyordu. Boyut düğmeleri (Küçük / Normal /
+  Büyük / Çok büyük), açılış ve ekran değişimi artık tek bir hesap kullanır; seçilen boyut ekran kontrolüyle bozulmaz.
+  Pencere tam ekrandayken başka ekrana geçince de yazı boyutu ayarlanır.
+- **Kısayol tam ekranı korur:** Pencere tam ekrandayken kısayola basınca pencere moduna geçmeden doğrudan arka
+  plana alınır; tekrar basınca nasıl alındıysa öyle (tam ekransa tam ekran, pencereyse pencere) açılır.
