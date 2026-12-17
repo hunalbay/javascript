@@ -354,3 +354,11 @@ Liste, arama, yapışkan not, pop-up ve Excel'e aktarma notun düz metnini kulla
 
 - **Düzenle de tam ekran:** Listedeki **✎ Düzenle** ve not görünümündeki **Düzenle** basınca da not alanı bütün
   pencereyi kaplar (rozet: "DÜZENLENİYOR · TAM EKRAN"). Kapanınca liste geri gelir; Ctrl+S / Esc onayları aynıdır.
+
+## Sürüm 3.2 yenilikleri
+
+- **Ayarlar > Hakkında — Geliştirici ile iletişim:** Öneri, istek ya da sorunlar için geliştiricinin e-posta adresi
+  görünür. **✉ E-posta yaz** varsayılan e-posta programında (Outlook) konu ve sürüm bilgisi hazır yeni ileti açar;
+  **Kopyala** adresi panoya kopyalar.
+- **Telif uyarısı:** "© 2026 Onur Gülçiçek — Tüm hakları saklıdır." ve 5846 sayılı Fikir ve Sanat Eserleri Kanunu
+  kapsamındaki koruma bildirimi. Sistem tepsisindeki Hakkında penceresinde de iletişim adresi ve telif satırı var.

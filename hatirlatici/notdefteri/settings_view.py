@@ -4,7 +4,7 @@ import tkinter as tk
 from tkinter import ttk
 
 from . import kisayol_tusu, tema
-from .widgets import (ACCENT, ACCENT_SOFT, BG, BORDER, CARD, FONT, HOVER, LINE, MUTED, SUBTLE, TEXT, TIP_BG, DANGER, HEAD_BG, OK_FG, RoundButton,
+from .widgets import (ACCENT, ACCENT_SOFT, BG, BORDER, CARD, FONT, HOVER, LINE, MUTED, SUBTLE, TEXT, TIP_BG, DANGER, DANGER_SOFT, HEAD_BG, OK_FG, RoundButton,
                       Switch, round_rect)
 
 SECTIONS = [
@@ -452,6 +452,49 @@ class SettingsView(tk.Frame):
         tk.Label(box, text="Hatırlatmalar, mali takvim ve resmi tatiller bu bilgisayarda, internet "
                            "bağlantısı olmadan çalışır.", bg=CARD, fg=MUTED, font=(FONT, 9), anchor="w",
                  justify="left", wraplength=560).pack(fill="x")
+        self._contact(box)
+        self._copyright(box)
+
+    def _contact(self, box):
+        """Geliştirici ile iletişim: e-posta adresi, 'E-posta yaz' ve 'Kopyala'."""
+        from .app import CONTACT_EMAIL, open_mail
+        bg = ACCENT_SOFT
+        card = tk.Frame(box, bg=bg, highlightthickness=1, highlightbackground=BORDER)
+        card.pack(fill="x", pady=(22, 0))
+        inner = tk.Frame(card, bg=bg)
+        inner.pack(fill="x", padx=18, pady=14)
+        tk.Label(inner, text="✉  Geliştirici ile iletişim", bg=bg, fg=TEXT, font=(FONT, 11, "bold"),
+                 anchor="w").pack(fill="x")
+        tk.Label(inner, text="Öneri, istek ya da karşılaştığınız bir sorun için e-posta gönderebilirsiniz.",
+                 bg=bg, fg=MUTED, font=(FONT, 9), anchor="w", justify="left", wraplength=600).pack(fill="x", pady=(3, 10))
+        row = tk.Frame(inner, bg=bg)
+        row.pack(fill="x")
+        self.mail_label = tk.Label(row, text=CONTACT_EMAIL, bg=bg, fg=ACCENT, font=(FONT, 11, "bold"), cursor="hand2")
+        self.mail_label.pack(side="left")
+        self.mail_label.bind("<Button-1>", lambda e: open_mail())
+
+        def copy():
+            self.clipboard_clear()
+            self.clipboard_append(CONTACT_EMAIL)
+            self.copy_btn.set_text("✓ Kopyalandı")
+            self.after(1800, lambda: self.copy_btn.winfo_exists() and self.copy_btn.set_text("Kopyala"))
+        self.copy_btn = RoundButton(row, "Kopyala", kind="soft", pady=6, padx=14, command=copy)
+        self.copy_btn.pack(side="right")
+        self.mail_btn = RoundButton(row, "✉ E-posta yaz", kind="primary", pady=6, padx=14, command=open_mail)
+        self.mail_btn.pack(side="right", padx=(0, 8))
+        tk.Label(inner, text="\"E-posta yaz\" Outlook'ta yeni ileti açar; konu ve sürüm bilgisi hazır gelir.",
+                 bg=bg, fg=MUTED, font=(FONT, 8), anchor="w").pack(fill="x", pady=(8, 0))
+
+    def _copyright(self, box):
+        from .app import COPYRIGHT, COPYRIGHT_TEXT
+        bg = DANGER_SOFT
+        warn = tk.Frame(box, bg=bg, highlightthickness=1, highlightbackground=DANGER)
+        warn.pack(fill="x", pady=(16, 0))
+        wi = tk.Frame(warn, bg=bg)
+        wi.pack(fill="x", padx=18, pady=12)
+        tk.Label(wi, text="⚠  " + COPYRIGHT, bg=bg, fg=DANGER, font=(FONT, 10, "bold"), anchor="w").pack(fill="x")
+        tk.Label(wi, text=COPYRIGHT_TEXT, bg=bg, fg=TEXT, font=(FONT, 9), anchor="w", justify="left",
+                 wraplength=620).pack(fill="x", pady=(4, 0))
 
 
 def _tip_name(widget, text):

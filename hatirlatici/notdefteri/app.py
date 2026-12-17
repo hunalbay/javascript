@@ -27,9 +27,35 @@ from .widgets import (ACCENT, ACCENT_SOFT, BG, BORDER, CARD, DANGER, DARK, FIELD
                       SUBTLE, TEXT, NoteList, RoundButton, Switch, mix, round_rect, setup_style, tone)
 
 APP_NAME = "Hatırlatıcı Not Defteri"
-APP_VERSION = "3.1"
+APP_VERSION = "3.2"
 DEVELOPER = "Onur Gülçiçek"
 CREDIT = "Bu program %s tarafından geliştirilmiştir." % DEVELOPER
+CONTACT_EMAIL = "onurgulcicek@hotmail.com"   # Ayarlar > Hakkında: geliştirici ile iletişim
+COPYRIGHT = "© 2026 %s — Tüm hakları saklıdır." % DEVELOPER
+COPYRIGHT_TEXT = ("Bu programın kodu, tasarımı ve içeriği 5846 sayılı Fikir ve Sanat Eserleri Kanunu kapsamında "
+                  "korunmaktadır. Geliştiricinin yazılı izni olmadan kopyalanması, çoğaltılması, değiştirilmesi, "
+                  "satılması veya başkalarına dağıtılması yasaktır. İzinsiz kullanım hukuki ve cezai sorumluluk doğurur.")
+
+
+def mailto_url():
+    """Geliştiriciye e-posta: konu ve sürüm bilgisi hazır."""
+    from urllib.parse import quote
+    subject = "%s – Öneri / İstek (Sürüm %s)" % (APP_NAME, APP_VERSION)
+    body = "Merhaba,\n\n\n\n---\n%s · Sürüm %s" % (APP_NAME, APP_VERSION)
+    return "mailto:%s?subject=%s&body=%s" % (CONTACT_EMAIL, quote(subject), quote(body))
+
+
+def open_mail():
+    url = mailto_url()
+    try:
+        if sys.platform.startswith("win"):
+            os.startfile(url)   # varsayılan e-posta programı (Outlook)
+        else:
+            import webbrowser
+            webbrowser.open(url)
+        return True
+    except OSError:
+        return False
 SINGLE_PORT = 47613           # aynı anda tek kopya çalışsın diye
 TICK_MS = 10 * 1000           # hatırlatmalar 10 saniyede bir kontrol edilir
 MAX_POPUPS = 6
@@ -2439,8 +2465,9 @@ class App:
 
     def about(self):
         messagebox.showinfo("Hakkında", "%s\nSürüm %s\n\n%s\n\n"
-                            "Notlarınız sadece bu bilgisayarda saklanır:\n%s"
-                            % (APP_NAME, APP_VERSION, CREDIT, self.store.path), parent=self.root)
+                            "İletişim: %s\n\nNotlarınız sadece bu bilgisayarda saklanır:\n%s\n\n%s"
+                            % (APP_NAME, APP_VERSION, CREDIT, CONTACT_EMAIL, self.store.path, COPYRIGHT),
+                            parent=self.root)
 
     def toggle_start_minimized(self):
         self.store.settings["start_minimized"] = self.minimized_var.get()
