@@ -27,7 +27,7 @@ from .widgets import (ACCENT, ACCENT_SOFT, BG, BORDER, CARD, DANGER, DARK, FIELD
                       SUBTLE, TEXT, NoteList, RoundButton, Switch, mix, round_rect, setup_style, tone)
 
 APP_NAME = "Hatırlatıcı Not Defteri"
-APP_VERSION = "2.5"
+APP_VERSION = "2.6"
 DEVELOPER = "Onur Gülçiçek"
 CREDIT = "Bu program %s tarafından geliştirilmiştir." % DEVELOPER
 SINGLE_PORT = 47613           # aynı anda tek kopya çalışsın diye
@@ -597,10 +597,61 @@ class App:
         self._area = None
         root.after(300, self.check_dpi)
 
+    # ---------------------------------------------------------- boyutlandırma tutamağı
+    def _build_grip(self):
+        """Sağ alt köşede boyutlandırma tutamağı: Windows'un dar kenarından daha kolay tutulur."""
+        k = ekran_dpi.current(self.root) / 96.0
+        size = max(16, int(18 * k))
+        cursor = "size_nw_se" if IS_WIN else "bottom_right_corner"
+        g = tk.Canvas(self.root, width=size, height=size, bg=BG, highlightthickness=0, bd=0, cursor=cursor)
+        step, r = size / 3.6, max(1.2, 1.5 * k)
+        for i in range(3):          # Windows'taki gibi üçgen dizilmiş noktalar
+            for j in range(3 - i):
+                x, y = size - 3 - j * step, size - 3 - i * step
+                g.create_oval(x - r, y - r, x + r, y + r, fill=MUTED, outline="")
+        g.bind("<ButtonPress-1>", self._grip_press)
+        g.bind("<B1-Motion>", self._grip_drag)
+        g.bind("<ButtonRelease-1>", lambda e: setattr(self, "_grip_start", None))
+        self.grip = g
+        self._grip_start = None
+        self._sync_grip()
+
+    def _sync_grip(self):
+        """Pencere ekranı kaplayınca (büyütülmüş) tutamak gizlenir."""
+        g = getattr(self, "grip", None)
+        if g is None or not g.winfo_exists():
+            return
+        try:
+            zoomed = self.root.state() == "zoomed"
+        except tk.TclError:
+            zoomed = False
+        if zoomed:
+            g.place_forget()
+        elif not g.winfo_manager():
+            g.place(relx=1.0, rely=1.0, anchor="se", x=-3, y=-3)
+            g.tk.call("raise", g._w)  # Canvas.lift öğe kaldırır; pencereyi öne almak için raise
+
+    def _grip_press(self, e):
+        l, t, r, b = ekran_dpi.work_area(self.root)
+        fw, fh = ekran_dpi.frame_size(self.root)
+        # sürükleme boyunca en fazla: monitörün görev çubuğu hariç alanı
+        self._grip_start = (e.x_root, e.y_root, self.root.winfo_width(), self.root.winfo_height(),
+                            r - self.root.winfo_x() - fw, b - self.root.winfo_y() - fh)
+
+    def _grip_drag(self, e):
+        if not self._grip_start:
+            return
+        x0, y0, w0, h0, maxw, maxh = self._grip_start
+        mw, mh = self.root.minsize()
+        w = max(mw, min(w0 + e.x_root - x0, maxw))
+        h = max(mh, min(h0 + e.y_root - y0, maxh))
+        self.root.geometry("%dx%d" % (w, h))
+
     # ---------------------------------------------------------- ekran ölçeği (DPI)
     def _dpi_configure(self, e):
         if e.widget is not self.root:
             return
+        self._sync_grip()
         if self._dpi_job:
             self.root.after_cancel(self._dpi_job)
         self._dpi_job = self.root.after(400, self.check_dpi)  # sürükleme bitince bir kez bak
@@ -957,7 +1008,7 @@ class App:
         self._right_anchor = keys if self.side_mode else self.next_label  # "Sil" bunun sağına gelir
 
         sb = tk.Frame(root, bg=BG)
-        sb.pack(side="bottom", fill="x", padx=22, pady=(0, 6), before=body)  # pencere küçülse de hep görünsün
+        sb.pack(side="bottom", fill="x", padx=(22, 30), pady=(0, 6), before=body)  # pencere küçülse de hep görünsün
         # Cümle soluk, geliştirici adı bir tık vurgulu (kalın ve koyu)
         before, after = CREDIT.split(DEVELOPER)
         credit = tk.Frame(sb, bg=BG, cursor="hand2")
@@ -970,6 +1021,7 @@ class App:
             part.bind("<Button-1>", lambda e: self.about())
         self.status = tk.Label(sb, text="", bg=BG, fg=SUBTLE, font=(FONT, 8), anchor="w")
         self.status.pack(side="left", fill="x", expand=True)
+        self._build_grip()
 
         root.after(80, self._place_sash)
 
@@ -1145,6 +1197,8 @@ class App:
         MaskedField_close_all()
         self.settings_page.pack(fill="both", expand=True, padx=20, pady=(14, 6), before=self.main_body)
         self.main_body.pack_forget()
+        if getattr(self, "grip", None) is not None and self.grip.winfo_exists():
+            self.grip.tk.call("raise", self.grip._w)   # ayarlar sayfası tutamağı örtmesin
         self.settings_btn.set_text("✕  Ayarları kapat")
 
     def close_settings(self):

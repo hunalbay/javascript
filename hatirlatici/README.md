@@ -307,3 +307,10 @@ Liste, arama, yapışkan not, pop-up ve Excel'e aktarma notun düz metnini kulla
 - **Monitörler arası geçişte aynı oran:** Pencere ölçeği farklı bir monitöre taşınınca artık ölçek oranında büyüyüp
   ekranı kaplamıyor; yeni monitörde de ekranın aynı oranını kaplar (2. ekranda yarısıysa 1. ekranda da yarısı),
   ekran dışına ve görev çubuğunun altına taşmaz. Yazılar o monitörün Windows ölçeğine göre net görünür.
+
+## Sürüm 2.6 yenilikleri
+
+- **Boyutlandırma tutamağı:** Pencerenin sağ alt köşesinde, sürüm yazısının sağında küçük noktalı tutamak var.
+  Üzerine gelince çapraz ok çıkar; basılı tutup sürükleyince pencere hem genişliğine hem yüksekliğine boyutlanır.
+  Tutma alanı Windows'un dar kenarından geniştir (yaklaşık 16 px), köşe kolay tutulur. Pencere ekranı kaplayınca
+  gizlenir; görev çubuğunun altına ve ekran dışına taşacak kadar büyütülemez. Windows'un kendi kenarları da çalışır.
