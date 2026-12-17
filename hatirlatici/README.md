@@ -342,3 +342,10 @@ Liste, arama, yapışkan not, pop-up ve Excel'e aktarma notun düz metnini kulla
   Trebuchet MS — bilgisayarda yüklü olanlar) ve boyut (Küçük %90, Normal %100, Büyük %115, Çok büyük %130) seçilir,
   önizlemede görülür; hemen uygulanır. **Varsayılana dön** ile eski hâline gelir. Notların içindeki biçimli yazılar
   değişmez. Kod: `notdefteri/yazi.py`.
+
+## Sürüm 3.0 yenilikleri
+
+- **Yeni not tam ekran:** Üstteki **+ Yeni not** basınca liste gizlenir, not alanı bütün pencereyi kaplar (önem /
+  hatırlatıcı / tekrar sağda, not yazısı solda geniş). Rozette "YENİ NOT · TAM EKRAN" yazar. Kaydet, Vazgeç, ✕,
+  Ctrl+S ya da Esc ile kapanınca liste (ya da takvim) geri gelir; Ctrl+S / Esc onayları aynen sorulur. Altta ve
+  Sağda düzenlerinin ikisinde de böyledir. Listedeki **✎ Düzenle** ve takvimdeki ⊕ eskisi gibi açılır.

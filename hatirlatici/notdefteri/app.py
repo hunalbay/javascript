@@ -27,7 +27,7 @@ from .widgets import (ACCENT, ACCENT_SOFT, BG, BORDER, CARD, DANGER, DARK, FIELD
                       SUBTLE, TEXT, NoteList, RoundButton, Switch, mix, round_rect, setup_style, tone)
 
 APP_NAME = "Hatırlatıcı Not Defteri"
-APP_VERSION = "2.9"
+APP_VERSION = "3.0"
 DEVELOPER = "Onur Gülçiçek"
 CREDIT = "Bu program %s tarafından geliştirilmiştir." % DEVELOPER
 SINGLE_PORT = 47613           # aynı anda tek kopya çalışsın diye
@@ -914,12 +914,10 @@ class App:
         work = tk.Frame(inner, bg=CARD)
         work.pack(fill="both", expand=True)
         side = tk.Frame(work, bg=CARD)
-        if self.side_mode:   # sağdaki dar alanda: önem / hatırlatıcı / tekrar notun altında
-            side.pack(side="bottom", fill="x", pady=(14, 0))
-        else:
-            side.pack(side="right", fill="y", padx=(20, 0))
         tf = tk.Frame(work, bg=CARD)
-        tf.pack(side="left", fill="both", expand=True)
+        self._ed_side, self._ed_tf = side, tf
+        self.editor_full = False
+        self._editor_layout(wide=not self.side_mode)  # sağdaki dar alanda önem / hatırlatıcı / tekrar notun altında
         section_label(tf, "NOT").pack(anchor="w", pady=(0, 4))
         from .richtext import RichEditor
         self.rich_editor = RichEditor(tf, flash=lambda m: self.flash_status(m),
@@ -1143,7 +1141,7 @@ class App:
         self.paned.sashpos(0, pos)
 
     def _place_sash(self):
-        if not self.editor_shown:
+        if not self.editor_shown or self.editor_full:
             return
         if self.side_mode:
             return self._place_side_sash()
@@ -1654,6 +1652,10 @@ class App:
         """Üstteki ☰ Liste / ▦ Takvim seçimi."""
         if view == self.view:
             return
+        if self.editor_shown and self.editor_full:   # tam ekran yeni not açıkken: önce kapanır (sorar)
+            self.close_editor()
+            if self.editor_shown:
+                return
         old, new = (self.list_card, self.calendar_card) if view == "takvim" else (self.calendar_card, self.list_card)
         self.paned.forget(old)
         if self.paned.panes():  # not alanı açıksa onun üstüne
@@ -1765,29 +1767,67 @@ class App:
         self.refresh_list()
         self.flash_status("Bu seferki tamamlandı. Sonraki hatırlatma: %s" % core.fmt_friendly(nxt))
 
-    def show_editor(self):
+    def _editor_layout(self, wide):
+        """Not alanı yerleşimi: geniş (önem / hatırlatıcı / tekrar sağda) ya da dar (notun altında)."""
+        side, tf = self._ed_side, self._ed_tf
+        side.pack_forget()
+        tf.pack_forget()
+        if wide:
+            side.pack(side="right", fill="y", padx=(20, 0))
+        else:
+            side.pack(side="bottom", fill="x", pady=(14, 0))
+        tf.pack(side="left", fill="both", expand=True)
+
+    def _top_card(self):
+        return self.calendar_card if self.view == "takvim" else self.list_card
+
+    def show_editor(self, full=False):
+        """Not alanını açar. full=True ("+ Yeni not"): liste gizlenir, not alanı bütün pencereyi kaplar."""
         self.close_detail()  # aynı anda tek alan: görüntüleme ya da düzenleme
         self.list.sel_mode = "edit"
+        if self.editor_shown and self.editor_full != full:
+            self._detach_editor()
         if not self.editor_shown:
-            self.paned.add(self.editor_card, weight=0)
-            self.editor_shown = True
+            if full:
+                for c in (self.list_card, self.calendar_card):
+                    if str(c) in self.paned.panes():
+                        self.paned.forget(c)
+                self.paned.add(self.editor_card, weight=1)
+            else:
+                self.paned.add(self.editor_card, weight=0)
+            self.editor_shown, self.editor_full = True, full
+            self._editor_layout(wide=full or not self.side_mode)
             self.root.after_idle(self._place_sash)
+        if full:
+            self.edit_badge.configure(text="YENİ NOT · TAM EKRAN   ✕")
         self.list.highlight(self.current_id)  # düzenlenen not listede seçili kalsın
+
+    def _detach_editor(self):
+        """Not alanını kaldırır; tam ekrandaysa liste (ya da takvim) yerine geri gelir."""
+        self.paned.forget(self.editor_card)
+        if self.editor_full:
+            top = self._top_card()
+            if str(top) not in self.paned.panes():
+                if self.paned.panes():
+                    self.paned.insert(0, top, weight=1)
+                else:
+                    self.paned.add(top, weight=1)
+            self._editor_layout(wide=not self.side_mode)
+        self.editor_shown, self.editor_full = False, False
 
     def hide_editor(self):
         from .datefield import MaskedField
         for f in list(MaskedField.open_fields):
             f.close_picker()
         if self.editor_shown:
-            self.paned.forget(self.editor_card)
-            self.editor_shown = False
+            self._detach_editor()
             self.root.focus_set()
 
     def open_new_note(self):
-        """Üstteki "+ Yeni not": boş not alanını altta açar."""
+        """Üstteki "+ Yeni not": boş not alanı bütün pencereyi kaplar (liste kapanınca geri gelir)."""
         if not self.reset_editor():
             return
-        self.show_editor()
+        self.show_editor(full=True)
         self.title_entry.focus_set()
 
     def close_editor(self):
@@ -1862,7 +1902,7 @@ class App:
 
     def _fit_editor(self):
         """Gün düğmeleri vb. açılınca not alanı sığmazsa bölme çizgisini yukarı kaydırır."""
-        if self.editor_shown and not self.side_mode and \
+        if self.editor_shown and not self.side_mode and not self.editor_full and \
                 self.editor_card.winfo_reqheight() > self.editor_card.winfo_height() > 1:
             self._place_sash()
 

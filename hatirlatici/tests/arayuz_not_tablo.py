@@ -23,6 +23,8 @@ def typ(w, s):
         elif ch == "İ": ks="Iabovedot"
         elif ch == "Ç": ks="Ccedilla"
         key(w, ks)
+# Xvfb'de pencere yöneticisi yok: odak fareyi izler; imleç açılır takvimin üstünde kalmasın
+root.event_generate("<Motion>", warp=True, x=5, y=5); root.update()
 a.open_new_note(); root.update()
 T = a.body_text; ed = a.rich_editor
 # Tab sırası
