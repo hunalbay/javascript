@@ -277,3 +277,16 @@ Liste, arama, yapışkan not, pop-up ve Excel'e aktarma notun düz metnini kulla
   nota eklenir. Notta küçültülmüş olarak görünür; **çift tıklayınca** gerçek boyutunda açılır, **sağ tık** ile
   **Farklı kaydet…** ya da **Resmi nottan kaldır**. Resimler `veriler\resimler` klasöründe PNG olarak saklanır ve
   ayrıntı görünümünde de gösterilir. Liste, yapışkan not ve Excel'de "[Ekran görüntüsü]" yazar.
+
+## Sürüm 2.3 yenilikleri
+
+- **Not sağda açılsın:** Araç çubuğunda **Not: ⬓ Altta | ◨ Sağda** seçimi var. **Sağda** seçilince listede bir nota
+  tıklayınca not, posta programlarındaki gibi sağ tarafta açılır; liste solda görünür kalır. **Düzenle** ve
+  **+ Yeni not** de sağda açılır. Aradaki çizgi sürüklenerek genişlik ayarlanır ve hatırlanır. Seçim kaydedilir;
+  program her açılışta aynı düzenle başlar. Dar pencerede Sağda seçilince pencere biraz genişler.
+- **Ctrl+S ile kaydet:** Not alanı açıkken Ctrl+S'e basınca "Not kaydedilsin mi?" diye sorar. **Enter** kaydeder,
+  **Esc** vazgeçer (not alanı açık kalır).
+- **Esc ile vazgeç:** Not alanı açıkken Esc'e basınca "Yazdıklarınız kaydedilmeden silinsin mi?" diye sorar.
+  **Enter** yazılanları siler ve not alanını kapatır, **Esc** vazgeçer. Kayıtlı bir not düzenleniyorsa yalnızca son
+  değişiklikler atılır, notun kayıtlı hâli silinmez. Boş not alanında Esc sormadan kapatır; takvim / saat seçici
+  açıksa Esc önce onu kapatır.

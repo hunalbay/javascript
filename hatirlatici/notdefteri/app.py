@@ -27,7 +27,7 @@ from .widgets import (ACCENT, ACCENT_SOFT, BG, BORDER, CARD, DANGER, DARK, FIELD
                       SUBTLE, TEXT, NoteList, RoundButton, Switch, mix, round_rect, setup_style, tone)
 
 APP_NAME = "Hatırlatıcı Not Defteri"
-APP_VERSION = "2.2"
+APP_VERSION = "2.3"
 DEVELOPER = "Onur Gülçiçek"
 CREDIT = "Bu program %s tarafından geliştirilmiştir." % DEVELOPER
 SINGLE_PORT = 47613           # aynı anda tek kopya çalışsın diye
@@ -225,6 +225,15 @@ def date_entry(parent, var, **kw):
 def time_entry(parent, var, **kw):
     from .datefield import MaskedField
     return MaskedField(parent, var, "time", **kw)
+
+
+def from_picker_open():
+    """Takvim / saat seçicisi açıksa Esc önce onu kapatır (not alanına dokunmaz)."""
+    from .datefield import MaskedField
+    if MaskedField.open_fields:
+        MaskedField_close_all()
+        return True
+    return False
 
 
 # ------------------------------------------------------------------ yardımcı
@@ -584,8 +593,10 @@ class App:
         root.bind_all("<Control-n>", lambda e: self.open_new_note())
         root.bind("<Escape>", lambda e: self.close_settings() if self.settings_page is not None and
                   self.settings_page.winfo_ismapped() else
-                  (self.close_detail() if self.detail_shown else self.close_editor()))
-        root.bind_all("<Control-s>", lambda e: self.save() if self.editor_shown else None)
+                  (self.close_detail() if self.detail_shown else self.esc_editor()))
+        for seq in ("<Control-s>", "<Control-S>"):
+            root.bind_all(seq, lambda e: (self.ctrl_s(), "break")[1])
+        self.side_mode = self.store.settings.get("note_side") == "sag"   # not sağda mı açılır
 
         # Üst başlık çubuğu
         head = tk.Frame(root, bg=HEAD)
@@ -632,7 +643,7 @@ class App:
         tb.pack(fill="x", pady=(0, 12))
         self.search_var = tk.StringVar()
         self.search_var.trace_add("write", lambda *a: self.refresh_list())
-        se = ttk.Entry(tb, textvariable=self.search_var, width=26)
+        se = ttk.Entry(tb, textvariable=self.search_var, width=15)
         se.pack(side="left")
         self._placeholder(se, self.search_var, "Notlarda ara...")
         # Liste / Takvim görünümü
@@ -640,28 +651,41 @@ class App:
         # seçili Liste/Takvim ve süzgeç düğmesi
         seg_colors = (ACCENT_SOFT, tone(ACCENT), mix(ACCENT, BG, 0.55)) if DARK else (CARD, ACCENT, BORDER)
         vw = tk.Frame(tb, bg=BG)
-        vw.pack(side="left", padx=(14, 0))
+        vw.pack(side="left", padx=(10, 0))
         self.view_btns = {}
         for key, label in (("liste", "☰  Liste"), ("takvim", "▦  Takvim")):
-            b = RoundButton(vw, label, kind="ghost", pady=6, padx=12, active_colors=seg_colors,
+            b = RoundButton(vw, label, kind="ghost", pady=6, padx=10, active_colors=seg_colors,
                             command=lambda k=key: self.set_view(k))
             b.pack(side="left", padx=2)
             self.view_btns[key] = b
+        # Not nerede açılsın: altta (eski) ya da sağda (posta programı gibi)
+        sd = tk.Frame(tb, bg=BG)
+        sd.pack(side="left", padx=(6, 0))
+        tk.Label(sd, text="Not:", bg=BG, fg=MUTED, font=(FONT, 9)).pack(side="left", padx=(0, 2))
+        self.side_btns = {}
+        for key, label in (("alt", "⬓ Altta"), ("sag", "◨ Sağda")):
+            b = RoundButton(sd, label, kind="ghost", size=9, pady=5, padx=6, active_colors=seg_colors,
+                            command=lambda k=key: self.set_note_side(k))
+            b.pack(side="left", padx=1)
+            b.set_active((key == "sag") == self.side_mode)
+            self.side_btns[key] = b
         self.filter_var = tk.StringVar(value=FILTERS[0])
         seg = tk.Frame(tb, bg=BG)
         seg.pack(side="right")
         self.filter_btns = {}
         for f in FILTERS:
-            b = RoundButton(seg, f, kind="ghost", pady=6, padx=10, active_colors=seg_colors,
+            b = RoundButton(seg, f, kind="ghost", pady=6, padx=7, active_colors=seg_colors,
                             command=lambda f=f: self.filter_var.set(f))
             b.pack(side="left", padx=2)
             self.filter_btns[f] = b
         self.filter_var.trace_add("write", lambda *a: self._sync_filters())
         self._sync_filters()
 
-        paned = ttk.PanedWindow(body, orient="vertical")
+        paned = ttk.PanedWindow(body, orient="horizontal" if self.side_mode else "vertical")
         paned.pack(fill="both", expand=True)
         self.paned = paned
+        if self.side_mode:  # bölme çizgisi sürüklenince genişlik oranı hatırlansın
+            paned.bind("<ButtonRelease-1>", lambda e: self._remember_split(), add="+")
 
         # Liste kartı
         lc = card(paned)
@@ -734,7 +758,10 @@ class App:
         work = tk.Frame(inner, bg=CARD)
         work.pack(fill="both", expand=True)
         side = tk.Frame(work, bg=CARD)
-        side.pack(side="right", fill="y", padx=(20, 0))
+        if self.side_mode:   # sağdaki dar alanda: önem / hatırlatıcı / tekrar notun altında
+            side.pack(side="bottom", fill="x", pady=(14, 0))
+        else:
+            side.pack(side="right", fill="y", padx=(20, 0))
         tf = tk.Frame(work, bg=CARD)
         tf.pack(side="left", fill="both", expand=True)
         section_label(tf, "NOT").pack(anchor="w", pady=(0, 4))
@@ -851,8 +878,15 @@ class App:
         self.done_btn.pack(side="left", padx=8)
         self.delete_btn = RoundButton(ft, "Sil", kind="danger", pady=7, command=self.delete)
         self.delete_btn.pack(side="right")
-        self.next_label = tk.Label(ft, text="", bg=CARD, fg=ACCENT, font=(FONT, 9, "bold"))
-        self.next_label.pack(side="right", padx=12)
+        self.next_label = tk.Label(inner if self.side_mode else ft, text="", bg=CARD, fg=ACCENT,
+                                   font=(FONT, 9, "bold"), anchor="w")
+        if self.side_mode:
+            self.next_label.pack(side="bottom", fill="x", pady=(8, 0), before=ft)
+        else:
+            self.next_label.pack(side="right", padx=12)
+        keys = tk.Label(ft, text="Ctrl+S kaydet · Esc vazgeç", bg=CARD, fg=SUBTLE, font=(FONT, 8))
+        keys.pack(side="right", padx=(0, 10))
+        self._right_anchor = keys if self.side_mode else self.next_label  # "Sil" bunun sağına gelir
 
         sb = tk.Frame(root, bg=BG)
         sb.pack(side="bottom", fill="x", padx=22, pady=(0, 6), before=body)  # pencere küçülse de hep görünsün
@@ -881,6 +915,12 @@ class App:
         self.store.settings["theme"] = name
         self.store.save()
         tema.apply(name)
+        self._rebuild_ui()
+        self.open_settings()
+        self.settings_page.show("gorunum")
+
+    def _rebuild_ui(self):
+        """Pencerenin içini baştan kurar (tema ya da not yerleşimi değişince)."""
         filt = self.filter_var.get()
         MaskedField_close_all()
         for w in self.root.winfo_children():
@@ -897,15 +937,59 @@ class App:
         self.load_note(core.new_note())
         self.loaded_state = self.editor_state()
         self.list.highlight(None)
-        self.open_settings()
-        self.settings_page.show("gorunum")
         tema.paint_all_titlebars(self.root)
         if getattr(self, "sticky", None):
             self.sticky.refresh()
 
+    def set_note_side(self, side):
+        """Araç çubuğundaki "Not: ⬓ Altta | ◨ Sağda" seçimi."""
+        if (side == "sag") == self.side_mode:
+            return
+        if not self.confirm_discard():
+            return
+        shown = self.detail.note_id if self.detail_shown else None
+        self.store.settings["note_side"] = side
+        self.store.save()
+        if side == "sag":  # dar pencerede liste ile not yan yana sığsın diye pencere biraz genişler
+            r = self.root
+            want = min(int(1400 * max(1.0, r.winfo_fpixels("1i") / 96.0)), r.winfo_screenwidth() - 60)
+            if r.state() == "normal" and r.winfo_width() < want:
+                x = max(0, min(r.winfo_x(), r.winfo_screenwidth() - want - 20))
+                r.geometry("%dx%d+%d+%d" % (want, r.winfo_height(), x, r.winfo_y()))
+        self._rebuild_ui()
+        if shown and self.store.get(shown):
+            self.open_detail(shown)
+        self.flash_status("Notlar artık %s açılır." % ("sağda" if side == "sag" else "altta"))
+
+    def _remember_split(self):
+        try:
+            total = self.paned.winfo_width()
+            if self.side_mode and len(self.paned.panes()) > 1 and total > 1:
+                self.store.settings["side_split"] = round(self.paned.sashpos(0) / total, 3)
+                self.store.save()
+        except tk.TclError:
+            pass
+
+    def _place_side_sash(self):
+        """Sağ yerleşim: liste solda, not sağda; oran hatırlanır (varsayılan liste %55)."""
+        self.root.update_idletasks()
+        total = self.paned.winfo_width()
+        if total <= 1 or len(self.paned.panes()) < 2:
+            return
+        ratio = self.store.settings.get("side_split", 0.55)
+        try:
+            ratio = min(0.75, max(0.3, float(ratio)))
+        except (TypeError, ValueError):
+            ratio = 0.55
+        pos = int(total * ratio)
+        pos = max(min(380, total // 2), min(pos, total - 470))
+        self.paned.sashpos(0, pos)
+
     def _place_sash(self):
         if not self.editor_shown:
             return
+        if self.side_mode:
+            return self._place_side_sash()
         # En kalabalık durum (haftanın günleri açık) için yer ayır; hiçbir satır kesilmesin.
         shown = bool(self.days_frame.winfo_manager())
         if not shown:
@@ -1219,7 +1303,7 @@ class App:
         if self.store.get(note["id"]):
             if not self.done_btn.winfo_manager():
                 self.done_btn.pack(side="left", padx=8, after=self.clear_btn)
-                self.delete_btn.pack(side="right", before=self.next_label)
+                self.delete_btn.pack(side="right", before=self._right_anchor)
         else:
             self.done_btn.pack_forget()
             self.delete_btn.pack_forget()
@@ -1469,6 +1553,8 @@ class App:
     def _place_detail_sash(self):
         if not self.detail_shown:
             return
+        if self.side_mode:
+            return self._place_side_sash()
         self.root.update_idletasks()
         total = self.paned.winfo_height()
         need = self.detail_card.winfo_reqheight()
@@ -1550,6 +1636,51 @@ class App:
         if self.editor_shown and self.reset_editor():
             self.hide_editor()
 
+    def _has_changes(self):
+        """Not alanında kaybolacak bir şey var mı (yeni notta boş alan sayılmaz)."""
+        if self.loaded_state is None or self.editor_state() == self.loaded_state:
+            return False
+        return not (self.current_id is None and not self.title_var.get().strip()
+                    and not self.rich_editor.plain().strip())
+
+    def ctrl_s(self):
+        """Ctrl+S: onay sorulur (Enter = Kaydet, Esc = vazgeç), sonra kaydedilir."""
+        if not self.editor_shown or getattr(self, "_asking", False):
+            return
+        self._asking = True
+        try:
+            yeni = self.current_id is None
+            ans = ask(self.root, APP_NAME, "Not kaydedilsin mi?" if yeni else "Değişiklikler kaydedilsin mi?",
+                      [("save", "Kaydet"), (None, "Vazgeç")], default="save")
+        finally:
+            self._asking = False
+        if ans == "save":
+            self.save()
+
+    def esc_editor(self):
+        """Esc: yazılanlar kaydedilmeden silinir, not alanı kapanır. Önce onay sorulur
+        (Enter = Evet, Esc = vazgeç). Kaydedilmiş not silinmez; sadece son değişiklikler atılır."""
+        if not self.editor_shown or getattr(self, "_asking", False):
+            return
+        if from_picker_open():
+            return
+        changed = self._has_changes()
+        if changed:
+            self._asking = True
+            try:
+                msg = ("Yazdıklarınız kaydedilmeden silinsin mi?" if self.current_id is None else
+                       "Yaptığınız değişiklikler kaydedilmeden silinsin mi?\n(Notun kayıtlı hâli olduğu gibi kalır.)")
+                ans = ask(self.root, APP_NAME, msg, [("yes", "Evet, sil"), (None, "Vazgeç")], default="yes")
+            finally:
+                self._asking = False
+            if ans != "yes":
+                return
+            self.loaded_state = None    # değişiklikler atılır; ikinci kez sorulmaz
+        if self.reset_editor():
+            self.hide_editor()
+            if changed:
+                self.flash_status("Not kaydedilmeden kapatıldı.")
+
     def new_note(self):  # eski ad (geriye uyumluluk)
         self.open_new_note()
 
@@ -1572,7 +1703,8 @@ class App:
 
     def _fit_editor(self):
         """Gün düğmeleri vb. açılınca not alanı sığmazsa bölme çizgisini yukarı kaydırır."""
-        if self.editor_shown and self.editor_card.winfo_reqheight() > self.editor_card.winfo_height() > 1:
+        if self.editor_shown and not self.side_mode and \
+                self.editor_card.winfo_reqheight() > self.editor_card.winfo_height() > 1:
             self._place_sash()
 
     def repeat_type(self):
