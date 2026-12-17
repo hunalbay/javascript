@@ -39,6 +39,9 @@ root.update()
 try: clip = root.clipboard_get()
 except tk.TclError: clip = ""
 chk("Kopyala: adres panoda", clip == A.CONTACT_EMAIL, clip)
+lb = p.copyright_label
+chk("telif yazısı kutuya tam sığar", lb.winfo_reqwidth() <= lb.master.winfo_width() + 2 and int(str(lb.cget("wraplength"))) > 700,
+    (lb.winfo_reqwidth(), lb.master.winfo_width(), lb.cget("wraplength")))
 a.set_theme("Koyu"); root.update(); a.settings_page.show("hakkinda"); root.update()
 chk("koyu temada da açılır", a.settings_page.mail_label.winfo_ismapped())
 chk("Tk hatası yok", not errors, errors[:1])

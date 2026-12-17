@@ -449,9 +449,11 @@ class SettingsView(tk.Frame):
         tk.Label(t, text="Sürüm " + APP_VERSION, bg=CARD, fg=MUTED, font=(FONT, 9), anchor="w").pack(fill="x")
         tk.Frame(box, bg=BORDER, height=1).pack(fill="x")
         tk.Label(box, text=CREDIT, bg=CARD, fg=TEXT, font=(FONT, 10), anchor="w").pack(fill="x", pady=(12, 4))
-        tk.Label(box, text="Hatırlatmalar, mali takvim ve resmi tatiller bu bilgisayarda, internet "
-                           "bağlantısı olmadan çalışır.", bg=CARD, fg=MUTED, font=(FONT, 9), anchor="w",
-                 justify="left", wraplength=560).pack(fill="x")
+        info = tk.Label(box, text="Hatırlatmalar, mali takvim ve resmi tatiller bu bilgisayarda, internet "
+                                  "bağlantısı olmadan çalışır.", bg=CARD, fg=MUTED, font=(FONT, 9), anchor="w",
+                        justify="left", wraplength=560)
+        info.pack(fill="x")
+        _fit_wrap(info)
         self._contact(box)
         self._copyright(box)
 
@@ -465,8 +467,10 @@ class SettingsView(tk.Frame):
         inner.pack(fill="x", padx=18, pady=14)
         tk.Label(inner, text="✉  Geliştirici ile iletişim", bg=bg, fg=TEXT, font=(FONT, 11, "bold"),
                  anchor="w").pack(fill="x")
-        tk.Label(inner, text="Öneri, istek ya da karşılaştığınız bir sorun için e-posta gönderebilirsiniz.",
-                 bg=bg, fg=MUTED, font=(FONT, 9), anchor="w", justify="left", wraplength=600).pack(fill="x", pady=(3, 10))
+        desc = tk.Label(inner, text="Öneri, istek ya da karşılaştığınız bir sorun için e-posta gönderebilirsiniz.",
+                 bg=bg, fg=MUTED, font=(FONT, 9), anchor="w", justify="left", wraplength=600)
+        desc.pack(fill="x", pady=(3, 10))
+        _fit_wrap(desc)
         row = tk.Frame(inner, bg=bg)
         row.pack(fill="x")
         self.mail_label = tk.Label(row, text=CONTACT_EMAIL, bg=bg, fg=ACCENT, font=(FONT, 11, "bold"), cursor="hand2")
@@ -493,8 +497,20 @@ class SettingsView(tk.Frame):
         wi = tk.Frame(warn, bg=bg)
         wi.pack(fill="x", padx=18, pady=12)
         tk.Label(wi, text="⚠  " + COPYRIGHT, bg=bg, fg=DANGER, font=(FONT, 10, "bold"), anchor="w").pack(fill="x")
-        tk.Label(wi, text=COPYRIGHT_TEXT, bg=bg, fg=TEXT, font=(FONT, 9), anchor="w", justify="left",
-                 wraplength=620).pack(fill="x", pady=(4, 0))
+        body = tk.Label(wi, text=COPYRIGHT_TEXT, bg=bg, fg=TEXT, font=(FONT, 9), anchor="w", justify="left",
+                        wraplength=620)
+        body.pack(fill="x", pady=(4, 0))
+        _fit_wrap(body)
+        self.copyright_label = body
+
+
+def _fit_wrap(label):
+    """Yazı kutunun bütün genişliğini kullansın: satırlar kutu genişliğine göre kırılır."""
+    def fit(e):
+        w = max(200, e.width - 4)
+        if abs(int(str(label.cget("wraplength")).rstrip("p") or 0) - w) > 2:
+            label.configure(wraplength=w)
+    label.bind("<Configure>", fit, add="+")
 
 
 def _tip_name(widget, text):
