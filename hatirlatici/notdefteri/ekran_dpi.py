@@ -95,6 +95,58 @@ def mouse_down():
         return False
 
 
+def _raw_dpi_of_monitor(mon):
+    import ctypes
+    x, y = ctypes.c_uint(), ctypes.c_uint()
+    try:
+        if ctypes.windll.shcore.GetDpiForMonitor(mon, 2, ctypes.byref(x), ctypes.byref(y)) == 0:  # MDT_RAW_DPI
+            return int(x.value) or None
+    except (AttributeError, OSError):
+        pass
+    return None
+
+
+def raw_dpi(win):
+    """Pencerenin bulunduğu monitörün GERÇEK (fiziksel) piksel yoğunluğu: inç başına piksel.
+    Küçük laptop ekranında yüksek (ör. 141), büyük monitörde düşük (ör. 92). Bilinmiyorsa None."""
+    if not IS_WIN:
+        return None
+    import ctypes
+    from ctypes import wintypes
+    try:
+        hwnd = ctypes.windll.user32.GetParent(win.winfo_id()) or win.winfo_id()
+        mon = ctypes.windll.user32.MonitorFromWindow(wintypes.HWND(hwnd), 2)
+        return _raw_dpi_of_monitor(mon)
+    except Exception:
+        return None
+
+
+def primary_raw_dpi():
+    """Ana ekranın gerçek piksel yoğunluğu."""
+    if not IS_WIN:
+        return None
+    import ctypes
+    from ctypes import wintypes
+    try:
+        mon = ctypes.windll.user32.MonitorFromPoint(wintypes.POINT(0, 0), 1)  # MONITOR_DEFAULTTOPRIMARY
+        return _raw_dpi_of_monitor(mon)
+    except Exception:
+        return None
+
+
+def physical_ratio(win, base_dpi):
+    """Yazının bu monitörde ana ekrandakiyle GÖZLE AYNI boyutta görünmesi için piksel çarpanı.
+    Monitörlerin gerçek ölçüsü biliniyorsa ona göre (büyük ekranın pikselleri iri: yazı piksel olarak küçülür);
+    bilinmiyorsa Windows'un o monitör için seçtiği ölçeğe göre."""
+    raw, raw0 = raw_dpi(win), primary_raw_dpi()
+    if raw and raw0 and 50 <= raw <= 400 and 50 <= raw0 <= 400:
+        return min(2.0, max(0.5, raw / float(raw0)))
+    d = window_dpi(win)
+    if d and base_dpi:
+        return min(2.0, max(0.5, d / float(base_dpi)))
+    return 1.0
+
+
 def current(root):
     """Tk'nın şu an kullandığı DPI."""
     try:

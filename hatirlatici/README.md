@@ -330,3 +330,15 @@ Liste, arama, yapışkan not, pop-up ve Excel'e aktarma notun düz metnini kulla
 - **Pencere ekran dışına taşmıyor:** Pencere sürüklenip bırakıldığında ekranın dışına ya da görev çubuğunun altına
   taşmışsa kendiliğinden içeri alınır (sürüklerken karışılmaz). Ekrandan büyükse küçültülür. Başka ekrana geçince o
   ekranın da aynı oranını kaplar.
+
+## Sürüm 2.9 yenilikleri
+
+- **İki ekranda gözle aynı yazı boyutu:** 2.8'de yazılar iki ekranda piksel olarak aynıydı; büyük ekranın pikselleri
+  iri olduğu için orada gözle daha büyük görünüyordu. Artık Windows'un bildirdiği monitörün gerçek ölçüsüne göre
+  ayarlanır: büyük ekranda piksel olarak küçülür, laptop ekranındakiyle gözle aynı boyutta görünür. Monitör ölçüsü
+  bilinmiyorsa Windows'un o ekran için seçtiği ölçek kullanılır. Not alanında kaydedilmemiş yazı varsa ayar, not
+  kaydedilince ya da kapatılınca yapılır.
+- **Yazı ayarı (Ayarlar > Görünüm > Yazı):** Yazı tipi (Segoe UI varsayılan; Calibri, Arial, Tahoma, Verdana,
+  Trebuchet MS — bilgisayarda yüklü olanlar) ve boyut (Küçük %90, Normal %100, Büyük %115, Çok büyük %130) seçilir,
+  önizlemede görülür; hemen uygulanır. **Varsayılana dön** ile eski hâline gelir. Notların içindeki biçimli yazılar
+  değişmez. Kod: `notdefteri/yazi.py`.

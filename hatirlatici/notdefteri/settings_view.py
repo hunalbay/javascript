@@ -1,9 +1,10 @@
 """Ayarlar sayfası: program içinde, solda bölümler sağda ayarlar."""
 
 import tkinter as tk
+from tkinter import ttk
 
 from . import kisayol_tusu, tema
-from .widgets import (ACCENT, ACCENT_SOFT, BG, BORDER, CARD, FONT, HOVER, MUTED, SUBTLE, TEXT, TIP_BG, DANGER, HEAD_BG, OK_FG, RoundButton,
+from .widgets import (ACCENT, ACCENT_SOFT, BG, BORDER, CARD, FONT, HOVER, LINE, MUTED, SUBTLE, TEXT, TIP_BG, DANGER, HEAD_BG, OK_FG, RoundButton,
                       Switch, round_rect)
 
 SECTIONS = [
@@ -274,6 +275,52 @@ class SettingsView(tk.Frame):
         tk.Label(box, text="Windows 11'de başlık çubuğu ve pencere kenarı da temanın rengini alır. "
                            "Masaüstündeki yapışkan notun renkleri “Yapışkan not” bölümünden ayrıca seçilir.",
                  bg=CARD, fg=SUBTLE, font=(FONT, 9), anchor="w", justify="left", wraplength=560).pack(fill="x")
+        self._font_rows(box)
+
+    def _font_rows(self, box):
+        """Yazı tipi ve boyutu."""
+        from . import yazi
+        a = self.app
+        st = a.store.settings
+        tk.Frame(box, bg=LINE, height=1).pack(fill="x", pady=(14, 12))
+        tk.Label(box, text="Yazı", bg=CARD, fg=TEXT, font=(FONT, 12, "bold")).pack(anchor="w")
+        tk.Label(box, text="Programdaki yazıların tipi ve boyutu. Seçim hemen uygulanır.", bg=CARD, fg=MUTED,
+                 font=(FONT, 9)).pack(anchor="w", pady=(2, 10))
+        r1 = tk.Frame(box, bg=CARD)
+        r1.pack(anchor="w")
+        tk.Label(r1, text="Yazı tipi", bg=CARD, fg=MUTED, font=(FONT, 10), width=10, anchor="w").pack(side="left")
+        fams = yazi.available(a.root)
+        cur = yazi.family_of(st)
+        if cur not in fams:
+            fams.append(cur)
+        labels = [yazi.label(f) for f in fams]
+        self.font_var = tk.StringVar(value=yazi.label(cur))
+        cb = ttk.Combobox(r1, textvariable=self.font_var, values=labels, state="readonly", width=24)
+        cb.pack(side="left")
+        cb.bind("<<ComboboxSelected>>", lambda e: a.set_font(family=fams[labels.index(self.font_var.get())]))
+        r2 = tk.Frame(box, bg=CARD)
+        r2.pack(anchor="w", pady=(10, 0))
+        tk.Label(r2, text="Boyut", bg=CARD, fg=MUTED, font=(FONT, 10), width=10, anchor="w").pack(side="left")
+        k = yazi.scale_of(st)
+        self.size_btns = {}
+        for name, val in yazi.SIZES:
+            b = RoundButton(r2, "%s  %%%d" % (name, round(val * 100)), kind="secondary", pady=5, padx=10,
+                            active_colors=(ACCENT, "#ffffff", ACCENT), command=lambda v=val: a.set_font(scale=v))
+            b.pack(side="left", padx=(0, 6))
+            b.set_active(abs(val - k) < 0.001)
+            self.size_btns[name] = b
+        RoundButton(r2, "Varsayılana dön", kind="ghost", size=9, pady=5,
+                    command=lambda: a.set_font(family=yazi.DEFAULT_FAMILY, scale=1.0)).pack(side="left", padx=(8, 0))
+        pv = tk.Frame(box, bg=HOVER, highlightthickness=1, highlightbackground=BORDER)
+        pv.pack(anchor="w", fill="x", pady=(12, 0))
+        tk.Label(pv, text="ÖNİZLEME", bg=HOVER, fg=SUBTLE, font=(FONT, 8, "bold")).pack(anchor="w", padx=12, pady=(8, 0))
+        tk.Label(pv, text="ÖRNEK NOT BAŞLIĞI", bg=HOVER, fg=TEXT,
+                 font=(FONT, 11, "bold")).pack(anchor="w", padx=12)
+        tk.Label(pv, text="Bugün 14:00 · 32 dk kaldı — Örnek açıklama yazısı: ğüşıöç ĞÜŞİÖÇ "
+                          "0123456789 TL", bg=HOVER, fg=MUTED, font=(FONT, 9)).pack(anchor="w", padx=12, pady=(0, 10))
+        tk.Label(box, text="Notların içindeki biçimli yazılar (not alanındaki yazı tipi / boyut seçimi) olduğu gibi "
+                           "kalır. Yazılar laptop ekranında da büyük ekranda da gözle aynı boyutta görünür.",
+                 bg=CARD, fg=SUBTLE, font=(FONT, 9), anchor="w", justify="left", wraplength=560).pack(fill="x", pady=(8, 0))
 
     def _theme_card(self, parent, name):
         th = tema.THEMES[name]

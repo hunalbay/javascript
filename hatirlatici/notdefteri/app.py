@@ -22,12 +22,12 @@ from .summary import SummaryWindow
 from .sticky import StickyNote
 from .tray import TrayIcon
 from .widgets import ask
-from . import ekran_dpi, kisayol_tusu, resim, tema
+from . import ekran_dpi, kisayol_tusu, resim, tema, yazi
 from .widgets import (ACCENT, ACCENT_SOFT, BG, BORDER, CARD, DANGER, DARK, FIELD, FONT, HEAD, IS_WIN, LINE, MUTED,
                       SUBTLE, TEXT, NoteList, RoundButton, Switch, mix, round_rect, setup_style, tone)
 
 APP_NAME = "Hatırlatıcı Not Defteri"
-APP_VERSION = "2.8"
+APP_VERSION = "2.9"
 DEVELOPER = "Onur Gülçiçek"
 CREDIT = "Bu program %s tarafından geliştirilmiştir." % DEVELOPER
 SINGLE_PORT = 47613           # aynı anda tek kopya çalışsın diye
@@ -535,6 +535,13 @@ class App:
         self.requests = requests or queue.Queue()   # simge ve ikinci açılıştan gelen istekler
         self._flash_job = None
 
+        # Yazı tipi ve boyutu (Ayarlar › Görünüm › Yazı). Taban: Windows'un ana ekran ölçeği.
+        self._base_dpi = ekran_dpi.current(root)
+        yazi.apply_family(yazi.family_of(store.settings))
+        self._text_dpi = self._base_dpi * yazi.scale_of(store.settings)
+        ekran_dpi.set_scaling(root, self._text_dpi)
+        self._text_pending = None
+
         root.title(APP_NAME)
         try:  # Windows ekran ölçeği (%125, %150...) için pencereyi de büyüt
             scale = max(1.0, root.winfo_fpixels("1i") / 96.0)
@@ -657,7 +664,7 @@ class App:
     def check_dpi(self):
         """Pencere taşınınca / boyutlanınca (sürükleme bitince): ekran dışına ya da görev çubuğunun altına
         taşmışsa içeri alınır; başka monitöre geçtiyse pencere o ekranda da aynı oranı kaplar.
-        Yazılar her monitörde aynı boyutta kalır (Windows'un ana ekran ölçeği)."""
+        Yazılar her monitörde gözle aynı boyutta görünür (monitörün gerçek ölçüsüne göre)."""
         self._dpi_job = None
         if ekran_dpi.mouse_down():   # hâlâ sürükleniyor: bırakınca bakılır
             self._dpi_job = self.root.after(300, self.check_dpi)
@@ -672,11 +679,62 @@ class App:
             elif not ekran_dpi.is_inside(r):
                 ekran_dpi.fit(r)
             self._area = ekran_dpi.work_area(r)
+            target = self._text_target()
+            if abs(target - self._text_dpi) >= 1:
+                self._apply_text(target)
+            else:
+                self._text_pending = None
         except tk.TclError:
             pass
 
+    def _text_target(self):
+        """Bu monitörde yazının piksel boyutu: ana ekrandakiyle gözle aynı görünsün (büyük ekranın pikselleri
+        iri olduğundan orada piksel olarak küçülür) × kullanıcının seçtiği boyut."""
+        return (self._base_dpi * ekran_dpi.physical_ratio(self.root, self._base_dpi)
+                * yazi.scale_of(self.store.settings))
+
+    def _apply_text(self, target):
+        """Yazı boyutu değişir, pencere içi yeniden kurulur. Not alanında kaydedilmemiş yazı varsa beklenir
+        (yazı kaybolmasın); not kaydedilince ya da kapatılınca uygulanır."""
+        if self.editor_shown and self._has_changes():
+            self._text_pending = target
+            self.root.after(2000, self.check_dpi)
+            return
+        self._text_dpi, self._text_pending = target, None
+        ekran_dpi.set_scaling(self.root, target)
+        settings_open = self.settings_page is not None and self.settings_page.winfo_ismapped()
+        shown = self.detail.note_id if self.detail_shown else None
+        self._rebuild_ui()
+        if shown and self.store.get(shown):
+            self.open_detail(shown)
+        if settings_open:
+            self.open_settings()
+
+    def set_font(self, family=None, scale=None):
+        """Ayarlar › Görünüm › Yazı: yazı tipi / boyutu hemen uygulanır."""
+        st = self.store.settings
+        new_family = family or yazi.family_of(st)
+        new_scale = scale if scale is not None else yazi.scale_of(st)
+        if new_family == yazi.family_of(st) and abs(new_scale - yazi.scale_of(st)) < 0.001:
+            return
+        if not self.confirm_discard():
+            return
+        if new_family == yazi.DEFAULT_FAMILY:
+            st.pop("font_family", None)
+        else:
+            st["font_family"] = new_family
+        st["font_scale"] = new_scale
+        self.store.save()
+        yazi.apply_family(new_family)
+        self._text_dpi = self._text_target()
+        ekran_dpi.set_scaling(self.root, self._text_dpi)
+        self._rebuild_ui()
+        self.open_settings()
+        self.settings_page.show("gorunum")
+
     def _monitor_changed(self, old_area, new_area):
-        """Pencere başka monitöre geçti: o ekranın da aynı oranını kaplar, dışarı taşmaz."""
+        """Pencere başka monitöre geçti: o ekranın da aynı oranını kaplar, dışarı taşmaz.
+        (Yazı boyutu ardından _text_target ile o ekrana göre ayarlanır.)"""
         r = self.root
         ow, oh = max(1, old_area[2] - old_area[0]), max(1, old_area[3] - old_area[1])
         nw, nh = new_area[2] - new_area[0], new_area[3] - new_area[1]
