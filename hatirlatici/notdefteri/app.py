@@ -680,7 +680,6 @@ class App:
                 self._dpi_pending = dpi
             self.root.after(2000, self.check_dpi)
             return
-        old = self._dpi or 96
         self._dpi, self._dpi_pending = dpi, None
         ekran_dpi.set_scaling(self.root, dpi)
         r = self.root
