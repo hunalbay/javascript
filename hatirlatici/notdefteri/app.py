@@ -22,12 +22,12 @@ from .summary import SummaryWindow
 from .sticky import StickyNote
 from .tray import TrayIcon
 from .widgets import ask
-from . import kisayol_tusu, resim, tema
+from . import ekran_dpi, kisayol_tusu, resim, tema
 from .widgets import (ACCENT, ACCENT_SOFT, BG, BORDER, CARD, DANGER, DARK, FIELD, FONT, HEAD, IS_WIN, LINE, MUTED,
                       SUBTLE, TEXT, NoteList, RoundButton, Switch, mix, round_rect, setup_style, tone)
 
 APP_NAME = "Hatırlatıcı Not Defteri"
-APP_VERSION = "2.3"
+APP_VERSION = "2.4"
 DEVELOPER = "Onur Gülçiçek"
 CREDIT = "Bu program %s tarafından geliştirilmiştir." % DEVELOPER
 SINGLE_PORT = 47613           # aynı anda tek kopya çalışsın diye
@@ -586,6 +586,58 @@ class App:
         root.after(2500, self.maybe_show_summary)
         root.after(4000, self.maybe_warn_holidays)
         root.after(200, self.poll_requests)
+        # Monitörler arası geçiş: pencere ölçeği farklı bir monitöre geçince yazılar o monitöre göre ayarlanır
+        self._dpi = ekran_dpi.current(root)
+        self._dpi_job = None
+        self._dpi_pending = None
+        root.bind("<Configure>", self._dpi_configure, add="+")
+        root.after(300, self.check_dpi)
+
+    # ---------------------------------------------------------- ekran ölçeği (DPI)
+    def _dpi_configure(self, e):
+        if e.widget is not self.root:
+            return
+        if self._dpi_job:
+            self.root.after_cancel(self._dpi_job)
+        self._dpi_job = self.root.after(400, self.check_dpi)  # sürükleme bitince bir kez bak
+
+    def check_dpi(self):
+        self._dpi_job = None
+        try:
+            dpi = ekran_dpi.window_dpi(self.root)
+        except Exception:
+            dpi = None
+        if dpi and dpi != self._dpi:
+            self.apply_dpi(dpi)
+        elif dpi and dpi == self._dpi:
+            self._dpi_pending = None
+
+    def apply_dpi(self, dpi):
+        """Yazı boyutları yeni monitörün ölçeğine göre ayarlanır, pencere içi yeniden kurulur.
+        Not alanında kaydedilmemiş yazı varsa beklenir (yazı kaybolmasın); not kapanınca uygulanır."""
+        if self.editor_shown and self._has_changes():
+            if self._dpi_pending != dpi:
+                self._dpi_pending = dpi
+            self.root.after(2000, self.check_dpi)
+            return
+        old = self._dpi or 96
+        self._dpi, self._dpi_pending = dpi, None
+        ekran_dpi.set_scaling(self.root, dpi)
+        r = self.root
+        if r.state() == "normal":  # pencere de aynı oranda büyür / küçülür (ekrandan taşmadan)
+            k = dpi / float(old)
+            w = min(int(r.winfo_width() * k), r.winfo_screenwidth() - 20)
+            h = min(int(r.winfo_height() * k), r.winfo_screenheight() - 60)
+            r.minsize(min(int(900 * dpi / 96.0), r.winfo_screenwidth() - 60),
+                      min(int(640 * dpi / 96.0), r.winfo_screenheight() - 90))
+            r.geometry("%dx%d" % (w, h))
+        settings_open = self.settings_page is not None and self.settings_page.winfo_ismapped()
+        shown = self.detail.note_id if self.detail_shown else None
+        self._rebuild_ui()
+        if shown and self.store.get(shown):
+            self.open_detail(shown)
+        if settings_open:
+            self.open_settings()
 
     # ---------------------------------------------------------- arayüz
     def build_ui(self):
@@ -2267,11 +2319,7 @@ class App:
 
 def main():
     if IS_WIN:
-        try:  # yüksek çözünürlüklü ekranlarda bulanık görünmesin
-            import ctypes
-            ctypes.windll.shcore.SetProcessDpiAwareness(1)
-        except Exception:
-            pass
+        ekran_dpi.enable()  # her monitörde net görünsün (ölçeği farklı ikinci monitörde bulanıklaşmasın)
         try:  # görev çubuğunda Python yerine kendi simgesi görünsün
             import ctypes
             ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("HatirlaticiNotDefteri")

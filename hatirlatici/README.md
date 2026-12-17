@@ -290,3 +290,11 @@ Liste, arama, yapışkan not, pop-up ve Excel'e aktarma notun düz metnini kulla
   **Enter** yazılanları siler ve not alanını kapatır, **Esc** vazgeçer. Kayıtlı bir not düzenleniyorsa yalnızca son
   değişiklikler atılır, notun kayıtlı hâli silinmez. Boş not alanında Esc sormadan kapatır; takvim / saat seçici
   açıksa Esc önce onu kapatır.
+
+## Sürüm 2.4 düzeltmesi
+
+- **İkinci monitörde bulanık görüntü:** Program Windows'a artık "her monitöre ayrı ölçek" (Per-Monitor v2) kipinde
+  tanıtılıyor. Eskiden yalnızca ana ekranın ölçeğine göre çiziliyordu; ölçeği farklı ikinci monitörde (ör. dizüstü
+  %150, monitör %100) Windows pencereyi resim gibi büyütüp küçülttüğü için bulanık görünüyordu. Pencere bir monitörden
+  ötekine taşınınca yazı boyutları o monitörün ölçeğine göre kendiliğinden ayarlanır. Not alanında kaydedilmemiş
+  yazı varsa ayar, not kaydedilince ya da kapatılınca yapılır (yazı kaybolmaz). Kod: `notdefteri/ekran_dpi.py`.
