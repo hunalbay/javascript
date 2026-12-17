@@ -362,3 +362,9 @@ Liste, arama, yapışkan not, pop-up ve Excel'e aktarma notun düz metnini kulla
   **Kopyala** adresi panoya kopyalar.
 - **Telif uyarısı:** "Copyright © 2026 Onur Gülçiçek — Tüm hakları saklıdır." ve 5846 sayılı Fikir ve Sanat Eserleri Kanunu
   kapsamındaki koruma bildirimi. Sistem tepsisindeki Hakkında penceresinde de iletişim adresi ve telif satırı var.
+
+## Sürüm 3.3 yenilikleri
+
+- **Telif kutusu yenilendi (Ayarlar > Hakkında):** Yeşil kısım: program ücretsizdir; kurulum dosyası değiştirilmeden
+  kullanılabilir, paylaşılabilir ve dağıtılabilir. Kırmızı kısım: kodlarda, tasarımda, adında veya içeriğinde en ufak
+  bir değişiklik, parçalarının başka programlarda kullanılması ve satılması yasaktır (5846 sayılı FSEK).

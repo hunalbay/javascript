@@ -27,14 +27,19 @@ from .widgets import (ACCENT, ACCENT_SOFT, BG, BORDER, CARD, DANGER, DARK, FIELD
                       SUBTLE, TEXT, NoteList, RoundButton, Switch, mix, round_rect, setup_style, tone)
 
 APP_NAME = "Hatırlatıcı Not Defteri"
-APP_VERSION = "3.2"
+APP_VERSION = "3.3"
 DEVELOPER = "Onur Gülçiçek"
 CREDIT = "Bu program %s tarafından geliştirilmiştir." % DEVELOPER
 CONTACT_EMAIL = "onurgulcicek@hotmail.com"   # Ayarlar > Hakkında: geliştirici ile iletişim
 COPYRIGHT = "Copyright © 2026 %s — Tüm hakları saklıdır." % DEVELOPER
-COPYRIGHT_TEXT = ("Bu programın kodu, tasarımı ve içeriği 5846 sayılı Fikir ve Sanat Eserleri Kanunu kapsamında "
-                  "korunmaktadır. Geliştiricinin yazılı izni olmadan kopyalanması, çoğaltılması, değiştirilmesi, "
-                  "satılması veya başkalarına dağıtılması yasaktır. İzinsiz kullanım hukuki ve cezai sorumluluk doğurur.")
+LICENSE_FREE = ("Ücretsiz kullanabilir, paylaşabilir ve dağıtabilirsiniz",
+                "Bu program herkesin ücretsiz kullanması için hazırlanmıştır. Kurulum dosyası hiçbir değişiklik "
+                "yapılmadan, olduğu gibi kullanılabilir, arkadaşlarınızla paylaşılabilir ve dağıtılabilir.")
+LICENSE_DENY = ("Değiştirmek kesinlikle yasaktır",
+                "Programın kodlarında, tasarımında, adında veya içeriğinde en ufak bir değişiklik yapılması, "
+                "parçalarının başka programlarda kullanılması ve programın ücret karşılığı satılması yasaktır. "
+                "Bu program 5846 sayılı Fikir ve Sanat Eserleri Kanunu kapsamında korunmaktadır; izinsiz değişiklik "
+                "hukuki ve cezai sorumluluk doğurur.")
 
 
 def mailto_url():
@@ -2465,8 +2470,9 @@ class App:
 
     def about(self):
         messagebox.showinfo("Hakkında", "%s\nSürüm %s\n\n%s\n\n"
-                            "İletişim: %s\n\nNotlarınız sadece bu bilgisayarda saklanır:\n%s\n\n%s"
-                            % (APP_NAME, APP_VERSION, CREDIT, CONTACT_EMAIL, self.store.path, COPYRIGHT),
+                            "İletişim: %s\n\nNotlarınız sadece bu bilgisayarda saklanır:\n%s\n\n%s\n✓ %s.\n✕ %s."
+                            % (APP_NAME, APP_VERSION, CREDIT, CONTACT_EMAIL, self.store.path, COPYRIGHT,
+                               LICENSE_FREE[0], LICENSE_DENY[0]),
                             parent=self.root)
 
     def toggle_start_minimized(self):

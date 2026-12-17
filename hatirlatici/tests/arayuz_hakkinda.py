@@ -4,7 +4,7 @@ import sys, tempfile, traceback, os
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from urllib.parse import unquote
 import tkinter as tk
-from notdefteri import app as A, core, tema
+from notdefteri import app as A, core, tema, widgets
 errors, R = [], []
 def chk(name, cond, info=""): R.append((bool(cond), name, info))
 opened = []
@@ -26,6 +26,11 @@ chk("e-posta adresi görünür", A.CONTACT_EMAIL in T and p.mail_label.winfo_ism
 chk("iletişim başlığı", "Geliştirici ile iletişim" in T)
 chk("telif başlığı", "Copyright © 2026" in T and "Tüm hakları saklıdır" in T)
 chk("telif metni (FSEK)", "5846 sayılı" in T and "yasaktır" in T)
+chk("yeşil: ücretsiz kullanım / paylaşım / dağıtım", "Ücretsiz kullanabilir, paylaşabilir ve dağıtabilirsiniz" in T
+    and p.license_free.cget("fg") == widgets.OK_FG,
+    p.license_free.cget("fg"))
+chk("kırmızı: değiştirmek yasak", "Değiştirmek kesinlikle yasaktır" in T and "en ufak bir değişiklik" in T
+    and p.license_deny.cget("fg").lower() == "#e03131", p.license_deny.cget("fg"))
 chk("yazar adı", "Onur Gülçiçek tarafından geliştirilmiştir" in T)
 chk("program dili: 'uygulama' yok", "uygulama" not in T.lower())
 p.mail_btn.command() if hasattr(p.mail_btn, "command") else A.open_mail(); root.update()

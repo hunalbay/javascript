@@ -490,18 +490,30 @@ class SettingsView(tk.Frame):
                  bg=bg, fg=MUTED, font=(FONT, 8), anchor="w").pack(fill="x", pady=(8, 0))
 
     def _copyright(self, box):
-        from .app import COPYRIGHT, COPYRIGHT_TEXT
-        bg = DANGER_SOFT
-        warn = tk.Frame(box, bg=bg, highlightthickness=1, highlightbackground=DANGER)
-        warn.pack(fill="x", pady=(16, 0))
-        wi = tk.Frame(warn, bg=bg)
-        wi.pack(fill="x", padx=18, pady=12)
-        tk.Label(wi, text="⚠  " + COPYRIGHT, bg=bg, fg=DANGER, font=(FONT, 10, "bold"), anchor="w").pack(fill="x")
-        body = tk.Label(wi, text=COPYRIGHT_TEXT, bg=bg, fg=TEXT, font=(FONT, 9), anchor="w", justify="left",
-                        wraplength=620)
-        body.pack(fill="x", pady=(4, 0))
-        _fit_wrap(body)
-        self.copyright_label = body
+        """Telif kutusu: yeşil kısımda izin verilenler, kırmızı kısımda yasaklar."""
+        from . import widgets
+        from .app import COPYRIGHT, LICENSE_DENY, LICENSE_FREE
+        dark = widgets.DARK
+        card = tk.Frame(box, bg=CARD, highlightthickness=1, highlightbackground=BORDER)
+        card.pack(fill="x", pady=(16, 0))
+        inner = tk.Frame(card, bg=CARD)
+        inner.pack(fill="x", padx=18, pady=14)
+        tk.Label(inner, text="©  " + COPYRIGHT, bg=CARD, fg=TEXT, font=(FONT, 10, "bold"), anchor="w").pack(fill="x")
+
+        def part(bg, border, fg, icon, title, text):
+            f = tk.Frame(inner, bg=bg, highlightthickness=1, highlightbackground=border)
+            f.pack(fill="x", pady=(10, 0))
+            i = tk.Frame(f, bg=bg)
+            i.pack(fill="x", padx=14, pady=10)
+            tk.Label(i, text=icon + "  " + title, bg=bg, fg=fg, font=(FONT, 10, "bold"), anchor="w").pack(fill="x")
+            lb = tk.Label(i, text=text, bg=bg, fg=fg, font=(FONT, 9), anchor="w", justify="left", wraplength=620)
+            lb.pack(fill="x", pady=(3, 0))
+            _fit_wrap(lb)
+            return lb
+        self.license_free = part("#1c3324" if dark else "#ebfbee", "#2f5a3a" if dark else "#b2f2bb", OK_FG,
+                                 "✓", *LICENSE_FREE)
+        self.license_deny = part(DANGER_SOFT, "#6b2b33" if dark else "#ffc9c9", DANGER, "✕", *LICENSE_DENY)
+        self.copyright_label = self.license_deny
 
 
 def _fit_wrap(label):
