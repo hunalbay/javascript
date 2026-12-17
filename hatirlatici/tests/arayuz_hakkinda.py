@@ -24,7 +24,7 @@ def texts(w):
 T = " | ".join(t for t in texts(p) if isinstance(t, str))
 chk("e-posta adresi görünür", A.CONTACT_EMAIL in T and p.mail_label.winfo_ismapped())
 chk("iletişim başlığı", "Geliştirici ile iletişim" in T)
-chk("telif başlığı", "Tüm hakları saklıdır" in T and "©" in T)
+chk("telif başlığı", "Copyright © 2026" in T and "Tüm hakları saklıdır" in T)
 chk("telif metni (FSEK)", "5846 sayılı" in T and "yasaktır" in T)
 chk("yazar adı", "Onur Gülçiçek tarafından geliştirilmiştir" in T)
 chk("program dili: 'uygulama' yok", "uygulama" not in T.lower())

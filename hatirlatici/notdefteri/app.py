@@ -31,7 +31,7 @@ APP_VERSION = "3.2"
 DEVELOPER = "Onur Gülçiçek"
 CREDIT = "Bu program %s tarafından geliştirilmiştir." % DEVELOPER
 CONTACT_EMAIL = "onurgulcicek@hotmail.com"   # Ayarlar > Hakkında: geliştirici ile iletişim
-COPYRIGHT = "© 2026 %s — Tüm hakları saklıdır." % DEVELOPER
+COPYRIGHT = "Copyright © 2026 %s — Tüm hakları saklıdır." % DEVELOPER
 COPYRIGHT_TEXT = ("Bu programın kodu, tasarımı ve içeriği 5846 sayılı Fikir ve Sanat Eserleri Kanunu kapsamında "
                   "korunmaktadır. Geliştiricinin yazılı izni olmadan kopyalanması, çoğaltılması, değiştirilmesi, "
                   "satılması veya başkalarına dağıtılması yasaktır. İzinsiz kullanım hukuki ve cezai sorumluluk doğurur.")
