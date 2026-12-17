@@ -27,7 +27,7 @@ from .widgets import (ACCENT, ACCENT_SOFT, BG, BORDER, CARD, DANGER, DARK, FIELD
                       SUBTLE, TEXT, NoteList, RoundButton, Switch, mix, round_rect, setup_style, tone)
 
 APP_NAME = "Hatırlatıcı Not Defteri"
-APP_VERSION = "3.3"
+APP_VERSION = "3.4"
 DEVELOPER = "Onur Gülçiçek"
 CREDIT = "Bu program %s tarafından geliştirilmiştir." % DEVELOPER
 CONTACT_EMAIL = "onurgulcicek@hotmail.com"   # Ayarlar > Hakkında: geliştirici ile iletişim

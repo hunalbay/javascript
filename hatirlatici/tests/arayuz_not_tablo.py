@@ -47,7 +47,7 @@ T.mark_set("insert","end-1c"); ed._cursor_moved(); typ(T, " x")
 chk("yazma biçimi devam (önceki karakterden)", True)
 # Excel yapıştırma
 T.mark_set("insert","end-1c"); typ(T, "\n")
-root.clipboard_clear(); root.clipboard_append("Belge\tFI No\tTutar\r\nÖrnek belge A\t0000000001\t100,00\r\nÖrnek belge B\t0000000002\t50,75\r\n")
+root.clipboard_clear(); root.clipboard_append("Belge\tNo\tTutar\r\nÖrnek belge A\t0000000001\t100,00\r\nÖrnek belge B\t0000000002\t50,75\r\n")
 T.event_generate("<<Paste>>"); root.update()
 tbls = list(T.tables.values())
 chk("Excel yapıştırınca tablo", len(tbls)==1 and tbls[0].rows[1][1]=="0000000001", [t.rows for t in tbls])
@@ -58,7 +58,7 @@ chk("toplam satırı", tb.total_labels[2].cget("text")=="150,75", tb.total_label
 # hücrede Tab gezinme ve son satırda Enter
 c = tb.cells[2][2]; c.focus_force(); root.update(); key(c, "Return")
 chk("son satırda Enter yeni satır", len(tb.rows)==4)
-c2 = tb.cells[3][0]; c2.focus_force(); root.update(); typ(c2, "Kargo"); key(c2, "Tab"); typ(root.focus_get(), "1"); key(root.focus_get(),"Tab"); typ(root.focus_get(),"100,25")
+c2 = tb.cells[3][0]; c2.focus_force(); root.update(); typ(c2, "Satir"); key(c2, "Tab"); typ(root.focus_get(), "1"); key(root.focus_get(),"Tab"); typ(root.focus_get(),"100,25")
 root.update()
 chk("hücrelere yazıldı ve toplam güncel", tb.total_labels[2].cget("text")=="251,00" or tb.total_labels[2].cget("text")=="252,00", tb.total_labels[2].cget("text"))
 key(root.focus_get(), "Tab"); chk("son hücreden Tab tablodan çıkar", root.focus_get() is T, root.focus_get())

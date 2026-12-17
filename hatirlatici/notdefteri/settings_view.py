@@ -316,8 +316,8 @@ class SettingsView(tk.Frame):
         tk.Label(pv, text="ÖNİZLEME", bg=HOVER, fg=SUBTLE, font=(FONT, 8, "bold")).pack(anchor="w", padx=12, pady=(8, 0))
         tk.Label(pv, text="ÖRNEK NOT BAŞLIĞI", bg=HOVER, fg=TEXT,
                  font=(FONT, 11, "bold")).pack(anchor="w", padx=12)
-        tk.Label(pv, text="Bugün 14:00 · 32 dk kaldı — Örnek açıklama yazısı: ğüşıöç ĞÜŞİÖÇ "
-                          "0123456789 TL", bg=HOVER, fg=MUTED, font=(FONT, 9)).pack(anchor="w", padx=12, pady=(0, 10))
+        tk.Label(pv, text="Bugün 14:00 · 32 dk kaldı — Örnek açıklama yazısı: ğüşıöç ĞÜŞİÖÇ 0123456789",
+                 bg=HOVER, fg=MUTED, font=(FONT, 9)).pack(anchor="w", padx=12, pady=(0, 10))
         tk.Label(box, text="Notların içindeki biçimli yazılar (not alanındaki yazı tipi / boyut seçimi) olduğu gibi "
                            "kalır. Yazılar laptop ekranında da büyük ekranda da gözle aynı boyutta görünür.",
                  bg=CARD, fg=SUBTLE, font=(FONT, 9), anchor="w", justify="left", wraplength=560).pack(fill="x", pady=(8, 0))

@@ -40,7 +40,7 @@ def is_attr(tag):
 # ------------------------------------------------------------------ sayılar
 
 def parse_num(text):
-    """'100,00' / '100,50' / '1500' / '-25,5 TL' -> sayı; sayı değilse None."""
+    """'1.000,00' / '100,50' / '100' / '-10,5 TL' -> sayı; sayı değilse None."""
     s = (text or "").strip().replace("₺", "").replace("TL", "").replace(" ", "")
     if not s or not re.fullmatch(r"[-+]?[\d.,]+", s):
         return None
@@ -55,7 +55,7 @@ def parse_num(text):
 
 
 def fmt_num(x):
-    """1000.5 -> '150,75'"""
+    """1000.5 -> '1.000,50'"""
     s = "{:,.2f}".format(x)
     return s.replace(",", "X").replace(".", ",").replace("X", ".")
 

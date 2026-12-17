@@ -78,7 +78,7 @@ chk("bozuk veri güvenli", resim.dib_to_ppm(b"abc") is None and resim.dib_to_ppm
 resim.clipboard_dib = lambda: make_dib(1400, 700, 32)
 a.edit_note(ids[1]); root.update()
 T = a.rich_editor.text
-T.delete("1.0", "end"); T.insert("end", "Ekstre farkı:\n"); T.mark_set("insert", "end-1c")
+T.delete("1.0", "end"); T.insert("end", "Örnek resim:\n"); T.mark_set("insert", "end-1c")
 T.event_generate("<<Paste>>"); root.update()
 chk("Ctrl+V ile resim eklendi", len(T.images) == 1)
 box = next(iter(T.images.values()))

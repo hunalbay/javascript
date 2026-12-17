@@ -368,3 +368,8 @@ Liste, arama, yapışkan not, pop-up ve Excel'e aktarma notun düz metnini kulla
 - **Telif kutusu yenilendi (Ayarlar > Hakkında):** Yeşil kısım: program ücretsizdir; kurulum dosyası değiştirilmeden
   kullanılabilir, paylaşılabilir ve dağıtılabilir. Kırmızı kısım: kodlarda, tasarımda, adında veya içeriğinde en ufak
   bir değişiklik, parçalarının başka programlarda kullanılması ve satılması yasaktır (5846 sayılı FSEK).
+
+## Sürüm 3.4 yenilikleri
+
+- **Yazı önizlemesi:** Ayarlar > Görünüm > Yazı önizlemesindeki örnek, tamamen genel bir metinle değiştirildi
+  ("ÖRNEK NOT BAŞLIĞI"). Programda ve testlerde gerçek kişi, firma adı ya da tutar benzeri örnek kullanılmaz.
