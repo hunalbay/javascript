@@ -45,8 +45,13 @@ chk("Esc Evet: liste geri gelir", panes() == [str(a.list_card)] and not a.editor
 a.open_new_note(); root.update(); a.close_editor(); root.update()
 chk("✕ / kapat: liste geri gelir", panes() == [str(a.list_card)])
 a.edit_note(ids[0]); root.update()
-chk("Düzenle eskisi gibi listenin altında", panes() == [str(a.list_card), str(a.editor_card)] and not a.editor_full, panes())
-chk("Düzenle rozeti", "TAM EKRAN" not in a.edit_badge.cget("text"))
+chk("Düzenle de tam ekran", panes() == [str(a.editor_card)] and a.editor_full and wide(), panes())
+chk("Düzenle rozeti", a.edit_badge.cget("text").startswith("DÜZENLENİYOR · TAM EKRAN"), a.edit_badge.cget("text"))
+chk("düzenlenen not yüklendi", a.title_var.get() == "BİRİNCİ")
+a.close_editor(); root.update()
+chk("Düzenle kapanınca liste geri gelir", panes() == [str(a.list_card)])
+a.open_detail(ids[1]); root.update(); a._edit_from_detail(ids[1]); root.update()
+chk("not görünümündeki Düzenle de tam ekran", panes() == [str(a.editor_card)] and not a.detail_shown)
 a.close_editor(); root.update()
 
 # ------------------------------------------------ Takvim
@@ -64,7 +69,7 @@ chk("onaylayınca liste açılır", a.view == "liste" and panes()[0] == str(a.li
 # ------------------------------------------------ Sağda
 a.set_note_side("sag"); root.update()
 a.edit_note(ids[1]); root.update()
-chk("Sağda Düzenle: dar yerleşim (alt)", not wide() and panes() == [str(a.list_card), str(a.editor_card)])
+chk("Sağda Düzenle: tam ekran, geniş yerleşim", wide() and panes() == [str(a.editor_card)])
 a.close_editor(); root.update()
 a.open_new_note(); root.update()
 chk("Sağda yeni not: tam ekran ve geniş yerleşim", panes() == [str(a.editor_card)] and wide())

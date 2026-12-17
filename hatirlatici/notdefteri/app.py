@@ -1350,13 +1350,13 @@ class App:
             self.tray.set_tooltip("%s\n%d bekleyen hatırlatma" % (APP_NAME, len(pending)))
 
     def edit_note(self, note_id):
-        """Listedeki ✎ Düzenle: notu alttaki alana getirip başlığa odaklanır."""
+        """Listedeki ✎ Düzenle: notu tam ekran not alanına getirip başlığa odaklanır."""
         if note_id == self.current_id:  # "Düzenleniyor"a tekrar basınca not alanını kapat
             self.close_editor()
             return
         self.select_note(note_id)
         if self.current_id == note_id:
-            self.show_editor()
+            self.show_editor(full=True)   # Düzenle de bütün pencereyi kaplar
             self.title_entry.focus_set()
             self.title_entry.icursor("end")
 
@@ -1799,7 +1799,8 @@ class App:
             self._editor_layout(wide=full or not self.side_mode)
             self.root.after_idle(self._place_sash)
         if full:
-            self.edit_badge.configure(text="YENİ NOT · TAM EKRAN   ✕")
+            kind = "DÜZENLENİYOR" if self.store.get(self.current_id) else "YENİ NOT"
+            self.edit_badge.configure(text=kind + " · TAM EKRAN   ✕")
         self.list.highlight(self.current_id)  # düzenlenen not listede seçili kalsın
 
     def _detach_editor(self):
