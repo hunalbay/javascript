@@ -27,7 +27,7 @@ from .widgets import (ACCENT, ACCENT_SOFT, BG, BORDER, CARD, DANGER, DARK, FIELD
                       SUBTLE, TEXT, NoteList, RoundButton, Switch, mix, round_rect, setup_style, tone)
 
 APP_NAME = "Hatırlatıcı Not Defteri"
-APP_VERSION = "2.7"
+APP_VERSION = "2.8"
 DEVELOPER = "Onur Gülçiçek"
 CREDIT = "Bu program %s tarafından geliştirilmiştir." % DEVELOPER
 SINGLE_PORT = 47613           # aynı anda tek kopya çalışsın diye
@@ -590,9 +590,7 @@ class App:
         root.after(4000, self.maybe_warn_holidays)
         root.after(200, self.poll_requests)
         # Monitörler arası geçiş: pencere ölçeği farklı bir monitöre geçince yazılar o monitöre göre ayarlanır
-        self._dpi = ekran_dpi.current(root)
         self._dpi_job = None
-        self._dpi_pending = None
         root.bind("<Configure>", self._dpi_configure, add="+")
         self._area = None
         root.after(300, self.check_dpi)
@@ -657,52 +655,35 @@ class App:
         self._dpi_job = self.root.after(400, self.check_dpi)  # sürükleme bitince bir kez bak
 
     def check_dpi(self):
+        """Pencere taşınınca / boyutlanınca (sürükleme bitince): ekran dışına ya da görev çubuğunun altına
+        taşmışsa içeri alınır; başka monitöre geçtiyse pencere o ekranda da aynı oranı kaplar.
+        Yazılar her monitörde aynı boyutta kalır (Windows'un ana ekran ölçeği)."""
         self._dpi_job = None
-        try:
-            dpi = ekran_dpi.window_dpi(self.root)
-        except Exception:
-            dpi = None
-        if dpi and dpi != self._dpi:
-            self.apply_dpi(dpi)
+        if ekran_dpi.mouse_down():   # hâlâ sürükleniyor: bırakınca bakılır
+            self._dpi_job = self.root.after(300, self.check_dpi)
             return
-        if dpi and dpi == self._dpi:
-            self._dpi_pending = None
-        first = self._area is None
-        self._area = ekran_dpi.work_area(self.root)   # pencerenin şu an bulunduğu monitör
-        if first and self.root.state() == "normal":
-            ekran_dpi.fit(self.root)   # açılışta görev çubuğunun altına taşmasın
-
-    def apply_dpi(self, dpi):
-        """Yazı boyutları yeni monitörün ölçeğine göre ayarlanır, pencere içi yeniden kurulur.
-        Not alanında kaydedilmemiş yazı varsa beklenir (yazı kaybolmasın); not kapanınca uygulanır."""
-        if self.editor_shown and self._has_changes():
-            if self._dpi_pending != dpi:
-                self._dpi_pending = dpi
-            self.root.after(2000, self.check_dpi)
-            return
-        self._dpi, self._dpi_pending = dpi, None
-        ekran_dpi.set_scaling(self.root, dpi)
         r = self.root
-        if r.state() == "normal":
-            # Pencere yeni monitörde de ekranın AYNI ORANINI kaplar (2. ekranda yarısıysa 1. ekranda da yarısı);
-            # görev çubuğunun altına ve ekran dışına taşmaz.
-            old_area = self._area or ekran_dpi.work_area(r)
-            new_area = ekran_dpi.work_area(r)
-            ow, oh = max(1, old_area[2] - old_area[0]), max(1, old_area[3] - old_area[1])
-            nw, nh = new_area[2] - new_area[0], new_area[3] - new_area[1]
-            # Çözünürlükleri aynı monitörlerde pencere piksel olarak aynı boyutta kalır (eskiden ölçek farkı
-            # kadar büyüyordu: %100 -> %125 geçişte ekranı dolduruyordu).
-            w, h = r.winfo_width() * nw / float(ow), r.winfo_height() * nh / float(oh)
-            r.minsize(min(int(900 * dpi / 96.0), int(nw * 0.6)), min(int(640 * dpi / 96.0), int(nh * 0.6)))
-            ekran_dpi.fit(r, w, h)
-            self._area = new_area
-        settings_open = self.settings_page is not None and self.settings_page.winfo_ismapped()
-        shown = self.detail.note_id if self.detail_shown else None
-        self._rebuild_ui()
-        if shown and self.store.get(shown):
-            self.open_detail(shown)
-        if settings_open:
-            self.open_settings()
+        try:
+            if r.state() != "normal":   # simge durumunda, gizli ya da ekranı kaplıyor
+                return
+            area = ekran_dpi.work_area(r)
+            if self._area is not None and area != self._area:
+                self._monitor_changed(self._area, area)
+            elif not ekran_dpi.is_inside(r):
+                ekran_dpi.fit(r)
+            self._area = ekran_dpi.work_area(r)
+        except tk.TclError:
+            pass
+
+    def _monitor_changed(self, old_area, new_area):
+        """Pencere başka monitöre geçti: o ekranın da aynı oranını kaplar, dışarı taşmaz."""
+        r = self.root
+        ow, oh = max(1, old_area[2] - old_area[0]), max(1, old_area[3] - old_area[1])
+        nw, nh = new_area[2] - new_area[0], new_area[3] - new_area[1]
+        w, h = r.winfo_width() * nw / float(ow), r.winfo_height() * nh / float(oh)
+        k = ekran_dpi.current(r) / 96.0
+        r.minsize(min(int(900 * k), int(nw * 0.6)), min(int(640 * k), int(nh * 0.6)))
+        ekran_dpi.fit(r, w, h)
 
     # ---------------------------------------------------------- arayüz
     def build_ui(self):
@@ -2408,6 +2389,9 @@ def main():
     tema.apply(tema.name_of(store.settings))   # varsayılan: Koyu
     tema.install_titlebar_hook()
     root = tk.Tk()
+    sys_dpi = ekran_dpi.system_dpi()
+    if sys_dpi:  # yazılar her monitörde aynı boyutta: Windows'un ana ekran ölçeği (net çizilir, bulanıklaşmaz)
+        ekran_dpi.set_scaling(root, sys_dpi)
 
     log_path = os.path.join(store.dir, "hata_kaydi.txt")
 

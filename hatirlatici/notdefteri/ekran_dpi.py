@@ -64,6 +64,37 @@ def window_dpi(win):
     return None
 
 
+def system_dpi():
+    """Windows'un ana (sistem) ekran ölçeği. Program yazıları her monitörde bu boyutta gösterir."""
+    if not IS_WIN:
+        return None
+    import ctypes
+    try:  # Windows 10 1607+
+        d = ctypes.windll.user32.GetDpiForSystem()
+        if d:
+            return int(d)
+    except (AttributeError, OSError):
+        pass
+    try:
+        hdc = ctypes.windll.user32.GetDC(None)
+        d = ctypes.windll.gdi32.GetDeviceCaps(hdc, 88)  # LOGPIXELSX
+        ctypes.windll.user32.ReleaseDC(None, hdc)
+        return int(d) or None
+    except (AttributeError, OSError):
+        return None
+
+
+def mouse_down():
+    """Sol fare tuşu basılı mı (pencere sürükleniyor olabilir)."""
+    if not IS_WIN:
+        return False
+    try:
+        import ctypes
+        return bool(ctypes.windll.user32.GetAsyncKeyState(0x01) & 0x8000)
+    except Exception:
+        return False
+
+
 def current(root):
     """Tk'nın şu an kullandığı DPI."""
     try:
@@ -121,6 +152,14 @@ def frame_size(win):
         pass
     k = current(win) / 96.0
     return int(16 * k), int(40 * k)
+
+
+def is_inside(win):
+    """Pencere (başlık çubuğu dahil) bulunduğu monitörün görev çubuğu hariç alanında mı."""
+    l, t, r, b = work_area(win)
+    fw, fh = frame_size(win)
+    x, y, w, h = win.winfo_x(), win.winfo_y(), win.winfo_width(), win.winfo_height()
+    return x >= l and y >= t and x + w + fw <= r and y + h + fh <= b
 
 
 def fit(win, w=None, h=None, x=None, y=None):

@@ -321,3 +321,12 @@ Liste, arama, yapışkan not, pop-up ve Excel'e aktarma notun düz metnini kulla
   %125) pencere öteki ekrana geçince ölçek farkı kadar büyüyüp neredeyse ekranı dolduruyordu. Artık her iki ekranda
   da ekranın aynı oranını kaplar (aynı çözünürlükte piksel olarak aynı boyut). Yazılar her ekranda o ekranın Windows
   ölçeğine göre gösterilir.
+
+## Sürüm 2.8 değişiklikleri
+
+- **Yazılar her ekranda aynı boyutta:** Laptop ekranı ile büyük ekran arasında geçince yazılar artık büyüyüp
+  küçülmüyor; her iki ekranda da Windows'un ana ekran ölçeğindeki boyutta ve net (bulanık değil) görünür. Pencere
+  içi yeniden kurulmadığı için yarım kalan not da etkilenmez.
+- **Pencere ekran dışına taşmıyor:** Pencere sürüklenip bırakıldığında ekranın dışına ya da görev çubuğunun altına
+  taşmışsa kendiliğinden içeri alınır (sürüklerken karışılmaz). Ekrandan büyükse küçültülür. Başka ekrana geçince o
+  ekranın da aynı oranını kaplar.

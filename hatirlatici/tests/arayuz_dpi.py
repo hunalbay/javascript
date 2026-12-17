@@ -1,4 +1,5 @@
-"""İkinci monitör / ekran ölçeği testi (Windows'un DPI bilgisi taklit edilir).
+"""İki monitör testi (Windows'un monitör bilgisi taklit edilir): yazılar her ekranda aynı boyutta,
+pencere ekran dışına / görev çubuğunun altına taşmaz, başka ekrana geçince aynı oranı kaplar.
 Çalıştırma: xvfb-run -a python3 tests/arayuz_dpi.py"""
 import sys, tempfile, traceback, os
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -11,56 +12,47 @@ A.ask = lambda *a, **k: k.get("default") or "yes"
 st = core.Store(tempfile.mkdtemp()); st.settings.update(summary_daily=False)
 n = core.new_note(); n.update(title="Deneme"); st.upsert(n)
 tema.apply(tema.name_of(st.settings))
-monitor = [None]
-ekran_dpi.window_dpi = lambda win: monitor[0]
 area = [(0, 0, 1366, 728)]          # küçük ekran, alttaki 40 px görev çubuğu
 ekran_dpi.work_area = lambda win: area[0]
 root = tk.Tk(); root.report_callback_exception = lambda e, v, tb: errors.append("".join(traceback.format_exception(e, v, tb)))
 root.tk.call("tk", "scaling", 96 / 72.0)
-a = A.App(root, st, use_tray=False); root.update()
+a = A.App(root, st, use_tray=False); root.update(); a.check_dpi(); root.update()
 def inside(ar):
     root.update(); fw, fh = ekran_dpi.frame_size(root)
     return (root.winfo_x() >= ar[0] and root.winfo_y() >= ar[1] and
             root.winfo_x() + root.winfo_width() + fw <= ar[2] and root.winfo_y() + root.winfo_height() + fh <= ar[3])
-chk("açılışta görev çubuğunun altına taşmaz", inside(area[0]),
-    (root.winfo_x(), root.winfo_y(), root.winfo_width(), root.winfo_height()))
-area[0] = (0, 0, 1800, 1060)
-root.geometry("1100x760+0+0"); root.update()
-a._dpi = 96; a._area = area[0]
-chk("enable Windows dışında sessiz", ekran_dpi.enable() is None)
+def geo(): return (root.winfo_x(), root.winfo_y(), root.winfo_width(), root.winfo_height())
+chk("açılışta görev çubuğunun altına taşmaz", inside(area[0]), geo())
+chk("Windows dışında sessiz", ekran_dpi.enable() is None and ekran_dpi.system_dpi() is None and not ekran_dpi.mouse_down())
 def px(): return tkfont.Font(family=A.FONT, size=10).metrics("linespace")
-base_font = px(); base_w = root.winfo_width()
-a.check_dpi(); root.update()
-chk("DPI bilinmiyorsa hiçbir şey değişmez", a._dpi == 96 and ekran_dpi.current(root) == 96)
-monitor[0] = 96; a.check_dpi(); root.update()
-chk("aynı ölçek: yeniden kurulmaz", a._dpi == 96)
-old_list = a.list
-area[0] = (0, 0, 1800, 1060)  # aynı monitör boyutu: ölçek oranında büyür
-monitor[0] = 144; a.check_dpi(); root.update()
-chk("%150 monitöre geçince ölçek 144", a._dpi == 144 and ekran_dpi.current(root) == 144)
-chk("yazılar büyüdü", px() > base_font * 1.3, (base_font, px()))
-chk("TkDefaultFont da yenilendi", tkfont.nametofont("TkDefaultFont").metrics("linespace") > 0)
-chk("pencere içi yeniden kuruldu", a.list is not old_list and a.list.winfo_exists())
-chk("aynı çözünürlükte monitör: pencere aynı boyutta kalır (ekranı doldurmaz)",
-    abs(root.winfo_width() - base_w) <= 2 and inside(area[0]), (base_w, root.winfo_width()))
-a.open_detail(n["id"]); root.update()
-monitor[0] = 96; a.check_dpi(); root.update()
-chk("%100 monitöre dönünce eski hâl", a._dpi == 96 and abs(px() - base_font) <= 1)
-chk("açık not yeniden açıldı", a.detail_shown and a.detail.note_id == n["id"])
-a.close_detail(); a.open_new_note(); a.title_var.set("yarım kalan yazı"); root.update()
-monitor[0] = 120; a.check_dpi(); root.update()
-chk("kaydedilmemiş yazı varken beklenir", a._dpi == 96 and a._dpi_pending == 120 and a.title_var.get() == "yarım kalan yazı")
-a.save(); root.update(); a.check_dpi(); root.update()
-chk("not kaydedilince ölçek uygulanır", a._dpi == 120 and a._dpi_pending is None)
-chk("not kaydedildi", any(x["title"] == "yarım kalan yazı" for x in st.notes))
-# farklı boyutta monitör: ekranın aynı oranını kaplar
-monitor[0] = 96; area[0] = (0, 0, 1800, 1060); a.check_dpi(); root.update()
+font0, list0 = px(), a.list
+
+# büyük ekran (sağda), ölçek farklı olsa da yazılar aynı
+area[0] = (0, 0, 1800, 1060); a._area = area[0]
 root.geometry("1100x700+100+50"); root.update(); a.check_dpi(); root.update()
-area[0] = (0, 0, 1400, 760); monitor[0] = 120; a.check_dpi(); root.update()
-chk("başka monitöre geçince ekranın aynı oranı (genişlik)", abs(root.winfo_width() / 1400 - 1100 / 1800) < 0.05,
-    root.winfo_width())
-chk("başka monitörde de görev çubuğunun üstünde", inside(area[0]),
-    (root.winfo_x(), root.winfo_y(), root.winfo_width(), root.winfo_height()))
+area[0] = (0, 0, 1400, 760)   # laptop ekranına geçti
+a.check_dpi(); root.update()
+chk("başka ekrana geçince yazılar aynı boyutta", px() == font0 and ekran_dpi.current(root) == 96)
+chk("pencere içi yeniden kurulmaz (yarım not kaybolmaz)", a.list is list0)
+chk("başka ekranda aynı oran (genişlik)", abs(root.winfo_width() / 1400 - 1100 / 1800) < 0.05, geo())
+chk("başka ekranda görev çubuğunun üstünde", inside(area[0]), geo())
+area[0] = (0, 0, 1800, 1060); a.check_dpi(); root.update()
+chk("geri dönünce eski boyut", abs(root.winfo_width() - 1100) < 20, geo())
+
+# ekran dışına sürükleme
+root.geometry("900x660+1500+700"); root.update(); a.check_dpi(); root.update()
+chk("sağdan / alttan taşan pencere içeri alınır", inside(area[0]), geo())
+chk("boyutu korunur", (root.winfo_width(), root.winfo_height()) == (900, 660), geo())
+root.geometry("900x660+-300+-50"); root.update(); a.check_dpi(); root.update()
+chk("soldan / üstten taşan pencere içeri alınır", inside(area[0]) and root.winfo_x() >= 0 and root.winfo_y() >= 0, geo())
+ekran_dpi.mouse_down = lambda: True
+root.geometry("900x660+1500+700"); root.update(); a.check_dpi(); root.update()
+chk("sürüklerken dokunulmaz", root.winfo_x() == 1500, geo())
+ekran_dpi.mouse_down = lambda: False
+root.after_cancel(a._dpi_job); a.check_dpi(); root.update()
+chk("bırakınca içeri alınır", inside(area[0]), geo())
+root.geometry("2500x1400+0+0"); root.update(); a.check_dpi(); root.update()
+chk("ekrandan büyük pencere küçültülür", inside(area[0]), geo())
 root.geometry("1300x900+300+400"); root.update()
 a.show(); root.update()
 chk("öne getirince ekrana sığdırılır", inside(area[0]))
