@@ -298,3 +298,12 @@ Liste, arama, yapışkan not, pop-up ve Excel'e aktarma notun düz metnini kulla
   %150, monitör %100) Windows pencereyi resim gibi büyütüp küçülttüğü için bulanık görünüyordu. Pencere bir monitörden
   ötekine taşınınca yazı boyutları o monitörün ölçeğine göre kendiliğinden ayarlanır. Not alanında kaydedilmemiş
   yazı varsa ayar, not kaydedilince ya da kapatılınca yapılır (yazı kaybolmaz). Kod: `notdefteri/ekran_dpi.py`.
+
+## Sürüm 2.5 düzeltmeleri
+
+- **Açılışta alt kısım görev çubuğunun altına kaymıyor:** Pencere boyutu artık ekranın tamamına göre değil, Windows
+  görev çubuğu hariç kullanılabilir alana göre (başlık çubuğu dahil) hesaplanır. Simgeden ya da kısayol tuşuyla öne
+  getirildiğinde de pencere ekrana sığdırılır.
+- **Monitörler arası geçişte aynı oran:** Pencere ölçeği farklı bir monitöre taşınınca artık ölçek oranında büyüyüp
+  ekranı kaplamıyor; yeni monitörde de ekranın aynı oranını kaplar (2. ekranda yarısıysa 1. ekranda da yarısı),
+  ekran dışına ve görev çubuğunun altına taşmaz. Yazılar o monitörün Windows ölçeğine göre net görünür.

@@ -27,7 +27,7 @@ from .widgets import (ACCENT, ACCENT_SOFT, BG, BORDER, CARD, DANGER, DARK, FIELD
                       SUBTLE, TEXT, NoteList, RoundButton, Switch, mix, round_rect, setup_style, tone)
 
 APP_NAME = "Hatırlatıcı Not Defteri"
-APP_VERSION = "2.4"
+APP_VERSION = "2.5"
 DEVELOPER = "Onur Gülçiçek"
 CREDIT = "Bu program %s tarafından geliştirilmiştir." % DEVELOPER
 SINGLE_PORT = 47613           # aynı anda tek kopya çalışsın diye
@@ -536,14 +536,17 @@ class App:
         self._flash_job = None
 
         root.title(APP_NAME)
-        sw, sh = root.winfo_screenwidth(), root.winfo_screenheight()
         try:  # Windows ekran ölçeği (%125, %150...) için pencereyi de büyüt
             scale = max(1.0, root.winfo_fpixels("1i") / 96.0)
         except tk.TclError:
             scale = 1.0
-        w, h = min(int(1100 * scale), sw - 60), min(int(900 * scale), sh - 90)
-        root.geometry("%dx%d+%d+%d" % (w, h, (sw - w) // 2, max(0, (sh - h) // 2 - 20)))
-        root.minsize(min(int(900 * scale), sw - 60), min(int(640 * scale), sh - 90))
+        # Görev çubuğu hariç alana sığsın (başlık çubuğu dahil); alt kısım görev çubuğunun altına kaymasın
+        l, t, r, b = ekran_dpi.work_area(root)
+        aw, ah = r - l, b - t
+        bar = int(40 * scale)  # başlık çubuğu + kenarlar
+        w, h = min(int(1100 * scale), aw - 40), min(int(900 * scale), ah - bar - 20)
+        root.geometry("%dx%d+%d+%d" % (w, h, l + (aw - w) // 2, t + max(0, (ah - h - bar) // 2)))
+        root.minsize(min(int(900 * scale), w), min(int(640 * scale), h))
         root.protocol("WM_DELETE_WINDOW", self.hide)
         try:
             self.icon = tk.PhotoImage(file=os.path.join(core.app_dir(), "assets", "icon.png"))
@@ -591,6 +594,7 @@ class App:
         self._dpi_job = None
         self._dpi_pending = None
         root.bind("<Configure>", self._dpi_configure, add="+")
+        self._area = None
         root.after(300, self.check_dpi)
 
     # ---------------------------------------------------------- ekran ölçeği (DPI)
@@ -609,8 +613,13 @@ class App:
             dpi = None
         if dpi and dpi != self._dpi:
             self.apply_dpi(dpi)
-        elif dpi and dpi == self._dpi:
+            return
+        if dpi and dpi == self._dpi:
             self._dpi_pending = None
+        first = self._area is None
+        self._area = ekran_dpi.work_area(self.root)   # pencerenin şu an bulunduğu monitör
+        if first and self.root.state() == "normal":
+            ekran_dpi.fit(self.root)   # açılışta görev çubuğunun altına taşmasın
 
     def apply_dpi(self, dpi):
         """Yazı boyutları yeni monitörün ölçeğine göre ayarlanır, pencere içi yeniden kurulur.
@@ -624,13 +633,20 @@ class App:
         self._dpi, self._dpi_pending = dpi, None
         ekran_dpi.set_scaling(self.root, dpi)
         r = self.root
-        if r.state() == "normal":  # pencere de aynı oranda büyür / küçülür (ekrandan taşmadan)
-            k = dpi / float(old)
-            w = min(int(r.winfo_width() * k), r.winfo_screenwidth() - 20)
-            h = min(int(r.winfo_height() * k), r.winfo_screenheight() - 60)
-            r.minsize(min(int(900 * dpi / 96.0), r.winfo_screenwidth() - 60),
-                      min(int(640 * dpi / 96.0), r.winfo_screenheight() - 90))
-            r.geometry("%dx%d" % (w, h))
+        if r.state() == "normal":
+            # Pencere yeni monitörde de ekranın AYNI ORANINI kaplar (2. ekranda yarısıysa 1. ekranda da yarısı);
+            # görev çubuğunun altına ve ekran dışına taşmaz.
+            old_area = self._area or ekran_dpi.work_area(r)
+            new_area = ekran_dpi.work_area(r)
+            ow, oh = max(1, old_area[2] - old_area[0]), max(1, old_area[3] - old_area[1])
+            nw, nh = new_area[2] - new_area[0], new_area[3] - new_area[1]
+            if (ow, oh) == (nw, nh):   # monitör bilgisi aynı: yalnızca ölçek oranı
+                w, h = r.winfo_width() * dpi / float(old), r.winfo_height() * dpi / float(old)
+            else:
+                w, h = r.winfo_width() * nw / float(ow), r.winfo_height() * nh / float(oh)
+            r.minsize(min(int(900 * dpi / 96.0), int(nw * 0.6)), min(int(640 * dpi / 96.0), int(nh * 0.6)))
+            ekran_dpi.fit(r, w, h)
+            self._area = new_area
         settings_open = self.settings_page is not None and self.settings_page.winfo_ismapped()
         shown = self.detail.note_id if self.detail_shown else None
         self._rebuild_ui()
@@ -2122,6 +2138,10 @@ class App:
     def show(self):
         self.root.deiconify()
         self.root.state("normal")
+        try:
+            ekran_dpi.fit(self.root)   # görev çubuğunun altına ya da ekran dışına taşmasın
+        except tk.TclError:
+            pass
         self.root.lift()
         self.root.attributes("-topmost", True)
         self.root.after(200, lambda: self.root.attributes("-topmost", False))

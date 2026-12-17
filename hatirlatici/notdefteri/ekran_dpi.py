@@ -84,3 +84,62 @@ def set_scaling(root, dpi):
                 f.configure(size=size)
         except Exception:
             pass
+
+
+def work_area(win):
+    """Pencerenin bulunduğu monitörün görev çubuğu hariç kullanılabilir alanı: (sol, üst, sağ, alt)."""
+    if IS_WIN:
+        try:
+            import ctypes
+            from ctypes import wintypes
+
+            class MONITORINFO(ctypes.Structure):
+                _fields_ = [("cbSize", wintypes.DWORD), ("rcMonitor", wintypes.RECT),
+                            ("rcWork", wintypes.RECT), ("dwFlags", wintypes.DWORD)]
+            hwnd = ctypes.windll.user32.GetParent(win.winfo_id()) or win.winfo_id()
+            mon = ctypes.windll.user32.MonitorFromWindow(wintypes.HWND(hwnd), 2)  # en yakın monitör
+            mi = MONITORINFO()
+            mi.cbSize = ctypes.sizeof(MONITORINFO)
+            if ctypes.windll.user32.GetMonitorInfoW(mon, ctypes.byref(mi)):
+                r = mi.rcWork
+                if r.right > r.left and r.bottom > r.top:
+                    return r.left, r.top, r.right, r.bottom
+        except Exception:
+            pass
+    return 0, 0, win.winfo_screenwidth(), win.winfo_screenheight()
+
+
+def frame_size(win):
+    """Başlık çubuğu ve kenarların kapladığı yer: (yatay toplam, dikey toplam)."""
+    try:
+        win.update_idletasks()
+        top = win.winfo_rooty() - win.winfo_y()
+        side = win.winfo_rootx() - win.winfo_x()
+        if 0 <= top < 200 and 0 <= side < 50 and top:
+            return 2 * side, top + side
+    except Exception:
+        pass
+    k = current(win) / 96.0
+    return int(16 * k), int(40 * k)
+
+
+def fit(win, w=None, h=None, x=None, y=None):
+    """Pencereyi (başlık çubuğu dahil) görev çubuğunun üstünde, monitörün içinde kalacak şekilde yerleştirir."""
+    l, t, r, b = work_area(win)
+    fw, fh = frame_size(win)
+    w = win.winfo_width() if w is None else w
+    h = win.winfo_height() if h is None else h
+    x = win.winfo_x() if x is None else x
+    y = win.winfo_y() if y is None else y
+    w = max(200, min(int(w), r - l - fw))
+    h = max(200, min(int(h), b - t - fh))
+    x = max(l, min(int(x), r - w - fw))
+    y = max(t, min(int(y), b - h - fh))
+    try:  # en küçük boyut sınırı ekrandan büyükse küçült (yoksa pencere taşar)
+        mw, mh = win.minsize()
+        if mw > w or mh > h:
+            win.minsize(min(mw, w), min(mh, h))
+    except Exception:
+        pass
+    win.geometry("%dx%d+%d+%d" % (w, h, x, y))
+    return w, h, x, y
