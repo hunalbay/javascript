@@ -27,7 +27,7 @@ from .widgets import (ACCENT, ACCENT_SOFT, BG, BORDER, CARD, DANGER, DARK, FIELD
                       SUBTLE, TEXT, NoteList, RoundButton, Switch, mix, round_rect, setup_style, tone)
 
 APP_NAME = "Hatırlatıcı Not Defteri"
-APP_VERSION = "2.6"
+APP_VERSION = "2.7"
 DEVELOPER = "Onur Gülçiçek"
 CREDIT = "Bu program %s tarafından geliştirilmiştir." % DEVELOPER
 SINGLE_PORT = 47613           # aynı anda tek kopya çalışsın diye
@@ -691,10 +691,9 @@ class App:
             new_area = ekran_dpi.work_area(r)
             ow, oh = max(1, old_area[2] - old_area[0]), max(1, old_area[3] - old_area[1])
             nw, nh = new_area[2] - new_area[0], new_area[3] - new_area[1]
-            if (ow, oh) == (nw, nh):   # monitör bilgisi aynı: yalnızca ölçek oranı
-                w, h = r.winfo_width() * dpi / float(old), r.winfo_height() * dpi / float(old)
-            else:
-                w, h = r.winfo_width() * nw / float(ow), r.winfo_height() * nh / float(oh)
+            # Çözünürlükleri aynı monitörlerde pencere piksel olarak aynı boyutta kalır (eskiden ölçek farkı
+            # kadar büyüyordu: %100 -> %125 geçişte ekranı dolduruyordu).
+            w, h = r.winfo_width() * nw / float(ow), r.winfo_height() * nh / float(oh)
             r.minsize(min(int(900 * dpi / 96.0), int(nw * 0.6)), min(int(640 * dpi / 96.0), int(nh * 0.6)))
             ekran_dpi.fit(r, w, h)
             self._area = new_area

@@ -41,7 +41,8 @@ chk("%150 monitöre geçince ölçek 144", a._dpi == 144 and ekran_dpi.current(r
 chk("yazılar büyüdü", px() > base_font * 1.3, (base_font, px()))
 chk("TkDefaultFont da yenilendi", tkfont.nametofont("TkDefaultFont").metrics("linespace") > 0)
 chk("pencere içi yeniden kuruldu", a.list is not old_list and a.list.winfo_exists())
-chk("pencere büyüdü ama ekrandan taşmadı", root.winfo_width() > base_w * 1.2 and inside(area[0]), root.winfo_width())
+chk("aynı çözünürlükte monitör: pencere aynı boyutta kalır (ekranı doldurmaz)",
+    abs(root.winfo_width() - base_w) <= 2 and inside(area[0]), (base_w, root.winfo_width()))
 a.open_detail(n["id"]); root.update()
 monitor[0] = 96; a.check_dpi(); root.update()
 chk("%100 monitöre dönünce eski hâl", a._dpi == 96 and abs(px() - base_font) <= 1)

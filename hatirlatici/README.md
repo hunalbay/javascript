@@ -314,3 +314,10 @@ Liste, arama, yapışkan not, pop-up ve Excel'e aktarma notun düz metnini kulla
   Üzerine gelince çapraz ok çıkar; basılı tutup sürükleyince pencere hem genişliğine hem yüksekliğine boyutlanır.
   Tutma alanı Windows'un dar kenarından geniştir (yaklaşık 16 px), köşe kolay tutulur. Pencere ekranı kaplayınca
   gizlenir; görev çubuğunun altına ve ekran dışına taşacak kadar büyütülemez. Windows'un kendi kenarları da çalışır.
+
+## Sürüm 2.7 düzeltmesi
+
+- **Monitör geçişinde pencere ekranı doldurmuyor:** Çözünürlükleri aynı, ölçekleri farklı iki monitörde (ör. %100 ve
+  %125) pencere öteki ekrana geçince ölçek farkı kadar büyüyüp neredeyse ekranı dolduruyordu. Artık her iki ekranda
+  da ekranın aynı oranını kaplar (aynı çözünürlükte piksel olarak aynı boyut). Yazılar her ekranda o ekranın Windows
+  ölçeğine göre gösterilir.
