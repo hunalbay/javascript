@@ -349,3 +349,8 @@ Liste, arama, yapışkan not, pop-up ve Excel'e aktarma notun düz metnini kulla
   hatırlatıcı / tekrar sağda, not yazısı solda geniş). Rozette "YENİ NOT · TAM EKRAN" yazar. Kaydet, Vazgeç, ✕,
   Ctrl+S ya da Esc ile kapanınca liste (ya da takvim) geri gelir; Ctrl+S / Esc onayları aynen sorulur. Altta ve
   Sağda düzenlerinin ikisinde de böyledir. Listedeki **✎ Düzenle** ve takvimdeki ⊕ eskisi gibi açılır.
+
+## Sürüm 3.1 yenilikleri
+
+- **Düzenle de tam ekran:** Listedeki **✎ Düzenle** ve not görünümündeki **Düzenle** basınca da not alanı bütün
+  pencereyi kaplar (rozet: "DÜZENLENİYOR · TAM EKRAN"). Kapanınca liste geri gelir; Ctrl+S / Esc onayları aynıdır.
